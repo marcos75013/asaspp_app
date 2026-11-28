@@ -2,18 +2,16 @@ import 'features/events/data/services/association_about_repository.dart';
 import 'core/widgets/pulse_appearance_menu.dart';
 import 'core/widgets/member_avatar.dart';
 import 'core/widgets/pulse_gradient_heading.dart';
+import 'core/widgets/pulse_navigation_bar.dart';
 import 'core/widgets/pulse_page_header.dart';
 import 'core/widgets/pulse_section_title.dart';
 import 'core/widgets/pulse_service_tile.dart';
 import 'package:flutter/material.dart';
-import 'package:circle_nav_bar/circle_nav_bar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/network/api_client.dart';
-import 'core/config/api_config.dart';
 import 'core/storage/auth_storage.dart';
-import 'core/theme/app_colors.dart';
 import 'core/theme/pulse_theme.dart';
 import 'features/annonces/data/services/mobile_ads_api_service.dart';
 import 'features/annonces/presentation/pages/ads_page.dart';
@@ -82,57 +80,11 @@ class _MainScaffoldState extends State<MainScaffold> {
     ];
   }
 
-  Widget _navItem({
-    required IconData icon,
-    required String label,
-    required bool active,
-  }) {
-    final theme = Theme.of(context);
-    final color = theme.brightness == Brightness.dark
-        ? PulseTheme.build(Brightness.dark).colorScheme.onSurfaceVariant
-        : AppColors.primaryBlue;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 14), // un peu moins d’espace
-        Icon(
-          icon,
-          size: active ? 26 : 24, // ⬅️ ICÔNES PLUS GRANDES
-          color: color,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: active ? 9 : 13, // ⬅️ TITRES PLUS GRANDS
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: color,
-            letterSpacing: 0.3,
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return BlocBuilder<ContextCubit, ContextState>(
       builder: (context, state) {
         final association = state.context?.currentAssociation;
-        const labels = ['Accueil', 'Agenda', 'Club', 'Services', 'Profil'];
-        const icons = [
-          Icons.home_outlined,
-          Icons.calendar_month_outlined,
-          Icons.groups_outlined,
-          Icons.widgets_outlined,
-          Icons.person_outline,
-        ];
         return PopScope<Object?>(
           canPop: _currentIndex == 0,
           onPopInvokedWithResult: (didPop, _) {
@@ -141,89 +93,15 @@ class _MainScaffoldState extends State<MainScaffold> {
             }
           },
           child: Scaffold(
-            extendBody: true,
             body: _pages[_currentIndex],
-            bottomNavigationBar: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    size: Size(
-                      constraints.maxWidth,
-                      MediaQuery.sizeOf(context).height,
-                    ),
-                  ),
-                  child: CircleNavBar(
-                    height: 72,
-                    activeIndex: _currentIndex,
-                    activeIcons: [
-                      for (var index = 0; index < labels.length; index++)
-                        Semantics(
-                          label: labels[index],
-                          selected: true,
-                          child: AssociationNavigationIcon(
-                            imageUrl: association?.navigationImageUrl,
-                            fallback: icons[index],
-                          ),
-                        ),
-                    ],
-                    inactiveIcons: [
-                      for (var index = 0; index < labels.length; index++)
-                        _navItem(
-                          icon: icons[index],
-                          label: labels[index],
-                          active: false,
-                        ),
-                    ],
-
-                    /// 🎨 STYLE
-                    color: theme.colorScheme.surface.withValues(alpha: 0.95),
-                    circleColor: AppColors.background,
-                    circleWidth: 72,
-                    elevation: 12,
-                    shadowColor: Colors.black26,
-
-                    onTap: (index) {
-                      setState(() {
-                        _currentIndex = index;
-                      });
-                    },
-                  ),
-                ),
-              ),
+            bottomNavigationBar: PulseNavigationBar(
+              selectedIndex: _currentIndex,
+              imageUrl: association?.navigationImageUrl,
+              onSelected: (index) => setState(() => _currentIndex = index),
             ),
           ),
         );
       },
-    );
-  }
-}
-
-class AssociationNavigationIcon extends StatelessWidget {
-  final String? imageUrl;
-  final IconData fallback;
-  const AssociationNavigationIcon({
-    super.key,
-    this.imageUrl,
-    required this.fallback,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (imageUrl == null || imageUrl!.trim().isEmpty) {
-      return Center(
-        child: Icon(fallback, size: 34, color: AppColors.primaryBlue),
-      );
-    }
-    return ClipOval(
-      child: Image.network(
-        const ApiConfig().resolveUrl(imageUrl!),
-        width: 72,
-        height: 72,
-        fit: BoxFit.contain,
-        errorBuilder: (_, error, stack) => Center(
-          child: Icon(fallback, size: 34, color: AppColors.primaryBlue),
-        ),
-      ),
     );
   }
 }
@@ -255,10 +133,7 @@ class _TabSection extends StatelessWidget {
               ? () => context.go('/association-selection', extra: mobileContext)
               : null,
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: children,
-        ),
+        body: ListView(padding: PulseTheme.pagePadding, children: children),
       ),
     );
   }

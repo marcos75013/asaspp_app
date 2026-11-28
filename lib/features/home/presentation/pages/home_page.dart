@@ -107,7 +107,7 @@ class HomePage extends StatelessWidget {
                 onRefresh: () => _refreshContent(context),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                  padding: PulseTheme.pagePadding,
                   children: [
                     PulseGradientHeading(
                       prefix: name.isEmpty ? '' : 'Salut,',

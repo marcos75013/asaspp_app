@@ -1,9 +1,12 @@
-import 'package:asaspp_app/main_scaffold.dart';
+import 'package:asaspp_app/core/widgets/pulse_navigation_bar.dart';
+import 'package:circle_nav_bar/circle_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('uses the selected image without cropping it', (tester) async {
+  testWidgets('loads the selected image and retains its proportions', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: AssociationNavigationIcon(
@@ -26,5 +29,52 @@ void main() {
     );
     expect(find.byIcon(Icons.home), findsOneWidget);
     expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('keeps every tab usable with large text and a bottom inset', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(2),
+            padding: const EdgeInsets.only(bottom: 24),
+          ),
+          child: child!,
+        ),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: const ColoredBox(color: Colors.red, child: SizedBox.expand()),
+            bottomNavigationBar: PulseNavigationBar(
+              selectedIndex: selected,
+              onSelected: (index) => setState(() => selected = index),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final bar = find.byType(PulseNavigationBar);
+    final rail = find.byType(CircleNavBar);
+    final body = find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color == Colors.red,
+    );
+    expect(tester.getRect(body).bottom, tester.getRect(bar).top);
+    expect(tester.getRect(rail).bottom, 676);
+    expect(tester.getRect(find.byType(AssociationNavigationIcon)).left, 0);
+    for (final label in ['Accueil', 'Agenda', 'Club', 'Services', 'Profil']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(selected, 4);
+    expect(tester.getRect(find.byType(AssociationNavigationIcon)).right, 320);
+    expect(tester.getRect(find.text('Profil')).top, greaterThan(600));
+    expect(tester.takeException(), isNull);
   });
 }

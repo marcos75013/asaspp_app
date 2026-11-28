@@ -123,7 +123,7 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
           onRefresh: _load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            padding: PulseTheme.pagePadding,
             children: [
               const PulseGradientHeading(prefix: 'Ton', accent: 'agenda'),
               const SizedBox(height: 12),

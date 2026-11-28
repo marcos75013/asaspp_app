@@ -12,6 +12,7 @@ import 'package:asaspp_app/core/storage/auth_storage.dart';
 import 'package:asaspp_app/core/theme/pulse_theme.dart';
 import 'package:asaspp_app/core/widgets/pulse_association_header.dart';
 import 'package:asaspp_app/core/widgets/pulse_gradient_heading.dart';
+import 'package:asaspp_app/core/widgets/pulse_navigation_bar.dart';
 import 'package:asaspp_app/core/widgets/pulse_page_header.dart';
 import 'package:asaspp_app/features/context/cubit/context_cubit.dart';
 import 'package:asaspp_app/features/context/cubit/context_state.dart';
@@ -251,13 +252,24 @@ void main() {
       expect(find.byTooltip('Mon profil'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(find.text('Sortie en mer'), findsOneWidget);
-      void expectCentered(int tab) {
+      void expectSelection(int tab, String label) {
         final bar = tester.getRect(find.byType(CircleNavBar));
-        final icon = tester.getCenter(find.byType(AssociationNavigationIcon));
-        expect(icon.dx, closeTo(bar.left + bar.width * (tab + .5) / 5, 1));
+        final circleFinder = find.byType(AssociationNavigationIcon);
+        final circle = tester.getRect(circleFinder);
+        expect(tester.getSize(circleFinder), const Size.square(72));
+        expect(
+          circle.center.dx,
+          closeTo(bar.left + bar.width * (tab + .5) / 5, 1),
+        );
+        final selectedLabel = find.descendant(
+          of: find.byType(PulseNavigationBar),
+          matching: find.text(label),
+        );
+        expect(tester.widget<Text>(selectedLabel).style?.fontSize, 10);
+        expect(tester.getRect(selectedLabel).top, greaterThan(circle.bottom));
       }
 
-      expectCentered(0);
+      expectSelection(0, 'Accueil');
       await _capture(tester, capture, 'accueil-${brightness.name}');
       await tester.scrollUntilVisible(
         find.text('Préparer la sortie'),
@@ -274,7 +286,7 @@ void main() {
       await _capture(tester, capture, 'accueil-actualites-${brightness.name}');
       await tester.tap(find.text('Agenda'));
       await tester.pumpAndSettle();
-      expectCentered(1);
+      expectSelection(1, 'Agenda');
       expectClubHeader();
       expect(find.bySemanticsLabel('Ton agenda'), findsOneWidget);
       await tester.tap(find.text('Séance piscine'));
@@ -291,13 +303,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Apprendre et progresser'), findsOneWidget);
       expect(find.text('Vie pratique'), findsOneWidget);
-      expectCentered(3);
+      expectSelection(3, 'Services');
       expectClubHeader();
       expect(find.bySemanticsLabel('À toi de jouer.'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'services-${brightness.name}');
       await tester.tap(find.text('Club'));
       await tester.pumpAndSettle();
+      expectSelection(2, 'Club');
       expectClubHeader();
       expect(find.bySemanticsLabel('La vie du club'), findsOneWidget);
       expect(find.text('À la une'), findsOneWidget);
@@ -493,7 +506,7 @@ void main() {
       expect(find.text('Administrateur'), findsOneWidget);
       expect(find.text('Apparence'), findsOneWidget);
       expect(find.text('Espace admin'), findsOneWidget);
-      expectCentered(4);
+      expectSelection(4, 'Profil');
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'profil-${brightness.name}');
     });

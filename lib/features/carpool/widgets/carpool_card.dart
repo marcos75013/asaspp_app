@@ -1,93 +1,155 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../../../core/widgets/member_avatar.dart';
+import '../data/models/carpool_model.dart';
+import '../presentation/widgets/carpool_pulse.dart';
 
 class CarpoolCard extends StatelessWidget {
-  final String creatorName;
-  final int remainingSeats;
-  final VoidCallback onReserve;
-  final String? avatarUrl;
-  final bool booked;
-  final bool enabled;
-  final VoidCallback? onShowPassengers;
-  final bool owned;
-
   const CarpoolCard({
     super.key,
-    required this.creatorName,
-    required this.remainingSeats,
+    required this.post,
     required this.onReserve,
-    this.avatarUrl,
-    this.booked = false,
     this.enabled = true,
     this.onShowPassengers,
-    this.owned = false,
   });
+
+  final CarpoolModel post;
+  final VoidCallback onReserve;
+  final bool enabled;
+  final VoidCallback? onShowPassengers;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final isFull = remainingSeats <= 0;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = carpoolAccent(theme);
+    final isFull = post.remainingSeats <= 0;
+    final seatCount = post.remainingSeats;
+    final note = post.note?.trim() ?? '';
+    final departure = DateFormat(
+      "dd/MM · HH'h'mm",
+    ).format(post.departureTime.toLocal());
 
-    return Container(
+    return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.outlineVariant, width: 1.3),
-      ),
-      child: Row(
-        children: [
-          MemberAvatar(radius: 20, url: avatarUrl, name: creatorName),
-          const SizedBox(width: 10),
-
-          /// 👤 INFOS
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Text(
-                  creatorName,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                MemberAvatar(
+                  radius: 20,
+                  url: post.authorAvatarUrl,
+                  name: post.creatorName,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        post.creatorName,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        post.ownedByCurrentUser ? 'Ton trajet' : 'Conducteur',
+                        style: TextStyle(color: colors.onSurfaceVariant),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  isFull ? 'Complet' : '$remainingSeats place(s) restante(s)',
-                  style: TextStyle(
-                    color: isFull ? colors.error : colors.primary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (onShowPassengers != null)
-                  TextButton.icon(
-                    onPressed: onShowPassengers,
-                    icon: const Icon(Icons.people_outline, size: 18),
-                    label: const Text('Voir les passagers'),
-                  ),
               ],
             ),
-          ),
-
-          /// ✅ ACTION
-          ElevatedButton(
-            onPressed: (!enabled || (isFull && !booked)) ? null : onReserve,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colors.primary,
-              foregroundColor: colors.onPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: isFull
+                      ? colors.errorContainer
+                      : accent.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  child: Text(
+                    isFull
+                        ? 'Complet'
+                        : seatCount == 1
+                        ? '1 place restante'
+                        : '$seatCount places restantes',
+                    style: TextStyle(
+                      color: isFull ? colors.onErrorContainer : accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
             ),
-            child: Text(
-              owned
-                  ? 'Mon trajet'
-                  : booked
-                  ? 'Annuler'
-                  : 'Réserver',
-            ),
+            const SizedBox(height: 10),
+            if (post.departureLocation.trim().isNotEmpty)
+              _TripInfo(
+                Icons.place_outlined,
+                'Départ de ${post.departureLocation}',
+              ),
+            _TripInfo(Icons.schedule_outlined, departure),
+            if (note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(note, style: TextStyle(color: colors.onSurfaceVariant)),
+            ],
+            if (!post.ownedByCurrentUser) ...[
+              const SizedBox(height: 10),
+              if (post.bookedByCurrentUser)
+                OutlinedButton.icon(
+                  onPressed: enabled ? onReserve : null,
+                  icon: const Icon(Icons.close),
+                  label: const Text('Annuler ma réservation'),
+                )
+              else
+                FilledButton(
+                  style: carpoolActionStyle(theme),
+                  onPressed: enabled && !isFull ? onReserve : null,
+                  child: const Text('Réserver ma place'),
+                ),
+            ],
+            if (onShowPassengers != null)
+              TextButton.icon(
+                onPressed: onShowPassengers,
+                icon: const Icon(Icons.people_outline, size: 18),
+                label: const Text('Voir les passagers'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TripInfo extends StatelessWidget {
+  const _TripInfo(this.icon, this.text);
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(text, style: TextStyle(color: color)),
           ),
         ],
       ),

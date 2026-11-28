@@ -5,6 +5,7 @@ import '../../core/network/auth_session.dart';
 import '../../core/storage/auth_storage.dart';
 import '../../features/annonces/presentation/data/models/ad_model.dart';
 import '../../features/association_selection/presentation/pages/association_selection_page.dart';
+import '../../features/carpool/presentation/carpool_route_args.dart';
 import '../../features/carpool/presentation/pages/create_carpool_screen.dart';
 import '../../features/carpool/presentation/pages/join_carpool_screen.dart';
 import '../../features/context/cubit/context_cubit.dart';
@@ -33,8 +34,10 @@ final GoRouter appRouter = GoRouter(
     return switch (state.matchedLocation) {
       '/association-selection' when state.extra is! MobileContextModel =>
         '/splash',
-      '/covoiturage/create' ||
-      '/covoiturage/join' when state.extra is! NextEventModel => '/splash',
+      '/covoiturage/create' || '/covoiturage/join'
+          when state.extra is! CarpoolRouteArgs &&
+              state.extra is! NextEventModel =>
+        '/splash',
       '/annonce/detail' when state.extra is! AdModel => '/splash',
       '/quiz/game' when state.extra is! MemberQuiz => '/quiz',
       _ => null,
@@ -69,14 +72,22 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/covoiturage/create',
       builder: (context, state) {
-        final event = state.extra as NextEventModel;
-        return CreateCarpoolScreen(event: event);
+        final args = _carpoolArgs(state.extra);
+        return CreateCarpoolScreen(
+          event: args.event,
+          association: args.association,
+        );
       },
     ),
     GoRoute(
       path: '/covoiturage/join',
-      builder: (context, state) =>
-          JoinCarpoolScreen(event: state.extra as NextEventModel),
+      builder: (context, state) {
+        final args = _carpoolArgs(state.extra);
+        return JoinCarpoolScreen(
+          event: args.event,
+          association: args.association,
+        );
+      },
     ),
 
     GoRoute(
@@ -110,3 +121,7 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
+
+CarpoolRouteArgs _carpoolArgs(Object? extra) => extra is CarpoolRouteArgs
+    ? extra
+    : CarpoolRouteArgs(event: extra as NextEventModel);

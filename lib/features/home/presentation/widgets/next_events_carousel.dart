@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import '../pages/next_dive_card.dart';
+import '../../../carpool/presentation/carpool_route_args.dart';
 import '../../../context/cubit/context_cubit.dart';
 
 class NextEventsCarousel extends StatefulWidget {
@@ -60,6 +61,15 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
 
         final currentIndex = _currentIndex.clamp(0, events.length - 1);
         final currentEvent = events[currentIndex];
+        final association = context
+            .watch<ContextCubit>()
+            .state
+            .context
+            ?.currentAssociation;
+        final routeArgs = CarpoolRouteArgs(
+          event: currentEvent,
+          association: association,
+        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,14 +108,7 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
               ),
             ),
             const SizedBox(height: 12),
-            if (context
-                    .read<ContextCubit>()
-                    .state
-                    .context
-                    ?.currentAssociation
-                    ?.modules
-                    .contains('CARPOOLING') ==
-                true)
+            if (association?.modules.contains('CARPOOLING') == true)
               Center(
                 child: SizedBox(
                   width: MediaQuery.of(context).size.width * 0.88,
@@ -116,10 +119,10 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
                           onPressed: () {
                             context.push(
                               '/covoiturage/create',
-                              extra: currentEvent,
+                              extra: routeArgs,
                             );
                           },
-                          label: const Text('Créer un covoiturage'),
+                          label: const Text('Proposer un trajet'),
                           style: _carpoolButtonStyle(),
                         ),
                       ),
@@ -128,7 +131,7 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
                         child: OutlinedButton.icon(
                           onPressed: () => context.push(
                             '/covoiturage/join',
-                            extra: currentEvent,
+                            extra: routeArgs,
                           ),
                           label: const Text('Voir les trajets'),
                           style: _carpoolButtonStyle(),

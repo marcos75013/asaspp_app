@@ -2,6 +2,10 @@ import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/widgets/member_avatar.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
+import '../widgets/carpool_pulse.dart';
+import 'create_carpool_screen.dart';
 import '../../data/models/carpool_passenger.dart';
 
 import '../../data/models/carpool_model.dart';
@@ -14,7 +18,13 @@ import '../../../../core/storage/auth_storage.dart';
 class JoinCarpoolScreen extends StatefulWidget {
   final NextEventModel event;
   final CarpoolApiService? api;
-  const JoinCarpoolScreen({super.key, required this.event, this.api});
+  final MobileAssociationModel? association;
+  const JoinCarpoolScreen({
+    super.key,
+    required this.event,
+    this.api,
+    this.association,
+  });
 
   @override
   State<JoinCarpoolScreen> createState() => _JoinCarpoolScreenState();
@@ -59,6 +69,7 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
   }
 
   Future<void> _toggleBooking(CarpoolModel carpool) async {
+    if (_busyPostId != null) return;
     setState(() {
       _busyPostId = carpool.id;
       _error = null;
@@ -69,7 +80,7 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
       } else {
         await _api.book(carpool.id);
       }
-      await _load();
+      if (mounted) await _load();
     } on DioException catch (error) {
       if (mounted) {
         setState(
@@ -88,9 +99,9 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
     }
   }
 
-  void _showPassengers(CarpoolModel carpool) {
+  void _showPassengers(BuildContext themedContext, CarpoolModel carpool) {
     showModalBottomSheet<void>(
-      context: context,
+      context: themedContext,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -136,88 +147,122 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
     );
   }
 
+  Future<void> _refresh() async {
+    if (!_loading && _busyPostId == null) await _load();
+  }
+
+  Future<void> _propose() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CreateCarpoolScreen(
+          event: widget.event,
+          api: _api,
+          association: widget.association,
+        ),
+      ),
+    );
+    if (created == true && mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final colors = theme.colorScheme;
+    final alreadyDriving = _carpools.any((post) => post.ownedByCurrentUser);
+    final count = _carpools.length;
     return Theme(
       data: theme,
       child: Scaffold(
-        /// ⬅️ APPBAR
-        appBar: AppBar(
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          title: const Text('Je m’y incruste'),
+        appBar: PulsePageHeader(
+          title: 'Voir les trajets',
+          associationName: widget.association?.associationName,
+          logoUrl: widget.association?.logoUrl,
         ),
-
         body: SafeArea(
-          child: ListView(
-            padding: PulseTheme.pagePadding,
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          child: Builder(
+            builder: (context) => RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: PulseTheme.pagePadding,
+                children: [
+                  const CarpoolIntro(
+                    prefix: 'On y va',
+                    accent: 'ensemble ?',
+                    description: 'Trouve une place ou propose ton trajet.',
+                  ),
+                  const SizedBox(height: 16),
+                  CarpoolEventCard(
+                    title: widget.event.title,
+                    subtitle: 'Covoiturages de cet événement',
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
                     children: [
-                      const Text(
-                        'Événement',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(widget.event.title),
-
-                      const SizedBox(height: 24),
-
-                      /// 📋 LISTE DES COVOITURAGES
-                      if (_error != null && !_loading) ...[
-                        Text(_error!, style: TextStyle(color: colors.error)),
-                        const SizedBox(height: 8),
-                      ],
-                      if (_carpools.any((post) => post.ownedByCurrentUser)) ...[
-                        const Text(
-                          'Tu proposes déjà un trajet pour cet événement : tu ne peux pas réserver une place dans un autre covoiturage.',
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      if (_loading)
-                        const Center(child: CircularProgressIndicator())
-                      else if (_error != null && _carpools.isEmpty)
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Réessayer'),
-                        )
-                      else if (_carpools.isEmpty)
-                        const Text('Aucun covoiturage disponible')
-                      else
-                        ..._carpools.map(
-                          (carpool) => CarpoolCard(
-                            creatorName: carpool.creatorName,
-                            remainingSeats: carpool.remainingSeats,
-                            avatarUrl: carpool.authorAvatarUrl,
-                            booked: carpool.bookedByCurrentUser,
-                            owned: carpool.ownedByCurrentUser,
-                            onShowPassengers: carpool.ownedByCurrentUser
-                                ? () => _showPassengers(carpool)
-                                : null,
-                            enabled:
-                                !carpool.ownedByCurrentUser &&
-                                (!_carpools.any(
-                                      (post) => post.ownedByCurrentUser,
-                                    ) ||
-                                    carpool.bookedByCurrentUser) &&
-                                _busyPostId == null,
-                            onReserve: () => _toggleBooking(carpool),
+                      Expanded(
+                        child: Text(
+                          'Trajets proposés',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
+                        ),
+                      ),
+                      if (!_loading && (count > 0 || _error == null))
+                        Text(
+                          count == 1 ? '1 trajet' : '$count trajets',
+                          style: TextStyle(color: colors.primary),
                         ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  if (_error != null && !_loading) ...[
+                    Text(_error!, style: TextStyle(color: colors.error)),
+                    const SizedBox(height: 8),
+                  ],
+                  if (alreadyDriving) ...[
+                    Text(
+                      'Tu proposes déjà un trajet pour cet événement : tu ne peux pas réserver une place dans un autre covoiturage.',
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_error != null && _carpools.isEmpty)
+                    TextButton(onPressed: _load, child: const Text('Réessayer'))
+                  else if (_carpools.isEmpty)
+                    const Text('Aucun covoiturage disponible')
+                  else
+                    for (final carpool in _carpools)
+                      CarpoolCard(
+                        post: carpool,
+                        onShowPassengers: carpool.ownedByCurrentUser
+                            ? () => _showPassengers(context, carpool)
+                            : null,
+                        enabled:
+                            (!alreadyDriving || carpool.bookedByCurrentUser) &&
+                            _busyPostId == null &&
+                            !_loading,
+                        onReserve: () => _toggleBooking(carpool),
+                      ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: colors.surface,
+                      minimumSize: const Size(0, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: !_loading && _busyPostId == null
+                        ? _propose
+                        : null,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Proposer mon trajet'),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

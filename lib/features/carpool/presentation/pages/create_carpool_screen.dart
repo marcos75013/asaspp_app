@@ -1,16 +1,29 @@
-import '../../../../core/theme/pulse_theme.dart';
-import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
-import '../../../home/data/models/next_event_model.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/theme/pulse_theme.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
+import '../../../home/data/models/next_event_model.dart';
 import '../../data/services/carpool_api_service.dart';
 import '../carpool_departure_validation.dart';
+import '../widgets/carpool_pulse.dart';
 
 class CreateCarpoolScreen extends StatefulWidget {
   final NextEventModel event;
 
-  const CreateCarpoolScreen({super.key, required this.event});
+  final MobileAssociationModel? association;
+  final CarpoolApiService? api;
+
+  const CreateCarpoolScreen({
+    super.key,
+    required this.event,
+    this.association,
+    this.api,
+  });
 
   @override
   State<CreateCarpoolScreen> createState() => _CreateCarpoolScreenState();
@@ -18,7 +31,8 @@ class CreateCarpoolScreen extends StatefulWidget {
 
 class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   final _location = TextEditingController();
-  final _seats = TextEditingController();
+  late final _api = widget.api ?? CarpoolApiService(ApiClient(AuthStorage()));
+  int _seats = 1;
   final _note = TextEditingController();
   DateTime? _departureTime;
   bool _saving = false;
@@ -27,14 +41,13 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   @override
   void dispose() {
     _location.dispose();
-    _seats.dispose();
     _note.dispose();
     super.dispose();
   }
 
   Future<void> _pickDeparture() async {
     final now = DateTime.now();
-    final eventDate = widget.event.startDate;
+    final eventDate = widget.event.startDate.toLocal();
     if (!eventDate.isAfter(now)) {
       setState(() => _error = 'Cet événement a déjà commencé.');
       return;
@@ -43,7 +56,9 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: DateTime(eventDate.year, eventDate.month, eventDate.day),
-      initialDate: _departureTime ?? eventDate,
+      initialDate: _departureTime?.isAfter(now) == true
+          ? _departureTime
+          : eventDate,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
@@ -70,7 +85,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   }
 
   Future<void> _save() async {
-    final seats = int.tryParse(_seats.text.trim());
+    if (_saving) return;
     final departureError = validateCarpoolDeparture(
       departure: _departureTime,
       eventStart: widget.event.startDate,
@@ -78,13 +93,10 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     );
     if (_location.text.trim().isEmpty ||
         _location.text.trim().length > 180 ||
-        seats == null ||
-        seats < 1 ||
         _note.text.trim().length > 500) {
       setState(
         () => _error =
-            'Renseigne un lieu (180 caractères maximum), au moins '
-            'une place et un commentaire de 500 caractères maximum.',
+            'Renseigne un lieu de départ et vérifie la longueur du commentaire.',
       );
       return;
     }
@@ -97,11 +109,11 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       _error = null;
     });
     try {
-      await CarpoolApiService(ApiClient(AuthStorage())).create(
+      await _api.create(
         widget.event.id,
         departureLocation: _location.text,
         departureTime: _departureTime!,
-        seatCount: seats,
+        seatCount: _seats,
         note: _note.text,
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -127,184 +139,164 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final colors = theme.colorScheme;
+    final caption = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    final accent = carpoolAccent(theme);
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: colors.outlineVariant),
+    );
+    InputDecoration decoration(String hint) => InputDecoration(
+      hintText: hint,
+      filled: true,
+      fillColor: colors.surface,
+      counterText: '',
+      border: fieldBorder,
+      enabledBorder: fieldBorder,
+    );
+    final departure = _departureTime;
+    final departureLabel = departure == null
+        ? 'Sélectionner le départ'
+        : DateFormat("dd/MM/yyyy 'à' HH'h'mm").format(departure);
+
     return Theme(
       data: theme,
-      child: Scaffold(
-        appBar: AppBar(
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new),
-            onPressed: () => Navigator.of(context).pop(),
+      child: PopScope(
+        canPop: !_saving,
+        child: Scaffold(
+          appBar: PulsePageHeader(
+            title: 'Proposer un trajet',
+            associationName: widget.association?.associationName,
+            logoUrl: widget.association?.logoUrl,
+            backEnabled: !_saving,
           ),
-          title: const Text(
-            'Créer un covoiturage',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-        ),
-
-        body: SafeArea(
-          child: ListView(
-            padding: PulseTheme.pagePadding,
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _EventTypeChip(title: widget.event.title),
-
-                      const SizedBox(height: 24),
-
-                      _FormField(
-                        controller: _location,
-                        label: 'Lieu de départ',
-                        hint: 'Ex : Parking club, Gare, Domicile',
-                        icon: Icons.place_outlined,
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      ListTile(
-                        leading: Icon(Icons.access_time, color: colors.primary),
-                        title: Text(
-                          _departureTime == null
-                              ? 'Date et heure de départ'
-                              : '${_departureTime!.day}/${_departureTime!.month}/${_departureTime!.year} '
-                                    '${_departureTime!.hour.toString().padLeft(2, '0')}:'
-                                    '${_departureTime!.minute.toString().padLeft(2, '0')}',
-                          style: TextStyle(color: colors.onSurfaceVariant),
-                        ),
-                        onTap: _pickDeparture,
-                      ),
-
-                      Text(
-                        'Départ au plus tard le '
-                        '${widget.event.startDate.day.toString().padLeft(2, '0')}/'
-                        '${widget.event.startDate.month.toString().padLeft(2, '0')}/'
-                        '${widget.event.startDate.year} à '
-                        '${widget.event.startDate.hour.toString().padLeft(2, '0')}h'
-                        '${widget.event.startDate.minute.toString().padLeft(2, '0')}.',
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      _FormField(
-                        controller: _seats,
-                        label: 'Places disponibles',
-                        hint: 'Ex : 3',
-                        icon: Icons.event_seat_outlined,
-                        keyboardType: TextInputType.number,
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      _FormField(
-                        controller: _note,
-                        label: 'Commentaire',
-                        hint: 'Coffre spacieux, retour possible…',
-                        icon: Icons.chat_bubble_outline,
-                        maxLines: 3,
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      if (_error != null)
-                        Text(_error!, style: TextStyle(color: colors.error)),
-
-                      FilledButton(
-                        onPressed: _saving ? null : _save,
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: Text(
-                          _saving ? 'Création…' : 'Créer le covoiturage',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: PulseTheme.pagePadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const CarpoolIntro(
+                    prefix: 'Je propose',
+                    accent: 'un trajet',
+                    description: 'Partage la route avec les membres.',
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  CarpoolEventCard(
+                    title: widget.event.title,
+                    subtitle: 'Événement sélectionné',
+                    proposing: true,
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Lieu de départ', style: caption),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _location,
+                    enabled: !_saving,
+                    maxLength: 180,
+                    textInputAction: TextInputAction.next,
+                    decoration: decoration('Gare, parking, domicile…'),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Date et heure de départ', style: caption),
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: colors.surface,
+                      foregroundColor: departure == null
+                          ? colors.onSurfaceVariant
+                          : colors.onSurface,
+                      side: BorderSide(color: colors.outlineVariant),
+                      alignment: AlignmentDirectional.centerStart,
+                      minimumSize: const Size(0, 52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _saving ? null : _pickDeparture,
+                    icon: const Icon(Icons.schedule_outlined, size: 20),
+                    label: Text(departureLabel),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Départ au plus tard le ${DateFormat("dd/MM/yyyy 'à' HH'h'mm").format(widget.event.startDate.toLocal())}.',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Places disponibles',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          IconButton.filledTonal(
+                            tooltip: 'Retirer une place',
+                            color: accent,
+                            onPressed: _saving || _seats == 1
+                                ? null
+                                : () => setState(() => _seats--),
+                            icon: const Icon(Icons.remove),
+                          ),
+                          Expanded(
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _seats == 1 ? '1 place' : '$_seats places',
+                                textAlign: TextAlign.center,
+                                style: caption,
+                              ),
+                            ),
+                          ),
+                          IconButton.filledTonal(
+                            tooltip: 'Ajouter une place',
+                            color: accent,
+                            onPressed: _saving
+                                ? null
+                                : () => setState(() => _seats++),
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Commentaire', style: caption),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _note,
+                    enabled: !_saving,
+                    maxLength: 500,
+                    maxLines: 2,
+                    decoration: decoration(
+                      'Matériel, bagages, retour possible…',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (_error case final error?) ...[
+                    Text(error, style: TextStyle(color: colors.error)),
+                    const SizedBox(height: 8),
+                  ],
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    style: carpoolActionStyle(theme),
+                    child: Text(
+                      _saving ? 'Publication…' : 'Publier mon trajet',
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FormField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final String hint;
-  final IconData icon;
-  final int maxLines;
-  final TextInputType? keyboardType;
-
-  const _FormField({
-    required this.controller,
-    required this.label,
-    required this.hint,
-    required this.icon,
-    this.maxLines = 1,
-    this.keyboardType,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: Icon(icon),
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _EventTypeChip extends StatelessWidget {
-  final String title;
-
-  const _EventTypeChip({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

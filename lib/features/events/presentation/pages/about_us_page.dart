@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../data/models/association_about.dart';
 import '../../data/services/association_about_repository.dart';
 import '../../../user/data/profile_updates.dart';
 
 class AboutUsPage extends StatefulWidget {
   final AssociationAboutRepository? repository;
-  const AboutUsPage({super.key, this.repository});
+  final MobileAssociationModel? association;
+  const AboutUsPage({super.key, this.repository, this.association});
 
   @override
   State<AboutUsPage> createState() => _AboutUsPageState();
@@ -69,9 +73,16 @@ class _AboutUsPageState extends State<AboutUsPage> {
     final colors = theme.colorScheme;
     final about = _about;
     final presentation = about?.presentation;
+    final title = presentation?.title.trim() ?? '';
     return Theme(
       data: theme,
       child: Scaffold(
+        appBar: PulsePageHeader(
+          title: 'À propos',
+          associationName:
+              widget.association?.associationName ?? about?.associationName,
+          logoUrl: widget.association?.logoUrl ?? about?.logoUrl,
+        ),
         body: SafeArea(
           child: RefreshIndicator(
             onRefresh: _load,
@@ -79,41 +90,13 @@ class _AboutUsPageState extends State<AboutUsPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.maybePop(context),
-                      icon: Icon(Icons.arrow_back, color: colors.onSurface),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            presentation?.title ?? 'Qui sommes-nous',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: colors.onSurface,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (about != null)
-                            Text(
-                              about.associationName,
-                              style: TextStyle(color: colors.onSurfaceVariant),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (about?.logoUrl case final String url
-                        when url.isNotEmpty)
-                      Image.network(
-                        const ApiConfig().resolveUrl(url),
-                        height: 70,
-                        errorBuilder: (_, error, stack) =>
-                            const SizedBox.shrink(),
-                      ),
-                  ],
-                ),
+                if (title.isEmpty || title == 'Qui sommes-nous')
+                  const PulseGradientHeading(
+                    prefix: 'Qui',
+                    accent: 'sommes-nous',
+                  )
+                else
+                  PulseGradientHeading(accent: title),
                 const SizedBox(height: 16),
                 if (_loading) const Center(child: CircularProgressIndicator()),
                 if (_error != null)

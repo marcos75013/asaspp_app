@@ -1,7 +1,8 @@
 import 'features/events/data/services/association_about_repository.dart';
 import 'core/widgets/pulse_appearance_menu.dart';
 import 'core/widgets/member_avatar.dart';
-import 'core/widgets/pulse_association_header.dart';
+import 'core/widgets/pulse_gradient_heading.dart';
+import 'core/widgets/pulse_page_header.dart';
 import 'core/widgets/pulse_section_title.dart';
 import 'core/widgets/pulse_service_tile.dart';
 import 'package:flutter/material.dart';
@@ -234,23 +235,33 @@ void _openPage(BuildContext context, Widget page) {
 class _TabSection extends StatelessWidget {
   final String title;
   final List<Widget> children;
-  final Widget? header;
-  const _TabSection({required this.title, required this.children, this.header});
+  const _TabSection({required this.title, required this.children});
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: PulseTheme.build(Theme.of(context).brightness),
-    child: Scaffold(
-      appBar: AppBar(
-        title: header ?? Text(title),
-        automaticallyImplyLeading: false,
+  Widget build(BuildContext context) {
+    final mobileContext = context.watch<ContextCubit>().state.context;
+    final association = mobileContext?.currentAssociation;
+    return Theme(
+      data: PulseTheme.build(Theme.of(context).brightness),
+      child: Scaffold(
+        appBar: PulsePageHeader(
+          title: title,
+          associationName: association?.associationName,
+          logoUrl: association?.logoUrl,
+          showBack: false,
+          centered: false,
+          onSwitch:
+              mobileContext != null && mobileContext.associations.length > 1
+              ? () => context.go('/association-selection', extra: mobileContext)
+              : null,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          children: children,
+        ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        children: children,
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _TabLink extends StatelessWidget {
@@ -320,13 +331,6 @@ class _ClubTab extends StatelessWidget {
     final modules = association?.modules ?? const <String>[];
     return _TabSection(
       title: 'Club',
-      header: PulseAssociationHeader(
-        name: association?.associationName ?? 'MultiAsso',
-        logoUrl: association?.logoUrl,
-        onSwitch: mobileContext != null && mobileContext.associations.length > 1
-            ? () => context.go('/association-selection', extra: mobileContext)
-            : null,
-      ),
       children: [
         Builder(
           builder: (context) {
@@ -342,20 +346,7 @@ class _ClubTab extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text.rich(
-                  TextSpan(
-                    text: 'La vie du ',
-                    children: [
-                      TextSpan(
-                        text: 'club',
-                        style: TextStyle(color: colors.primary),
-                      ),
-                    ],
-                  ),
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                const PulseGradientHeading(prefix: 'La vie du', accent: 'club'),
                 const SizedBox(height: 4),
                 Text(
                   'Tout ce qui nous rassemble.',
@@ -370,6 +361,7 @@ class _ClubTab extends StatelessWidget {
                       context,
                       GalleryPage(
                         repository: MobileGalleryApiService(apiClient),
+                        association: association,
                       ),
                     ),
                     description: 'Nos aventures en images',
@@ -396,6 +388,7 @@ class _ClubTab extends StatelessWidget {
                     context,
                     AboutUsPage(
                       repository: AssociationAboutApiService(apiClient),
+                      association: association,
                     ),
                   ),
                   description: 'Présentation, valeurs et organigramme',
@@ -424,13 +417,6 @@ class _ServicesTab extends StatelessWidget {
     final modules = association?.modules ?? const <String>[];
     return _TabSection(
       title: 'Services',
-      header: PulseAssociationHeader(
-        name: association?.associationName ?? 'MultiAsso',
-        logoUrl: association?.logoUrl,
-        onSwitch: mobileContext != null && mobileContext.associations.length > 1
-            ? () => context.go('/association-selection', extra: mobileContext)
-            : null,
-      ),
       children: [
         const _ServicesIntro(),
         if (modules.contains('QUIZ') ||
@@ -456,9 +442,6 @@ class _ServicesIntro extends StatelessWidget {
     final accent = theme.brightness == Brightness.dark
         ? PulseService.quiz.darkAccent
         : PulseService.quiz.lightAccent;
-    final heading = theme.textTheme.headlineMedium?.copyWith(
-      fontWeight: FontWeight.w800,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -471,18 +454,7 @@ class _ServicesIntro extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text.rich(
-          TextSpan(
-            text: 'À toi de ',
-            style: heading,
-            children: [
-              TextSpan(
-                text: 'jouer.',
-                style: TextStyle(color: accent),
-              ),
-            ],
-          ),
-        ),
+        const PulseGradientHeading(prefix: 'À toi de', accent: 'jouer.'),
         const SizedBox(height: 4),
         Text(
           'Tous les outils de ton association.',
@@ -505,10 +477,6 @@ class _ProfileTab extends StatelessWidget {
     final name = [user?.firstName ?? '', user?.lastName ?? ''].join(' ').trim();
     return _TabSection(
       title: 'Profil',
-      header: PulseAssociationHeader(
-        name: association?.associationName ?? 'MultiAsso',
-        logoUrl: association?.logoUrl,
-      ),
       children: [
         if (profile == null)
           _TabLink(Icons.refresh, 'Actualiser le profil', cubit.loadContext)
@@ -522,12 +490,9 @@ class _ProfileTab extends StatelessWidget {
                   children: [
                     MemberAvatar(radius: 34, url: user?.avatarUrl, name: name),
                     const SizedBox(height: 10),
-                    Text(
-                      name.isEmpty ? 'Mon profil' : name,
+                    PulseGradientHeading(
+                      accent: name.isEmpty ? 'Mon profil' : name,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
                     ),
                     if (association != null) ...[
                       Text(

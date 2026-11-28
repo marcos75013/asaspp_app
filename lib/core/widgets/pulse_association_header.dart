@@ -13,7 +13,7 @@ class PulseAssociationHeader extends StatelessWidget {
     super.key,
     required this.name,
     this.logoUrl,
-    this.caption = 'ASSOCIATION ACTIVE',
+    this.caption = 'MON ASSOCIATION',
     this.centered = false,
     this.onSwitch,
   });
@@ -29,23 +29,14 @@ class PulseAssociationHeader extends StatelessWidget {
       children: [
         ExcludeSemantics(
           child: SizedBox.square(
-            dimension: 36,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: logo == null || logo.isEmpty
-                    ? fallback
-                    : Image.network(
-                        const ApiConfig().resolveUrl(logo),
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => fallback,
-                      ),
-              ),
-            ),
+            dimension: 52,
+            child: logo == null || logo.isEmpty
+                ? fallback
+                : Image.network(
+                    const ApiConfig().resolveUrl(logo),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => fallback,
+                  ),
           ),
         ),
         const SizedBox(width: 10),
@@ -59,12 +50,10 @@ class PulseAssociationHeader extends StatelessWidget {
                 caption,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: centered
-                    ? theme.textTheme.labelSmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                        letterSpacing: 1,
-                      )
-                    : theme.textTheme.labelSmall,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  letterSpacing: 1,
+                ),
               ),
               Text(
                 name,

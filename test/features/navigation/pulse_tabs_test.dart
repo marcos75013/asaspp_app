@@ -10,6 +10,7 @@ import 'package:asaspp_app/core/config/api_config.dart';
 import 'package:asaspp_app/core/network/api_client.dart';
 import 'package:asaspp_app/core/storage/auth_storage.dart';
 import 'package:asaspp_app/core/theme/pulse_theme.dart';
+import 'package:asaspp_app/core/widgets/pulse_association_header.dart';
 import 'package:asaspp_app/core/widgets/pulse_gradient_heading.dart';
 import 'package:asaspp_app/core/widgets/pulse_page_header.dart';
 import 'package:asaspp_app/features/context/cubit/context_cubit.dart';
@@ -222,8 +223,32 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Salut, Camille !'), findsOneWidget);
-      expect(find.text('Club Pulse'), findsOneWidget);
+      void expectClubHeader() {
+        final header = find.byType(PulsePageHeader);
+        expect(
+          find.descendant(of: header, matching: find.text('Club Pulse')),
+          findsOneWidget,
+        );
+        final brand = find.descendant(
+          of: header,
+          matching: find.byType(PulseAssociationHeader),
+        );
+        final logoFinder = find.descendant(
+          of: brand,
+          matching: find.byType(Image),
+        );
+        final logo = tester.widget<Image>(logoFinder);
+        expect(tester.getSize(logoFinder), const Size.square(52));
+        expect(
+          (logo.image as NetworkImage).url,
+          const ApiConfig().resolveUrl('/association-test/logo.png'),
+        );
+      }
+
+      expect(find.bySemanticsLabel('Salut, Camille !'), findsOneWidget);
+      expectClubHeader();
+      expect(find.byTooltip('Ouvrir le menu'), findsOneWidget);
+      expect(find.byTooltip('Mon profil'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(find.text('Sortie en mer'), findsOneWidget);
       void expectCentered(int tab) {
@@ -250,25 +275,31 @@ void main() {
       await tester.tap(find.text('Agenda'));
       await tester.pumpAndSettle();
       expectCentered(1);
+      expectClubHeader();
+      expect(find.bySemanticsLabel('Ton agenda'), findsOneWidget);
       await tester.tap(find.text('Séance piscine'));
       await tester.pumpAndSettle();
       expect(find.text('Participants'), findsOneWidget);
-      await tester.pageBack();
+      expectClubHeader();
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       expect(find.text('Séance piscine'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Salut, Camille !'), findsOneWidget);
+      expect(find.bySemanticsLabel('Salut, Camille !'), findsOneWidget);
       await tester.tap(find.text('Services'));
       await tester.pumpAndSettle();
       expect(find.text('Apprendre et progresser'), findsOneWidget);
       expect(find.text('Vie pratique'), findsOneWidget);
       expectCentered(3);
-      expect(find.text('Club Pulse'), findsOneWidget);
+      expectClubHeader();
+      expect(find.bySemanticsLabel('À toi de jouer.'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'services-${brightness.name}');
       await tester.tap(find.text('Club'));
       await tester.pumpAndSettle();
+      expectClubHeader();
+      expect(find.bySemanticsLabel('La vie du club'), findsOneWidget);
       expect(find.text('À la une'), findsOneWidget);
       expect(find.text('Préparer la sortie'), findsOneWidget);
       await tester.tap(find.text('Préparer la sortie'));
@@ -278,7 +309,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Galerie'));
       await tester.pumpAndSettle();
-      expect(find.text('Galerie'), findsOneWidget);
+      expectClubHeader();
+      expect(find.bySemanticsLabel('Nos souvenirs'), findsOneWidget);
       expect(find.text('2 albums'), findsOneWidget);
       await _capture(tester, capture, 'galerie-${brightness.name}');
       await tester.enterText(find.byType(TextField), 'introuvable');
@@ -293,6 +325,7 @@ void main() {
       await tester.tap(find.text('Sortie en fosse'));
       await tester.pumpAndSettle();
       expect(find.text('Les meilleurs moments'), findsOneWidget);
+      expectClubHeader();
       expect(find.text('2 photos'), findsOneWidget);
       await _capture(tester, capture, 'album-${brightness.name}');
       await tester.tap(find.bySemanticsLabel('Ouvrir la photo 2'));
@@ -302,32 +335,17 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Les meilleurs moments'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Retour à la galerie'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Album du club'));
       await tester.pumpAndSettle();
       expect(find.text('Aucune photo dans cet album.'), findsOneWidget);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Retour à la galerie'));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Retour au club'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Annonces'));
       await tester.pumpAndSettle();
-      void expectClubHeader() {
-        final header = find.byType(PulsePageHeader);
-        expect(
-          find.descendant(of: header, matching: find.text('Club Pulse')),
-          findsOneWidget,
-        );
-        final logo = tester.widget<Image>(
-          find.descendant(of: header, matching: find.byType(Image)),
-        );
-        expect(
-          (logo.image as NetworkImage).url,
-          const ApiConfig().resolveUrl('/association-test/logo.png'),
-        );
-      }
-
       expectClubHeader();
       expect(find.bySemanticsLabel('Lebon courant'), findsOneWidget);
       expect(
@@ -457,6 +475,8 @@ void main() {
       await _capture(tester, capture, 'club-${brightness.name}');
       await tester.tap(find.text('Qui sommes-nous'));
       await tester.pumpAndSettle();
+      expectClubHeader();
+      expect(find.bySemanticsLabel('Qui sommes-nous'), findsOneWidget);
       expect(find.text('Bureau'), findsOneWidget);
       expect(find.text('Camille Martin'), findsOneWidget);
       await _capture(tester, capture, 'presentation-${brightness.name}');
@@ -464,11 +484,12 @@ void main() {
       expect(find.text('Moniteurs'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'organigramme-${brightness.name}');
-      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
-      expect(find.text('Camille Martin'), findsOneWidget);
+      expectClubHeader();
+      expect(find.bySemanticsLabel('Camille Martin'), findsOneWidget);
       expect(find.text('Administrateur'), findsOneWidget);
       expect(find.text('Apparence'), findsOneWidget);
       expect(find.text('Espace admin'), findsOneWidget);

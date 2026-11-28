@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
+import '../../../context/cubit/context_cubit.dart';
 import '../../../events/presentation/pages/training_detail_page.dart';
 import '../../data/models/next_event_model.dart';
 import '../cubit/home_cubit.dart';
@@ -123,6 +124,11 @@ class _NextDiveCardState extends State<NextDiveCard>
                                   training: event,
                                   apiClient: ApiClient(AuthStorage()),
                                   isEvent: true,
+                                  association: context
+                                      .read<ContextCubit?>()
+                                      ?.state
+                                      .context
+                                      ?.currentAssociation,
                                 ),
                               ),
                             ),

@@ -10,6 +10,11 @@ class PulsePageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.logoUrl,
     this.backLabel = 'Retour',
     this.backEnabled = true,
+    this.showBack = true,
+    this.centered = true,
+    this.onSwitch,
+    this.leading,
+    this.actions,
   });
 
   final String title;
@@ -17,6 +22,11 @@ class PulsePageHeader extends StatelessWidget implements PreferredSizeWidget {
   final String? logoUrl;
   final String backLabel;
   final bool backEnabled;
+  final bool showBack;
+  final bool centered;
+  final VoidCallback? onSwitch;
+  final Widget? leading;
+  final List<Widget>? actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(68);
@@ -24,45 +34,71 @@ class PulsePageHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final name = associationName?.trim() ?? '';
+    final leadingAction =
+        leading ??
+        (showBack && Navigator.of(context).canPop()
+            ? PulseHeaderAction(
+                tooltip: backLabel,
+                onPressed: backEnabled
+                    ? () => Navigator.of(context).maybePop()
+                    : null,
+                icon: const BackButtonIcon(),
+              )
+            : null);
     return AppBar(
       toolbarHeight: preferredSize.height,
-      centerTitle: true,
+      automaticallyImplyLeading: false,
+      centerTitle: centered,
       backgroundColor: theme.scaffoldBackgroundColor,
       surfaceTintColor: Colors.transparent,
       leadingWidth: 64,
-      leading: Navigator.of(context).canPop()
-          ? Padding(
+      titleSpacing: leadingAction == null ? 16 : 8,
+      leading: leadingAction == null
+          ? null
+          : Padding(
               padding: const EdgeInsetsDirectional.only(start: 16),
-              child: Center(
-                child: IconButton.outlined(
-                  tooltip: backLabel,
-                  onPressed: backEnabled
-                      ? () => Navigator.of(context).maybePop()
-                      : null,
-                  style: IconButton.styleFrom(
-                    backgroundColor: colors.surface,
-                    foregroundColor: colors.onSurface,
-                    side: BorderSide(color: colors.outlineVariant),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    minimumSize: const Size.square(44),
-                  ),
-                  icon: const BackButtonIcon(),
-                ),
-              ),
-            )
-          : null,
+              child: Center(child: leadingAction),
+            ),
+      actions: actions,
       title: name.isEmpty
           ? Text(title)
           : PulseAssociationHeader(
               name: name,
               logoUrl: logoUrl,
-              caption: 'MULTIASSO',
-              centered: true,
+              centered: centered,
+              onSwitch: onSwitch,
             ),
+    );
+  }
+}
+
+class PulseHeaderAction extends StatelessWidget {
+  const PulseHeaderAction({
+    super.key,
+    required this.tooltip,
+    required this.onPressed,
+    required this.icon,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return IconButton.outlined(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        side: BorderSide(color: colors.outlineVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        minimumSize: const Size.square(44),
+      ),
+      icon: icon,
     );
   }
 }

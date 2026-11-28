@@ -5,12 +5,14 @@ import '../theme/pulse_theme.dart';
 class PulseGradientHeading extends StatelessWidget {
   const PulseGradientHeading({
     super.key,
-    required this.prefix,
+    this.prefix = '',
     required this.accent,
+    this.textAlign,
   });
 
   final String prefix;
   final String accent;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) {
@@ -20,11 +22,15 @@ class PulseGradientHeading extends StatelessWidget {
       fontWeight: FontWeight.w800,
     );
     final gradient = PulseTheme.headingGradient(theme.brightness);
+    final intro = prefix.isEmpty ? '' : '$prefix ';
     return Semantics(
+      container: true,
       header: true,
+      label: '$intro$accent',
+      excludeSemantics: true,
       child: Text.rich(
         TextSpan(
-          text: '$prefix ',
+          text: intro,
           children: [
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
@@ -41,7 +47,7 @@ class PulseGradientHeading extends StatelessWidget {
           ],
         ),
         style: style,
-        semanticsLabel: '$prefix $accent',
+        textAlign: textAlign,
       ),
     );
   }

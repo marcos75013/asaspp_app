@@ -132,7 +132,7 @@ void main() {
       expect(find.byTooltip('Discussion'), findsOneWidget);
       final title = tester.widget<Text>(find.text('Séance future'));
       expect(title.style?.color, Colors.white);
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       expect(find.text('À venir'), findsOneWidget);
       expect(find.text('Séance future'), findsOneWidget);

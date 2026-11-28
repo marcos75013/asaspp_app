@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../data/models/gallery_model.dart';
 import '../../data/services/gallery_repository.dart';
 import '../../data/services/mobile_gallery_api_service.dart';
@@ -13,7 +16,9 @@ import 'gallery_detail_page.dart';
 class GalleryPage extends StatefulWidget {
   final GalleryRepository? repository;
 
-  const GalleryPage({super.key, this.repository});
+  final MobileAssociationModel? association;
+
+  const GalleryPage({super.key, this.repository, this.association});
 
   @override
   State<GalleryPage> createState() => _GalleryPageState();
@@ -125,7 +130,12 @@ class _GalleryPageState extends State<GalleryPage> {
     return Theme(
       data: _pulse,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Galerie')),
+        appBar: PulsePageHeader(
+          title: 'Galerie',
+          associationName: widget.association?.associationName,
+          logoUrl: widget.association?.logoUrl,
+          backLabel: 'Retour au club',
+        ),
         body: SafeArea(
           child: RefreshIndicator(
             onRefresh: loadGalleries,
@@ -138,12 +148,9 @@ class _GalleryPageState extends State<GalleryPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Nos souvenirs',
-                          style: _pulse.textTheme.headlineMedium?.copyWith(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        const PulseGradientHeading(
+                          prefix: 'Nos',
+                          accent: 'souvenirs',
                         ),
                         const SizedBox(height: 12),
                         buildSearchField(),
@@ -365,7 +372,10 @@ class _GalleryPageState extends State<GalleryPage> {
         showPhotoCount: true,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => GalleryDetailPage(gallery: gallery),
+            builder: (_) => GalleryDetailPage(
+              gallery: gallery,
+              association: widget.association,
+            ),
           ),
         ),
       );

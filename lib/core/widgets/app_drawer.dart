@@ -78,7 +78,9 @@ class AppDrawer extends StatelessWidget {
               icon: Icons.groups,
               title: 'Qui sommes-nous',
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const AboutUsPage()),
+                MaterialPageRoute<void>(
+                  builder: (_) => AboutUsPage(association: association),
+                ),
               ),
             ),
 

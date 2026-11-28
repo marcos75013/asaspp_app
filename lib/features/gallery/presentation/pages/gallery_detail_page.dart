@@ -4,6 +4,8 @@ import 'package:photo_view/photo_view_gallery.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/widgets/member_avatar.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../../user/data/profile_updates.dart';
 import '../../data/models/gallery_model.dart';
 import '../../data/models/photo_discussion.dart';
@@ -13,7 +15,9 @@ import '../widgets/album_cover.dart';
 class GalleryDetailPage extends StatelessWidget {
   final GalleryModel gallery;
 
-  const GalleryDetailPage({super.key, required this.gallery});
+  final MobileAssociationModel? association;
+
+  const GalleryDetailPage({super.key, required this.gallery, this.association});
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +26,12 @@ class GalleryDetailPage extends StatelessWidget {
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Album')),
+        appBar: PulsePageHeader(
+          title: 'Album',
+          associationName: association?.associationName,
+          logoUrl: association?.logoUrl,
+          backLabel: 'Retour à la galerie',
+        ),
         body: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(

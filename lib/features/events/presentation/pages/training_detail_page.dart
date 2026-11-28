@@ -4,6 +4,8 @@ import '../../../../core/config/api_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/member_avatar.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../../home/data/models/next_event_model.dart';
 import 'event_discussion_page.dart';
 
@@ -11,11 +13,13 @@ class TrainingDetailPage extends StatefulWidget {
   final NextEventModel training;
   final ApiClient apiClient;
   final bool isEvent;
+  final MobileAssociationModel? association;
   const TrainingDetailPage({
     super.key,
     required this.training,
     required this.apiClient,
     this.isEvent = false,
+    this.association,
   });
   @override
   State<TrainingDetailPage> createState() => _TrainingDetailPageState();
@@ -76,18 +80,23 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.isEvent ? 'Événement' : 'Entraînement'),
+        appBar: PulsePageHeader(
+          title: widget.isEvent ? 'Événement' : 'Entraînement',
+          associationName: widget.association?.associationName,
+          logoUrl: widget.association?.logoUrl,
           actions: [
-            IconButton(
-              tooltip: 'Discussion',
-              icon: const Icon(Icons.forum_outlined),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EventDiscussionPage(
-                    eventId: e.id,
-                    title: e.title,
-                    apiClient: widget.apiClient,
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 16),
+              child: PulseHeaderAction(
+                tooltip: 'Discussion',
+                icon: const Icon(Icons.forum_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => EventDiscussionPage(
+                      eventId: e.id,
+                      title: e.title,
+                      apiClient: widget.apiClient,
+                    ),
                   ),
                 ),
               ),

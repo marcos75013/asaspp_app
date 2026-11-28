@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/widgets/member_avatar.dart';
-import '../../../../core/widgets/pulse_association_header.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/app_drawer.dart';
 import '../../../context/cubit/context_cubit.dart';
@@ -64,29 +65,39 @@ class HomePage extends StatelessWidget {
           data: theme,
           child: Scaffold(
             drawer: const AppDrawer(),
-            appBar: AppBar(
-              title: PulseAssociationHeader(
-                name: association?.associationName ?? 'MultiAsso',
-                logoUrl: association?.logoUrl,
-                onSwitch:
-                    mobileContext != null &&
-                        mobileContext.associations.length > 1
-                    ? () => context.go(
-                        '/association-selection',
-                        extra: mobileContext,
-                      )
-                    : null,
+            appBar: PulsePageHeader(
+              title: 'Accueil',
+              associationName: association?.associationName ?? 'MultiAsso',
+              logoUrl: association?.logoUrl,
+              centered: false,
+              showBack: false,
+              onSwitch:
+                  mobileContext != null && mobileContext.associations.length > 1
+                  ? () => context.go(
+                      '/association-selection',
+                      extra: mobileContext,
+                    )
+                  : null,
+              leading: Builder(
+                builder: (context) => PulseHeaderAction(
+                  tooltip: 'Ouvrir le menu',
+                  onPressed: Scaffold.of(context).openDrawer,
+                  icon: const Icon(Icons.menu),
+                ),
               ),
               actions: [
-                IconButton(
-                  tooltip: 'Mon profil',
-                  onPressed: user == null
-                      ? null
-                      : () => _openUserProfile(context, contextState),
-                  icon: MemberAvatar(
-                    radius: 17,
-                    url: user?.avatarUrl,
-                    name: name,
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 16),
+                  child: PulseHeaderAction(
+                    tooltip: 'Mon profil',
+                    onPressed: user == null
+                        ? null
+                        : () => _openUserProfile(context, contextState),
+                    icon: MemberAvatar(
+                      radius: 15,
+                      url: user?.avatarUrl,
+                      name: name,
+                    ),
                   ),
                 ),
               ],
@@ -98,11 +109,9 @@ class HomePage extends StatelessWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
                   children: [
-                    Text(
-                      name.isEmpty ? 'Bienvenue' : 'Salut, $name !',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                    PulseGradientHeading(
+                      prefix: name.isEmpty ? '' : 'Salut,',
+                      accent: name.isEmpty ? 'Bienvenue' : '$name !',
                     ),
                     const SizedBox(height: 4),
                     Text(

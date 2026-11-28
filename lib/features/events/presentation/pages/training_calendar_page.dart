@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/theme/pulse_theme.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/cubit/context_cubit.dart';
 import '../../../home/data/models/next_event_model.dart';
 import '../../../home/data/services/mobile_event_api_service.dart';
 import 'training_detail_page.dart';
@@ -91,6 +96,8 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final mobileContext = context.watch<ContextCubit?>()?.state.context;
+    final association = mobileContext?.currentAssociation;
     final now = DateTime.now();
     final upcoming =
         _trainings.where((e) => !e.startDate.isBefore(now)).toList()
@@ -101,13 +108,25 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Agenda')),
+        appBar: PulsePageHeader(
+          title: 'Agenda',
+          associationName: association?.associationName,
+          logoUrl: association?.logoUrl,
+          showBack: false,
+          centered: false,
+          onSwitch:
+              mobileContext != null && mobileContext.associations.length > 1
+              ? () => context.go('/association-selection', extra: mobileContext)
+              : null,
+        ),
         body: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
             children: [
+              const PulseGradientHeading(prefix: 'Ton', accent: 'agenda'),
+              const SizedBox(height: 12),
               if (_loading)
                 const Center(child: CircularProgressIndicator())
               else ...[
@@ -161,7 +180,15 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
   void _open(NextEventModel event) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TrainingDetailPage(training: event, apiClient: _client),
+        builder: (_) => TrainingDetailPage(
+          training: event,
+          apiClient: _client,
+          association: context
+              .read<ContextCubit?>()
+              ?.state
+              .context
+              ?.currentAssociation,
+        ),
       ),
     );
   }

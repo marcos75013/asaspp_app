@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/theme/pulse_theme.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../events/presentation/pages/training_detail_page.dart';
 import '../../data/models/next_event_model.dart';
@@ -141,7 +142,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                                 child: _MiniActionButton(
                                   label: 'Je viens',
                                   icon: Icons.check,
-                                  selectedColor: const Color(0xFF43CB7A),
+                                  selectedColor: PulseTheme.attendancePresent,
                                   selected:
                                       event.participation ==
                                       ParticipationStatus.going,
@@ -158,7 +159,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                                 child: _MiniActionButton(
                                   label: 'Peut-être',
                                   icon: Icons.help_outline,
-                                  selectedColor: const Color(0xFFFFD05B),
+                                  selectedColor: PulseTheme.attendanceMaybe,
                                   selected:
                                       event.participation ==
                                       ParticipationStatus.maybe,
@@ -175,7 +176,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                                 child: _MiniActionButton(
                                   label: 'Non',
                                   icon: Icons.close,
-                                  selectedColor: const Color(0xFFFF717B),
+                                  selectedColor: PulseTheme.attendanceAbsent,
                                   selected:
                                       event.participation ==
                                       ParticipationStatus.notGoing,
@@ -384,7 +385,7 @@ class _MiniActionButton extends StatelessWidget {
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           foregroundColor: selected
-              ? const Color(0xFF17213A)
+              ? PulseTheme.onAttendanceSelection
               : colors.onSurface,
           backgroundColor: selected ? selectedColor : colors.surface,
           side: BorderSide(color: selected ? selectedColor : colors.outline),

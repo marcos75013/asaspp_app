@@ -13,6 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class Adapter implements HttpClientAdapter {
   final bool fail;
+  String? currentUserStatus;
+
   Adapter({this.fail = false});
   @override
   void close({bool force = false}) {}
@@ -34,12 +36,18 @@ class Adapter implements HttpClientAdapter {
         },
       );
     }
+    if (options.method == 'PUT') {
+      expect(options.path, '/api/events/1/participation');
+      currentUserStatus =
+          (options.data as Map<String, dynamic>)['status'] as String;
+    }
     final items = [
       {
         'id': 1,
         'title': 'Séance future',
         'location': 'Piscine municipale',
-        'goingCount': 1,
+        'goingCount': currentUserStatus == 'GOING' ? 2 : 1,
+        'currentUserStatus': currentUserStatus,
         'startDate': DateTime.now()
             .add(const Duration(days: 5))
             .toIso8601String(),
@@ -54,11 +62,7 @@ class Adapter implements HttpClientAdapter {
     ];
     if (options.method == 'PUT') {
       return ResponseBody.fromString(
-        jsonEncode({
-          ...items.first,
-          'currentUserStatus': 'GOING',
-          'goingCount': 2,
-        }),
+        jsonEncode(items.first),
         200,
         headers: {
           Headers.contentTypeHeader: ['application/json'],
@@ -77,9 +81,7 @@ class Adapter implements HttpClientAdapter {
 
 void main() {
   for (final brightness in Brightness.values) {
-    testWidgets('opens the training detail and returns in ${brightness.name}', (
-      tester,
-    ) async {
+    testWidgets('responds to a training in ${brightness.name}', (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues({});
@@ -88,10 +90,12 @@ void main() {
         AuthStorage(),
         apiConfig: const ApiConfig(baseUrl: 'https://example.test'),
       );
-      client.dio.httpClientAdapter = Adapter();
+      final adapter = Adapter();
+      client.dio.httpClientAdapter = adapter;
+      final theme = PulseTheme.build(brightness);
       await tester.pumpWidget(
         MaterialApp(
-          theme: PulseTheme.build(brightness),
+          theme: theme,
           home: TrainingCalendarPage(apiClient: client),
         ),
       );
@@ -107,21 +111,44 @@ void main() {
         tester.getTopLeft(find.text('À venir')).dy,
         lessThan(tester.getTopLeft(find.text('Terminés')).dy),
       );
+
+      void expectSelection([String? selectedLabel]) {
+        for (final (label, color) in const [
+          ('Présent', Color(0xFF43CB7A)),
+          ('Absent', Color(0xFFFF717B)),
+        ]) {
+          final button = find.widgetWithText(OutlinedButton, label);
+          final selected = label == selectedLabel;
+          final semantics = find.ancestor(
+            of: button,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Semantics && widget.properties.selected != null,
+            ),
+          );
+          expect(
+            tester.widget<Semantics>(semantics).properties.selected,
+            selected,
+          );
+          final style = tester.widget<OutlinedButton>(button).style!;
+          expect(
+            style.backgroundColor?.resolve({}),
+            selected ? color : theme.colorScheme.surface,
+          );
+        }
+      }
+
+      expectSelection();
+      await tester.tap(find.text('Absent'));
+      await tester.pumpAndSettle();
+      expect(adapter.currentUserStatus, 'NOT_GOING');
+      expectSelection('Absent');
+
       await tester.tap(find.text('Présent'));
       await tester.pumpAndSettle();
+      expect(adapter.currentUserStatus, 'GOING');
+      expectSelection('Présent');
       expect(find.text('2 présent(s) · Voir les participants'), findsOneWidget);
-      final present = tester.widget<OutlinedButton>(
-        find.ancestor(
-          of: find.text('Présent'),
-          matching: find.byType(OutlinedButton),
-        ),
-      );
-      expect(
-        present.style?.backgroundColor?.resolve({}),
-        brightness == Brightness.dark
-            ? const Color(0xFF80E4D4)
-            : const Color(0xFF006A60),
-      );
       await tester.tap(find.text('2 présent(s) · Voir les participants'));
       await tester.pumpAndSettle();
       expect(find.text('Présents (1)'), findsOneWidget);
@@ -136,6 +163,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('À venir'), findsOneWidget);
       expect(find.text('Séance future'), findsOneWidget);
+      expectSelection('Présent');
+      final refresh = tester.widget<RefreshIndicator>(
+        find.byType(RefreshIndicator),
+      );
+      final refreshed = refresh.onRefresh();
+      await tester.pumpAndSettle();
+      await refreshed;
+      expectSelection('Présent');
     });
   }
   testWidgets('shows a retry when loading fails', (tester) async {

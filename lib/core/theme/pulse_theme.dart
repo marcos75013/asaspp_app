@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 abstract final class PulseTheme {
   static const blue = Color(0xFF1267FF);
   static const purple = Color(0xFF853DFF);
+  static const attendancePresent = Color(0xFF43CB7A);
+  static const attendanceMaybe = Color(0xFFFFD05B);
+  static const attendanceAbsent = Color(0xFFFF717B);
+  static const onAttendanceSelection = Color(0xFF17213A);
   static const gradient = LinearGradient(colors: [blue, purple]);
   static const pagePadding = EdgeInsets.all(16);
   static const cardRadius = BorderRadius.all(Radius.circular(20));

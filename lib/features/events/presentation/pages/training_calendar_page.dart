@@ -306,9 +306,17 @@ class _TrainingCard extends StatelessWidget {
               if (canRespond)
                 Row(
                   children: [
-                    for (final (status, label) in [
-                      (ParticipationStatus.going, 'Présent'),
-                      (ParticipationStatus.notGoing, 'Absent'),
+                    for (final (status, label, selectedColor) in const [
+                      (
+                        ParticipationStatus.going,
+                        'Présent',
+                        PulseTheme.attendancePresent,
+                      ),
+                      (
+                        ParticipationStatus.notGoing,
+                        'Absent',
+                        PulseTheme.attendanceAbsent,
+                      ),
                     ]) ...[
                       if (status == ParticipationStatus.notGoing)
                         const SizedBox(width: 8),
@@ -321,15 +329,15 @@ class _TrainingCard extends StatelessWidget {
                                 : () => onRespond!(status),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: event.participation == status
-                                  ? (dark ? Colors.black : Colors.white)
+                                  ? PulseTheme.onAttendanceSelection
                                   : colors.onSurface,
                               backgroundColor: event.participation == status
-                                  ? accent
-                                  : null,
+                                  ? selectedColor
+                                  : colors.surface,
                               side: BorderSide(
                                 color: event.participation == status
-                                    ? accent
-                                    : colors.outlineVariant,
+                                    ? selectedColor
+                                    : colors.outline,
                               ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 4,

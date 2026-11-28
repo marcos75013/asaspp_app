@@ -141,7 +141,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                                 child: _MiniActionButton(
                                   label: 'Je viens',
                                   icon: Icons.check,
-                                  primary: true,
+                                  selectedColor: const Color(0xFF43CB7A),
                                   selected:
                                       event.participation ==
                                       ParticipationStatus.going,
@@ -158,6 +158,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                                 child: _MiniActionButton(
                                   label: 'Peut-être',
                                   icon: Icons.help_outline,
+                                  selectedColor: const Color(0xFFFFD05B),
                                   selected:
                                       event.participation ==
                                       ParticipationStatus.maybe,
@@ -174,6 +175,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                                 child: _MiniActionButton(
                                   label: 'Non',
                                   icon: Icons.close,
+                                  selectedColor: const Color(0xFFFF717B),
                                   selected:
                                       event.participation ==
                                       ParticipationStatus.notGoing,
@@ -361,41 +363,31 @@ class _InfoLine extends StatelessWidget {
 class _MiniActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
-  final bool primary;
+  final Color selectedColor;
   final bool selected;
   final VoidCallback onTap;
 
   const _MiniActionButton({
     required this.label,
     required this.icon,
-    this.primary = false,
+    required this.selectedColor,
     required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final accent = _eventAccent(theme);
-    final foreground = primary
-        ? (theme.brightness == Brightness.dark ? Colors.black : Colors.white)
-        : colors.onSurface;
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       selected: selected,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          foregroundColor: foreground,
-          backgroundColor: primary
-              ? accent
-              : (selected ? colors.secondaryContainer : colors.surface),
-          side: BorderSide(
-            color: selected
-                ? colors.onSurface
-                : (primary ? accent : colors.outline),
-            width: selected ? 2 : 1,
-          ),
+          foregroundColor: selected
+              ? const Color(0xFF17213A)
+              : colors.onSurface,
+          backgroundColor: selected ? selectedColor : colors.surface,
+          side: BorderSide(color: selected ? selectedColor : colors.outline),
           padding: const EdgeInsets.symmetric(horizontal: 6),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

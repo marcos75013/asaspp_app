@@ -1,3 +1,9 @@
+import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/auth_storage.dart';
+import '../../../forum/presentation/forum_page.dart';
+import '../../../forum/data/forum_repository.dart';
+import '../../../context/data/models/mobile_association_model.dart';
+import '../../../notifications/presentation/widgets/club_alerts_scope.dart';
 import '../../../../core/widgets/pulse_section_title.dart';
 import '../../../../core/widgets/pulse_service_tile.dart';
 import '../../../../core/theme/pulse_theme.dart';
@@ -18,7 +24,8 @@ import '../widgets/next_events_carousel.dart';
 import 'club_message_card.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.apiClient});
+  final ApiClient? apiClient;
 
   Future<void> _refreshContent(BuildContext context) async {
     await Future.wait([
@@ -122,6 +129,12 @@ class HomePage extends StatelessWidget {
                       const PulseSectionTitle('La vie du club'),
                       const ClubMessageCard(),
                     ],
+                    if (association != null)
+                      _ForumPreview(
+                        key: ValueKey(association.associationId),
+                        association: association,
+                        client: apiClient,
+                      ),
                   ],
                 ),
               ),
@@ -131,4 +144,67 @@ class HomePage extends StatelessWidget {
       },
     );
   }
+}
+
+class _ForumPreview extends StatefulWidget {
+  const _ForumPreview({super.key, required this.association, this.client});
+  final MobileAssociationModel association;
+  final ApiClient? client;
+  @override
+  State<_ForumPreview> createState() => _ForumPreviewState();
+}
+
+class _ForumPreviewState extends State<_ForumPreview> {
+  late final repository = ForumRepository(
+    widget.association.associationId,
+    client: widget.client ?? ApiClient(AuthStorage()),
+  );
+  late Future<List<ForumTopic>> topics = repository.topics(page: 0);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<ForumTopic>>(
+    future: topics,
+    builder: (context, snapshot) {
+      final topic = snapshot.data?.firstOrNull;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PulseSectionTitle('Ça discute au club'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              trailing: const Icon(Icons.chevron_right),
+              title: Text(topic?.title ?? 'Forum de discussions'),
+              subtitle: Text(
+                topic == null
+                    ? 'Ouvrir les espaces de discussion'
+                    : '${topic.replyCount} réponse${topic.replyCount > 1 ? "s" : ""}',
+              ),
+              onTap: () async {
+                final alerts = ClubAlertsScope.of(context);
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => topic == null
+                        ? ForumPage(
+                            association: widget.association,
+                            repository: repository,
+                            alerts: alerts,
+                          )
+                        : ForumTopicPage(
+                            topicId: topic.id,
+                            association: widget.association,
+                            repository: repository,
+                            alerts: alerts,
+                          ),
+                  ),
+                );
+                if (mounted)
+                  setState(() => topics = repository.topics(page: 0));
+              },
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

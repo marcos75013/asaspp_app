@@ -12,6 +12,7 @@ class _Feeds {
   final requestedClubs = <String>[];
   final requestedPaths = <String>[];
   final ids = <int>[1];
+  final replies = <Map<String, dynamic>>[];
   bool messagesUnavailable = false;
 
   late final client = ApiClient(AuthStorage())
@@ -40,7 +41,11 @@ class _Feeds {
           handler.resolve(
             Response(
               requestOptions: request,
-              data: messages ? items : {'content': items, 'last': true},
+              data: request.path.endsWith('/followed/replies')
+                  ? replies
+                  : messages
+                  ? items
+                  : {'content': items, 'last': true},
             ),
           );
         },
@@ -60,6 +65,24 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
+  test('signale les nouvelles réponses aux sujets suivis', () async {
+    final feeds = _Feeds();
+    final cubit = feeds.open();
+    addTearDown(cubit.close);
+    await cubit.initialize();
+    feeds.replies.add({
+      'id': 42,
+      'topicId': 14,
+      'title': 'Nouveau sujet',
+      'createdAt': '2026-11-29T12:00:00Z',
+    });
+    await cubit.refresh();
+    final alert = cubit.state.visible.whereType<ForumReplyAlert>().single;
+    expect(alert.topicId, 14);
+    expect(cubit.state.unreadCount, 1);
+    await cubit.markRead([alert.key]);
+    expect(cubit.state.unreadCount, 0);
+  });
   test(
     'tracks new published items and persists choices per member and club',
     () async {
@@ -96,6 +119,7 @@ void main() {
       await reopened.initialize();
       expect(reopened.state.enabled, {
         ClubAlertCategory.messages,
+        ClubAlertCategory.forumReplies,
         ClubAlertCategory.events,
       });
       expect(reopened.state.unreadCount, 1);

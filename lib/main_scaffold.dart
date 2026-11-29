@@ -1,3 +1,5 @@
+import 'features/forum/presentation/forum_page.dart';
+import 'features/forum/data/forum_repository.dart';
 import 'features/events/data/services/association_about_repository.dart';
 import 'core/widgets/pulse_gradient_heading.dart';
 import 'core/widgets/pulse_navigation_bar.dart';
@@ -66,7 +68,7 @@ class _MainScaffoldState extends State<MainScaffold> {
             )..loadMessages(),
           ),
         ],
-        child: const HomePage(),
+        child: HomePage(apiClient: apiClient),
       ),
       TrainingCalendarPage(apiClient: apiClient),
       BlocProvider(
@@ -253,9 +255,33 @@ class _ClubTab extends StatelessWidget {
             final purple = dark
                 ? const Color(0xFFD8B8FF)
                 : const Color(0xFF6934B6);
+            void openForum() {
+              if (association == null) return;
+              _openPage(
+                context,
+                ForumPage(
+                  association: association,
+                  alerts: ClubAlertsScope.of(context),
+                  repository: ForumRepository(
+                    association.associationId,
+                    client: apiClient,
+                  ),
+                ),
+              );
+            }
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  'MA COMMUNAUTÉ',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: purple,
+                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 const PulseGradientHeading(prefix: 'La vie du', accent: 'club'),
                 const SizedBox(height: 4),
                 Text(
@@ -263,6 +289,82 @@ class _ClubTab extends StatelessWidget {
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 20),
+                if (association != null) ...[
+                  Material(
+                    color: Colors.transparent,
+                    borderRadius: PulseTheme.cardRadius,
+                    clipBehavior: Clip.antiAlias,
+                    child: Ink(
+                      decoration: const BoxDecoration(
+                        gradient: PulseTheme.gradient,
+                      ),
+                      child: InkWell(
+                        onTap: openForum,
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'À toi la parole !',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Découvre les discussions du moment.',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (modules.contains('CLUB_COMMUNICATION'))
+                  _TabLink(
+                    Icons.campaign_outlined,
+                    'Actualités',
+                    () {
+                      final messages = context.read<MessageCubit>();
+                      _openPage(
+                        context,
+                        BlocProvider.value(
+                          value: messages,
+                          child: Theme(
+                            data: theme,
+                            child: Scaffold(
+                              appBar: const PulsePageHeader(
+                                title: 'Actualités',
+                              ),
+                              body: const SafeArea(
+                                child: SingleChildScrollView(
+                                  padding: PulseTheme.pagePadding,
+                                  child: ClubMessageCard(
+                                    showMessageLabel: true,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    description: 'Les communications officielles',
+                    accent: colors.primary,
+                  ),
+                if (association != null)
+                  _TabLink(
+                    Icons.forum_outlined,
+                    'Forum de discussions',
+                    openForum,
+                    description: 'Échange, questionne et partage',
+                    accent: purple,
+                  ),
                 if (modules.contains('PHOTO_GALLERY'))
                   _TabLink(
                     Icons.photo_library_outlined,

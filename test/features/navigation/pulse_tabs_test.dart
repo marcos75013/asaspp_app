@@ -110,6 +110,9 @@ void main() {
                 },
                 {'id': 21, 'type': 'GIFT', 'title': 'Palmes à donner'},
               ],
+              '/api/talk/followed/replies' ||
+              '/api/talk/topics' ||
+              '/api/talk/forums' => <dynamic>[],
               '/api/gallery' => [
                 {
                   'id': 19,
@@ -340,12 +343,15 @@ void main() {
       expect(find.widgetWithText(ListTile, 'Annonces'), findsNothing);
       expect(find.text('À la une'), findsOneWidget);
       expect(find.text('Préparer la sortie'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Préparer la sortie'));
       await tester.pumpAndSettle();
       expect(find.byType(ClubMessagePage), findsOneWidget);
       expect(find.text('Le bureau'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Galerie'));
       await tester.tap(find.text('Galerie'));
       await tester.pumpAndSettle();
       expectClubHeader();

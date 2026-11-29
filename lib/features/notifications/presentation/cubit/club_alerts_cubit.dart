@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../data/club_alert.dart';
 import '../../data/club_alert_api.dart';
 
@@ -59,13 +60,18 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     required ClubAlertApi api,
     required int memberId,
     required List<String> modules,
+    this.association,
   }) : _api = api,
        _key = 'pulse.alerts.v1.$memberId.${api.associationId}',
        available = ClubAlertCategory.values
-           .where((category) => modules.contains(category.module))
+           .where(
+             (category) =>
+                 category.module == null || modules.contains(category.module),
+           )
            .toList(growable: false),
        super(const ClubAlertsState());
 
+  final MobileAssociationModel? association;
   final ClubAlertApi _api;
   final String _key;
   final List<ClubAlertCategory> available;

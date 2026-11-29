@@ -15,6 +15,21 @@ class ClubAlertApi {
     final options = Options(
       headers: {'X-Association-Id': associationId.toString()},
     );
+    if (category == ClubAlertCategory.forumReplies) {
+      final response = await _client.dio.get<List<dynamic>>(
+        '/api/talk/followed/replies',
+        options: options,
+      );
+      return [
+        for (final row in response.data!.map(_object))
+          ForumReplyAlert(
+            topicId: row['topicId'] as int,
+            id: row['id'] as int,
+            title: row['title'] as String,
+            date: DateTime.parse(row['createdAt'] as String).toLocal(),
+          ),
+      ];
+    }
     if (category == ClubAlertCategory.messages) {
       final response = await _client.dio.get<List<dynamic>>(
         '/api/mobile/messages',

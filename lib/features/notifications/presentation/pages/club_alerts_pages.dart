@@ -8,6 +8,7 @@ import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../../events/presentation/pages/training_detail_page.dart';
+import '../../../forum/presentation/forum_page.dart';
 import '../../../home/presentation/pages/club_message_card.dart';
 import '../../data/club_alert.dart';
 import '../cubit/club_alerts_cubit.dart';
@@ -23,11 +24,9 @@ class ClubAlertsAction extends StatelessWidget {
     if (cubit == null || cubit.available.isEmpty) {
       return const SizedBox.shrink();
     }
-    final association = context
-        .read<ContextCubit?>()
-        ?.state
-        .context
-        ?.currentAssociation;
+    final association =
+        context.read<ContextCubit?>()?.state.context?.currentAssociation ??
+        cubit.association;
     return BlocBuilder<ClubAlertsCubit, ClubAlertsState>(
       bloc: cubit,
       builder: (context, state) {
@@ -242,6 +241,19 @@ class ClubAlertsPage extends StatelessWidget {
     switch (alert) {
       case MessageAlert():
         ClubMessagePage.open(context, alert.message);
+      case ForumReplyAlert():
+        final club = association ?? context.read<ClubAlertsCubit>().association;
+        if (club == null) return;
+        final alerts = context.read<ClubAlertsCubit>();
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ForumTopicPage(
+              topicId: alert.topicId,
+              association: club,
+              alerts: alerts,
+            ),
+          ),
+        );
       case AppointmentAlert():
         Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -276,6 +288,7 @@ class _ClubAlertCard extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final accent = switch (alert.category) {
+      ClubAlertCategory.forumReplies => Color(dark ? 0xffe7a6df : 0xff862679),
       ClubAlertCategory.messages => Color(dark ? 0xFFC69BFF : 0xFF6934B6),
       ClubAlertCategory.events => theme.colorScheme.primary,
       ClubAlertCategory.trainings => Color(dark ? 0xFF5FE1CA : 0xFF00786B),
@@ -317,6 +330,7 @@ class _ClubAlertCard extends StatelessWidget {
 
 IconData _icon(ClubAlertCategory category) => switch (category) {
   ClubAlertCategory.messages => Icons.campaign_outlined,
+  ClubAlertCategory.forumReplies => Icons.forum_outlined,
   ClubAlertCategory.events => Icons.event_outlined,
   ClubAlertCategory.trainings => Icons.fitness_center_outlined,
 };

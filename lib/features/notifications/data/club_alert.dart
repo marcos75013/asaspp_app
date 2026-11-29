@@ -4,12 +4,13 @@ import '../../messages/data/models/mobile_message_model.dart';
 enum ClubAlertCategory {
   messages('Messages du club', 'CLUB_COMMUNICATION'),
   events('Événements', 'EVENTS'),
-  trainings('Entraînements', 'EVENTS');
+  trainings('Entraînements', 'EVENTS'),
+  forumReplies('Réponses aux discussions suivies', null);
 
   const ClubAlertCategory(this.label, this.module);
 
   final String label;
-  final String module;
+  final String? module;
 }
 
 sealed class ClubAlert {
@@ -44,4 +45,14 @@ final class AppointmentAlert extends ClubAlert {
       );
 
   final NextEventModel appointment;
+}
+
+final class ForumReplyAlert extends ClubAlert {
+  final int topicId;
+  ForumReplyAlert({
+    required this.topicId,
+    required int id,
+    required String title,
+    required DateTime date,
+  }) : super(ClubAlertCategory.forumReplies, id, title, date);
 }

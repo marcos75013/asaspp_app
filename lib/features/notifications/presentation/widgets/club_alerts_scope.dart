@@ -64,6 +64,7 @@ class _ClubAlertsScopeState extends State<ClubAlertsScope> {
         associationId: association.associationId,
       ),
       memberId: memberId,
+      association: association,
       modules: association.modules,
     )..initialize();
   }

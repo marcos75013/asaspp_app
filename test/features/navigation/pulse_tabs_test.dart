@@ -254,10 +254,11 @@ void main() {
         (widget) => widget is IconButton && widget.tooltip == 'Mon profil',
       );
       expect(tester.widget<IconButton>(profileButton).style, isNull);
-      expect(
-        find.descendant(of: profileButton, matching: find.byType(CircleAvatar)),
-        findsOneWidget,
+      final profileAvatar = find.descendant(
+        of: profileButton,
+        matching: find.byType(CircleAvatar),
       );
+      expect(tester.getSize(profileAvatar), const Size.square(36));
       expect(tester.takeException(), isNull);
       expect(find.text('Sortie en mer'), findsOneWidget);
       void expectSelection(int tab, String label) {

@@ -94,7 +94,7 @@ class HomePage extends StatelessWidget {
                         ? null
                         : () => _openUserProfile(context, contextState),
                     icon: MemberAvatar(
-                      radius: 15,
+                      radius: 18,
                       url: user?.avatarUrl,
                       name: name,
                     ),

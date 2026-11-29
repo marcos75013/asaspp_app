@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../widgets/quiz_score_ring.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -242,27 +244,10 @@ class _QuizGamePageState extends State<QuizGamePage> {
                       alignment: Alignment.center,
                       fit: StackFit.expand,
                       children: [
-                        CircularProgressIndicator(
-                          value: 1,
-                          color: colors.outlineVariant,
-                          strokeWidth: 10,
-                        ),
-                        ShaderMask(
-                          shaderCallback: (bounds) => SweepGradient(
-                            startAngle: -1.57,
-                            endAngle: 4.71,
-                            colors: [
-                              accents.first,
-                              PulseTheme.blue,
-                              PulseTheme.purple,
-                              accents.first,
-                            ],
-                          ).createShader(bounds),
-                          child: CircularProgressIndicator(
-                            value: (result.score / 100).clamp(0, 1),
-                            color: Colors.white,
-                            strokeWidth: 10,
-                          ),
+                        QuizScoreRing(
+                          score: result.score,
+                          track: colors.outlineVariant,
+                          accent: accents.first,
                         ),
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -350,22 +335,10 @@ class _QuizGamePageState extends State<QuizGamePage> {
                       MaterialPageRoute<void>(
                         builder: (_) => Theme(
                           data: theme,
-                          child: Scaffold(
-                            appBar: AppBar(title: const Text('Mes réponses')),
-                            body: SafeArea(
-                              child: ListView(
-                                padding: PulseTheme.pagePadding,
-                                children: [
-                                  for (final q in questions)
-                                    _ReviewCard(
-                                      question: q,
-                                      selectedIndex: _answers[q.index],
-                                      correction:
-                                          result.correctionsByQuestion[q.index],
-                                    ),
-                                ],
-                              ),
-                            ),
+                          child: _ReviewPage(
+                            questions: questions,
+                            answers: _answers,
+                            result: result,
                           ),
                         ),
                       ),
@@ -381,6 +354,67 @@ class _QuizGamePageState extends State<QuizGamePage> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewPage extends StatefulWidget {
+  final List<MemberQuizQuestion> questions;
+  final Map<int, int> answers;
+  final MemberQuizResult result;
+
+  const _ReviewPage({
+    required this.questions,
+    required this.answers,
+    required this.result,
+  });
+
+  @override
+  State<_ReviewPage> createState() => _ReviewPageState();
+}
+
+class _ReviewPageState extends State<_ReviewPage> {
+  bool errorsOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = widget.questions.where((question) {
+      if (!errorsOnly) return true;
+      final correct =
+          widget.result.correctionsByQuestion[question.index]?.correctIndex;
+      final selected = widget.answers[question.index];
+      return correct != null && selected != null && selected != correct;
+    }).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mes réponses')),
+      body: SafeArea(
+        child: ListView(
+          padding: PulseTheme.pagePadding,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilterChip(
+                label: const Text('Mes erreurs'),
+                selected: errorsOnly,
+                onSelected: (value) => setState(() => errorsOnly = value),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (visible.isEmpty && errorsOnly)
+              Text(
+                widget.result.correctAnswers == widget.result.totalQuestions
+                    ? 'Aucune erreur, tu as tout juste !'
+                    : 'Le détail des erreurs est indisponible.',
+              ),
+            for (final question in visible)
+              _ReviewCard(
+                question: question,
+                selectedIndex: widget.answers[question.index],
+                correction: widget.result.correctionsByQuestion[question.index],
+              ),
+          ],
         ),
       ),
     );

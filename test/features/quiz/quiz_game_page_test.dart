@@ -131,6 +131,19 @@ void main() {
           tester.widget<Text>(find.text('Premier choix')).style?.color,
           expectedRed,
         );
+        await tester.tap(find.text('Mes erreurs'));
+        await tester.pumpAndSettle();
+        expect(find.text('Question 8'), findsOneWidget);
+        expect(find.text('Question 3'), findsNothing);
+        expect(find.text('Bonne réponse'), findsOneWidget);
+        expect(find.text('Ta réponse est incorrecte'), findsOneWidget);
+        expect(
+          find.text(_explanation),
+          explainedQuestion == 8 ? findsOneWidget : findsNothing,
+        );
+        await tester.tap(find.text('Mes erreurs'));
+        await tester.pumpAndSettle();
+        expect(find.text('Question 3'), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Rejouer'));

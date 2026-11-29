@@ -4,8 +4,9 @@ import '../theme/pulse_appearance.dart';
 
 class PulseAppearanceMenu extends StatelessWidget {
   final bool tile;
+  final Widget? child;
 
-  const PulseAppearanceMenu({super.key, this.tile = false});
+  const PulseAppearanceMenu({super.key, this.tile = false, this.child});
 
   static const labels = {
     ThemeMode.system: 'Système',
@@ -39,15 +40,19 @@ class PulseAppearanceMenu extends StatelessWidget {
           for (final entry in labels.entries)
             PopupMenuItem(value: entry.key, child: Text(entry.value)),
         ],
-        icon: tile ? null : const Icon(Icons.brightness_6_outlined),
-        child: tile
-            ? ListTile(
-                leading: const Icon(Icons.brightness_6_outlined),
-                title: const Text('Apparence'),
-                subtitle: Text(labels[mode]!),
-                trailing: const Icon(Icons.chevron_right),
-              )
-            : null,
+        icon: tile || child != null
+            ? null
+            : const Icon(Icons.brightness_6_outlined),
+        child:
+            child ??
+            (tile
+                ? ListTile(
+                    leading: const Icon(Icons.brightness_6_outlined),
+                    title: const Text('Apparence'),
+                    subtitle: Text(labels[mode]!),
+                    trailing: const Icon(Icons.chevron_right),
+                  )
+                : null),
       ),
     );
   }

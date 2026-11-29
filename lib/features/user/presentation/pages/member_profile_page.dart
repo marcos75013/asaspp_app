@@ -7,11 +7,12 @@ import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/widgets/pulse_appearance_menu.dart';
-import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../../core/widgets/pulse_section_title.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../context/data/models/association_role.dart';
+import '../../../context/data/models/mobile_association_model.dart';
+import '../../../context/data/models/mobile_user_model.dart';
 import 'user_profile_sheet.dart';
 
 class ProfileHeaderAction extends StatelessWidget {
@@ -53,12 +54,11 @@ class MemberProfilePage extends StatelessWidget {
     final cubit = context.watch<ContextCubit>();
     final profile = cubit.state.context;
     final association = profile?.currentAssociation;
-    final user = profile?.user;
-    final name = [user?.firstName ?? '', user?.lastName ?? ''].join(' ').trim();
     final theme = PulseTheme.build(Theme.of(context).brightness);
+    final dark = theme.brightness == Brightness.dark;
     final canSwitch = profile != null && profile.associations.length > 1;
-    void switchAssociation() =>
-        context.go('/association-selection', extra: profile);
+    void openAssociations() =>
+        context.push('/association-selection', extra: profile);
 
     return Theme(
       data: theme,
@@ -68,95 +68,101 @@ class MemberProfilePage extends StatelessWidget {
           associationName: association?.associationName,
           logoUrl: association?.logoUrl,
           centered: false,
-          onSwitch: canSwitch ? switchAssociation : null,
+          onSwitch: canSwitch ? openAssociations : null,
         ),
-        body: SafeArea(
-          child: ListView(
-            padding: PulseTheme.pagePadding,
-            children: [
-              if (profile == null)
-                _ProfileLink(
-                  icon: Icons.refresh,
-                  label: 'Actualiser le profil',
-                  onTap: cubit.loadContext,
-                )
-              else ...[
-                const SizedBox(height: 16),
-                Column(
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.topRight,
+              radius: 1,
+              colors: [
+                Color(dark ? 0xFF1B1734 : 0xFFF0EDFC),
+                theme.scaffoldBackgroundColor,
+              ],
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
                   children: [
-                    MemberAvatar(radius: 34, url: user?.avatarUrl, name: name),
-                    const SizedBox(height: 10),
-                    PulseGradientHeading(
-                      accent: name.isEmpty ? 'Mon profil' : name,
-                      textAlign: TextAlign.center,
-                    ),
-                    if (association != null) ...[
-                      Text(
-                        association.associationName,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
+                    if (profile == null)
+                      _ProfileLink(
+                        icon: Icons.refresh,
+                        label: 'Actualiser le profil',
+                        onTap: cubit.loadContext,
+                      )
+                    else ...[
+                      _ProfileIdentity(
+                        user: profile.user,
+                        association: association,
+                      ),
+                      const PulseSectionTitle('Mon compte'),
+                      _ProfileLink(
+                        icon: Icons.person_outline,
+                        label: 'Mes informations',
+                        description: 'Gérer mon profil personnel',
+                        onTap: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => BlocProvider.value(
+                            value: cubit,
+                            child: UserProfileSheet(
+                              user: profile.user,
+                              association: association,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Chip(
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        labelStyle: TextStyle(
-                          color: theme.colorScheme.onPrimaryContainer,
+                      if (profile.associations.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _ProfileLink(
+                          icon: Icons.people_outline,
+                          label: 'Mes associations',
+                          description: canSwitch
+                              ? 'Changer d’espace associatif'
+                              : 'Voir mon association',
+                          tone: _ProfileTone.teal,
+                          onTap: openAssociations,
                         ),
-                        label: Text(
-                          association.role == AssociationRole.admin
-                              ? 'Administrateur'
-                              : 'Membre',
+                      ],
+                      const PulseSectionTitle('Préférences'),
+                      const PulseAppearanceMenu(
+                        child: _ProfileLink(
+                          icon: Icons.light_mode_outlined,
+                          label: 'Apparence',
+                          description: 'Clair · Sombre · Système',
+                        ),
+                      ),
+                      if (association?.role == AssociationRole.admin) ...[
+                        const PulseSectionTitle('Administration'),
+                        _ProfileLink(
+                          icon: Icons.settings_outlined,
+                          label: 'Espace administrateur',
+                          description: 'Gérer mon association',
+                          tone: _ProfileTone.purple,
+                          emphasized: true,
+                          onTap: () => context.go('/admin-home'),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
+                      Center(
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          onPressed: () => _confirmLogout(context),
+                          child: const Text('Se déconnecter'),
                         ),
                       ),
                     ],
                   ],
                 ),
-                const PulseSectionTitle('Mon compte'),
-                _ProfileLink(
-                  icon: Icons.person_outline,
-                  label: 'Mes informations',
-                  description: 'Photo, e-mail et téléphone',
-                  onTap: () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (_) => BlocProvider.value(
-                      value: cubit,
-                      child: UserProfileSheet(
-                        user: profile.user,
-                        association: association,
-                      ),
-                    ),
-                  ),
-                ),
-                if (canSwitch)
-                  _ProfileLink(
-                    icon: Icons.swap_horiz,
-                    label: 'Changer d’association',
-                    onTap: switchAssociation,
-                  ),
-                const PulseSectionTitle('Préférences'),
-                const Card(child: PulseAppearanceMenu(tile: true)),
-                if (association?.role == AssociationRole.admin) ...[
-                  const PulseSectionTitle('Administration'),
-                  _ProfileLink(
-                    icon: Icons.admin_panel_settings_outlined,
-                    label: 'Espace admin',
-                    description: 'Gérer mon association',
-                    onTap: () => context.go('/admin-home'),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Center(
-                  child: TextButton(
-                    onPressed: () => _confirmLogout(context),
-                    child: const Text('Se déconnecter'),
-                  ),
-                ),
-              ],
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -195,28 +201,174 @@ class MemberProfilePage extends StatelessWidget {
   }
 }
 
+class _ProfileIdentity extends StatelessWidget {
+  const _ProfileIdentity({required this.user, required this.association});
+
+  final MobileUserModel user;
+  final MobileAssociationModel? association;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final firstName = user.firstName.trim();
+    final lastName = user.lastName.trim();
+    final name = [
+      firstName,
+      lastName,
+    ].where((part) => part.isNotEmpty).join(' ');
+    final displayName = firstName.isEmpty ? lastName : firstName;
+    final club = association;
+    final purple = _ProfileTone.purple;
+    return Column(
+      children: [
+        MemberAvatar(
+          radius: 40,
+          url: user.avatarUrl,
+          name: name,
+          fallbackGradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF7653D0), Color(0xFF2356BE)],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: Text(
+            displayName.isEmpty ? 'Mon profil' : displayName,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: colors.onSurface,
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.8,
+            ),
+          ),
+        ),
+        if (club != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            club.associationName,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: purple.background(dark),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              child: Text(
+                club.role == AssociationRole.admin
+                    ? 'Administrateur'
+                    : 'Membre',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: purple.foreground(dark),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+enum _ProfileTone {
+  blue(
+    Color(0xFF0053D6),
+    Color(0xFFA9C5FF),
+    Color(0xFFEAF1FF),
+    Color(0xFF193459),
+  ),
+  teal(
+    Color(0xFF00786B),
+    Color(0xFF63DBC7),
+    Color(0xFFE2F8F3),
+    Color(0xFF143B39),
+  ),
+  purple(
+    Color(0xFF6934B6),
+    Color(0xFFC69BFF),
+    Color(0xFFF1E9FF),
+    Color(0xFF33264B),
+  );
+
+  const _ProfileTone(
+    this.lightInk,
+    this.darkInk,
+    this.lightFill,
+    this.darkFill,
+  );
+
+  final Color lightInk, darkInk, lightFill, darkFill;
+
+  Color foreground(bool dark) => dark ? darkInk : lightInk;
+  Color background(bool dark) => dark ? darkFill : lightFill;
+}
+
 class _ProfileLink extends StatelessWidget {
   const _ProfileLink({
     required this.icon,
     required this.label,
-    required this.onTap,
+    this.onTap,
     this.description,
+    this.tone = _ProfileTone.blue,
+    this.emphasized = false,
   });
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? description;
+  final _ProfileTone tone;
+  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     return Card(
+      color: emphasized ? tone.background(dark) : colors.surface,
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        leading: Icon(icon),
-        title: Text(label),
-        subtitle: description == null ? null : Text(description!),
-        trailing: const Icon(Icons.chevron_right),
+        minTileHeight: 72,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        horizontalTitleGap: 10,
+        leading: DecoratedBox(
+          decoration: BoxDecoration(
+            color: emphasized ? colors.surface : tone.background(dark),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: SizedBox.square(
+            dimension: 44,
+            child: Icon(icon, size: 22, color: tone.foreground(dark)),
+          ),
+        ),
+        title: Text(
+          label,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: description == null
+            ? null
+            : Text(
+                description!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+        trailing: Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
         onTap: onTap,
       ),
     );

@@ -14,19 +14,22 @@ import 'package:asaspp_app/core/widgets/pulse_association_header.dart';
 import 'package:asaspp_app/core/widgets/pulse_gradient_heading.dart';
 import 'package:asaspp_app/core/widgets/pulse_navigation_bar.dart';
 import 'package:asaspp_app/core/widgets/pulse_page_header.dart';
+import 'package:asaspp_app/features/association_selection/presentation/pages/association_selection_page.dart';
 import 'package:asaspp_app/features/context/cubit/context_cubit.dart';
 import 'package:asaspp_app/features/context/cubit/context_state.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_context_model.dart';
 import 'package:asaspp_app/features/context/data/services/mobile_context_api_service.dart';
+import 'package:asaspp_app/features/user/presentation/pages/member_profile_page.dart';
 import 'package:asaspp_app/main_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class _DemoContext extends ContextCubit {
-  _DemoContext({bool marketplace = true})
+  _DemoContext({bool marketplace = true, String role = 'ADMIN'})
     : super(
         contextApiService: MobileContextApiService(ApiClient(AuthStorage())),
         authStorage: AuthStorage(),
@@ -41,7 +44,7 @@ class _DemoContext extends ContextCubit {
               'id': 1,
               'name': 'Club Pulse',
               'logoUrl': '/association-test/logo.png',
-              'role': 'ADMIN',
+              'role': role,
               'modules': [
                 'QUIZ',
                 'DOCUMENT_LIBRARY',
@@ -524,13 +527,35 @@ void main() {
       await tester.tap(find.byTooltip('Mon profil'));
       await tester.pumpAndSettle();
       expectClubHeader();
-      expect(find.bySemanticsLabel('Camille Martin'), findsOneWidget);
+      final profileName = tester.widget<Text>(find.text('Camille'));
+      expect(
+        profileName.style?.color,
+        PulseTheme.build(brightness).colorScheme.onSurface,
+      );
+      expect(tester.getSize(find.byType(CircleAvatar)), const Size.square(80));
       expect(find.text('Administrateur'), findsOneWidget);
+      expect(find.text('Mes associations'), findsOneWidget);
       expect(find.text('Apparence'), findsOneWidget);
-      expect(find.text('Espace admin'), findsOneWidget);
+      final adminCard = find.ancestor(
+        of: find.text('Espace administrateur'),
+        matching: find.byType(Card),
+      );
+      expect(
+        tester.widget<Card>(adminCard).color,
+        brightness == Brightness.dark
+            ? const Color(0xFF33264B)
+            : const Color(0xFFF1E9FF),
+      );
       expect(navigationBar, findsNothing);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'profil-${brightness.name}');
+      await tester.tap(find.text('Apparence'));
+      await tester.pumpAndSettle();
+      for (final label in ['Clair', 'Sombre', 'Système']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       expectSelection(4, 'Annonces');
@@ -540,6 +565,41 @@ void main() {
       expectSelection(0, 'Accueil');
     });
   }
+  testWidgets('opens and returns from the association list with one club', (
+    tester,
+  ) async {
+    final cubit = _DemoContext(role: 'MEMBER');
+    addTearDown(cubit.close);
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const MemberProfilePage()),
+        GoRoute(
+          path: '/association-selection',
+          builder: (_, state) => AssociationSelectionPage(
+            mobileContext: state.extra! as MobileContextModel,
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      BlocProvider<ContextCubit>.value(
+        value: cubit,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Espace administrateur'), findsNothing);
+    await tester.tap(find.text('Mes associations'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AssociationSelectionPage), findsOneWidget);
+    expect(find.text('Club Pulse'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(MemberProfilePage), findsOneWidget);
+  });
+
   testWidgets('does not load listings when the club disables the module', (
     tester,
   ) async {

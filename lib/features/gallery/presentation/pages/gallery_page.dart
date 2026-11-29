@@ -1,3 +1,5 @@
+import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -17,8 +19,14 @@ class GalleryPage extends StatefulWidget {
   final GalleryRepository? repository;
 
   final MobileAssociationModel? association;
+  final ClubAlertsCubit? alerts;
 
-  const GalleryPage({super.key, this.repository, this.association});
+  const GalleryPage({
+    super.key,
+    this.repository,
+    this.association,
+    this.alerts,
+  });
 
   @override
   State<GalleryPage> createState() => _GalleryPageState();
@@ -135,6 +143,7 @@ class _GalleryPageState extends State<GalleryPage> {
           associationName: widget.association?.associationName,
           logoUrl: widget.association?.logoUrl,
           backLabel: 'Retour au club',
+          actions: [ClubAlertsAction(alerts: widget.alerts)],
         ),
         body: SafeArea(
           child: RefreshIndicator(
@@ -375,6 +384,7 @@ class _GalleryPageState extends State<GalleryPage> {
             builder: (_) => GalleryDetailPage(
               gallery: gallery,
               association: widget.association,
+              alerts: widget.alerts,
             ),
           ),
         ),

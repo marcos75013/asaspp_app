@@ -1,3 +1,4 @@
+import '../../../notifications/presentation/widgets/club_alerts_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -27,6 +28,7 @@ class AdCard extends StatelessWidget {
     final colors = theme.colorScheme;
     Future<void> open({bool manage = false}) async {
       final cubit = context.read<AdsCubit>();
+      final alerts = ClubAlertsScope.of(context);
       final deleted = await Navigator.of(context).push<bool>(
         MaterialPageRoute<bool>(
           builder: (_) => AdDetailPage(
@@ -34,6 +36,7 @@ class AdCard extends StatelessWidget {
             repository: repository,
             initiallyManage: manage,
             association: association,
+            alerts: alerts,
           ),
         ),
       );

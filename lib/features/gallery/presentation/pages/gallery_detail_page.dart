@@ -1,3 +1,5 @@
+import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view_gallery.dart';
@@ -16,8 +18,14 @@ class GalleryDetailPage extends StatelessWidget {
   final GalleryModel gallery;
 
   final MobileAssociationModel? association;
+  final ClubAlertsCubit? alerts;
 
-  const GalleryDetailPage({super.key, required this.gallery, this.association});
+  const GalleryDetailPage({
+    super.key,
+    required this.gallery,
+    this.association,
+    this.alerts,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +39,7 @@ class GalleryDetailPage extends StatelessWidget {
           associationName: association?.associationName,
           logoUrl: association?.logoUrl,
           backLabel: 'Retour à la galerie',
+          actions: [ClubAlertsAction(alerts: alerts)],
         ),
         body: CustomScrollView(
           slivers: [

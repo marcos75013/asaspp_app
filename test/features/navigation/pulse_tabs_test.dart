@@ -386,12 +386,21 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      void expectClubHeader() {
+      void expectClubHeader({bool withBell = false}) {
         final header = find.byType(PulsePageHeader);
         expect(
           find.descendant(of: header, matching: find.text('Club Pulse')),
           findsOneWidget,
         );
+        if (withBell) {
+          expect(
+            find.descendant(
+              of: header,
+              matching: find.byIcon(Icons.notifications_outlined),
+            ),
+            findsOneWidget,
+          );
+        }
         final brand = find.descendant(
           of: header,
           matching: find.byType(PulseAssociationHeader),
@@ -558,7 +567,7 @@ void main() {
       await tester.ensureVisible(find.text('Galerie'));
       await tester.tap(find.text('Galerie'));
       await tester.pumpAndSettle();
-      expectClubHeader();
+      expectClubHeader(withBell: true);
       expect(find.bySemanticsLabel('Nos souvenirs'), findsOneWidget);
       expect(find.text('2 albums'), findsOneWidget);
       await _capture(tester, capture, 'galerie-${brightness.name}');
@@ -574,7 +583,7 @@ void main() {
       await tester.tap(find.text('Sortie en fosse'));
       await tester.pumpAndSettle();
       expect(find.text('Les meilleurs moments'), findsOneWidget);
-      expectClubHeader();
+      expectClubHeader(withBell: true);
       expect(find.text('2 photos'), findsOneWidget);
       await _capture(tester, capture, 'album-${brightness.name}');
       await tester.tap(find.bySemanticsLabel('Ouvrir la photo 2'));
@@ -597,7 +606,7 @@ void main() {
       await tester.pumpAndSettle();
       expectSelection(4, 'Annonces');
       expect(find.byTooltip('Retour au club'), findsNothing);
-      expectClubHeader();
+      expectClubHeader(withBell: true);
       expect(find.bySemanticsLabel('Lebon courant'), findsOneWidget);
       expect(
         find.descendant(
@@ -617,7 +626,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('25,50 €'), findsOneWidget);
       expect(find.text('Le vendeur'), findsOneWidget);
-      expectClubHeader();
+      expectClubHeader(withBell: true);
       expect(find.text('1 / 2'), findsOneWidget);
       await tester.tap(find.byTooltip('Photo suivante'));
       await tester.pumpAndSettle();

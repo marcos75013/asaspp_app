@@ -1,3 +1,5 @@
+import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,6 +23,7 @@ class AdDetailPage extends StatefulWidget {
 
   final bool initiallyManage;
   final MobileAssociationModel? association;
+  final ClubAlertsCubit? alerts;
 
   const AdDetailPage({
     super.key,
@@ -28,6 +31,7 @@ class AdDetailPage extends StatefulWidget {
     this.repository,
     this.initiallyManage = false,
     this.association,
+    this.alerts,
   });
 
   @override
@@ -217,6 +221,7 @@ class _AdDetailPageState extends State<AdDetailPage> {
             logoUrl: widget.association?.logoUrl,
             backLabel: 'Retour aux annonces',
             backEnabled: !_managingAd,
+            actions: [ClubAlertsAction(alerts: widget.alerts)],
           ),
           body: Builder(
             builder: (context) {

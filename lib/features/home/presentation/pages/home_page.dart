@@ -127,6 +127,7 @@ class HomePage extends StatelessWidget {
                                 onTap: () => open(
                                   GalleryPage(
                                     association: association,
+                                    alerts: ClubAlertsScope.of(context),
                                     repository: MobileGalleryApiService(client),
                                   ),
                                 ),

@@ -525,6 +525,7 @@ class _ClubTab extends StatelessWidget {
                       GalleryPage(
                         repository: MobileGalleryApiService(apiClient),
                         association: association,
+                        alerts: ClubAlertsScope.of(context),
                       ),
                     ),
                     description: 'Nos aventures en images',

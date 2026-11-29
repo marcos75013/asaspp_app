@@ -1,3 +1,4 @@
+import 'features/notifications/data/forum_push_target.dart';
 import 'features/forum/presentation/forum_page.dart';
 import 'features/forum/data/forum_repository.dart';
 import 'features/events/data/services/association_about_repository.dart';
@@ -35,7 +36,8 @@ import 'features/user/presentation/pages/member_profile_page.dart';
 class MainScaffold extends StatefulWidget {
   final ApiClient? apiClient;
 
-  const MainScaffold({super.key, this.apiClient});
+  final ForumPushTarget? pushTarget;
+  const MainScaffold({super.key, this.apiClient, this.pushTarget});
 
   @override
   State<MainScaffold> createState() => _MainScaffoldState();
@@ -43,6 +45,7 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+  ForumPushTarget? _scheduledTarget;
 
   late final List<Widget> _pages;
   late final ApiClient _apiClient;
@@ -108,7 +111,59 @@ class _MainScaffoldState extends State<MainScaffold> {
           client: _apiClient,
           memberId: profile?.user.id,
           association: association,
-          child: shell,
+          child: Builder(
+            builder: (inner) {
+              final target = widget.pushTarget;
+              if (target == null) _scheduledTarget = null;
+              if (target != null &&
+                  target != _scheduledTarget &&
+                  association != null &&
+                  profile != null) {
+                _scheduledTarget = target;
+                final alerts = ClubAlertsScope.of(inner);
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  if (!inner.mounted || widget.pushTarget != target) return;
+                  final navigator = Navigator.of(inner);
+                  final messenger = ScaffoldMessenger.of(inner);
+                  inner.go('/home');
+                  if (profile.user.id != target.member ||
+                      association.associationId != target.club) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Cette notification concerne un autre compte ou club.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ForumTopicPage(
+                        topicId: target.topic,
+                        association: association,
+                        alerts: alerts,
+                        repository: ForumRepository(
+                          target.club,
+                          client: _apiClient,
+                        ),
+                      ),
+                    ),
+                  );
+                  if (alerts == null || alerts.isClosed) return;
+                  if (!alerts.state.ready) {
+                    await alerts.stream.firstWhere(
+                      (state) => state.ready || state.storageFailed,
+                      orElse: () => alerts.state,
+                    );
+                  }
+                  if (!alerts.isClosed)
+                    await alerts.markRead(['forumReplies:${target.reply}']);
+                });
+              }
+              return shell;
+            },
+          ),
         );
       },
     );

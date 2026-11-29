@@ -15,6 +15,11 @@ class MobileAuthApiService {
       data: request.toJson(),
     );
 
+    try {
+      await _apiClient.releaseTalkPush();
+    } catch (_) {
+      // On startup the new member binding also invalidates stale subscriptions.
+    }
     return MobileLoginResponse.fromJson(response.data);
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../data/club_alert_api.dart';
+import '../../data/talk_push.dart';
 import '../cubit/club_alerts_cubit.dart';
 
 class ClubAlertsScope extends StatefulWidget {
@@ -81,6 +82,11 @@ class _ClubAlertsScopeState extends State<ClubAlertsScope> {
       api: ClubAlertApi(
         widget.client,
         associationId: association.associationId,
+      ),
+      push: TalkPush(
+        widget.client,
+        member: memberId,
+        club: association.associationId,
       ),
       memberId: memberId,
       association: association,

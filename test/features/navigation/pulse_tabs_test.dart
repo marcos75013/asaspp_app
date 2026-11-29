@@ -1,3 +1,5 @@
+import 'package:asaspp_app/features/forum/presentation/forum_page.dart';
+import 'package:asaspp_app/features/notifications/data/forum_push_target.dart';
 import 'package:asaspp_app/core/theme/pulse_appearance.dart';
 import 'package:circle_nav_bar/circle_nav_bar.dart';
 import 'package:dio/dio.dart';
@@ -64,6 +66,62 @@ class _DemoContext extends ContextCubit {
 }
 
 void main() {
+  for (final recipient in [1, 99]) {
+    testWidgets('ouverture push à froid pour le destinataire $recipient', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      final api = ApiClient(AuthStorage());
+      final fetched = <String>[];
+      api.dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            fetched.add(request.path);
+            final data = request.path == '/api/talk/topics/12'
+                ? {
+                    'id': 12,
+                    'forumId': 1,
+                    'title': 'Sujet de la notification',
+                    'body': 'Message',
+                    'author': 'Camille',
+                    'replyCount': 0,
+                  }
+                : <Object>[];
+            handler.resolve(Response(requestOptions: request, data: data));
+          },
+        ),
+      );
+      final cubit = _DemoContext();
+      addTearDown(cubit.close);
+      final router = GoRouter(
+        initialLocation: '/home?talk=12&reply=7&club=1&member=$recipient',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (_, state) => BlocProvider<ContextCubit>.value(
+              value: cubit,
+              child: MainScaffold(
+                apiClient: api,
+                pushTarget: parseForumPushTarget(state.uri),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(fetched.contains('/api/talk/topics/12'), recipient == 1);
+      if (recipient == 1) {
+        expect(find.byType(ForumTopicPage), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(ForumTopicPage), findsNothing);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   for (final brightness in Brightness.values) {
     testWidgets('Parcours Pulse à largeur mobile en $brightness', (
       tester,

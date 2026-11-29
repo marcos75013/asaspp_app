@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/pulse_association_header.dart';
 import '../../../context/data/models/association_role.dart';
@@ -40,6 +41,10 @@ class _AssociationSelectionPageState extends State<AssociationSelectionPage> {
       _error = null;
     });
     try {
+      if (await _authStorage.getActiveAssociationId() !=
+          association.associationId) {
+        await ApiClient(_authStorage).releaseTalkPush();
+      }
       await _authStorage.saveActiveAssociationId(association.associationId);
       if (mounted) context.go('/home');
     } catch (_) {

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../data/club_alert.dart';
 import '../../data/club_alert_api.dart';
+import '../../data/talk_push.dart';
 
 class ClubAlertsState {
   const ClubAlertsState({
@@ -61,6 +62,7 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     required int memberId,
     required List<String> modules,
     this.association,
+    this.push,
   }) : _api = api,
        _key = 'pulse.alerts.v1.$memberId.${api.associationId}',
        available = ClubAlertCategory.values
@@ -72,6 +74,7 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
        super(const ClubAlertsState());
 
   final MobileAssociationModel? association;
+  final TalkPush? push;
   final ClubAlertApi _api;
   final String _key;
   final List<ClubAlertCategory> available;
@@ -108,6 +111,13 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
           storageFailed: false,
         ),
       );
+      if (push != null) {
+        try {
+          await push!.bind();
+        } catch (_) {
+          // In-app alerts remain available when browser storage is restricted.
+        }
+      }
       await refresh();
     } catch (_) {
       if (!isClosed) {
@@ -207,6 +217,25 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     }
     ++_request;
     emit(state.copyWith(enabled: nextEnabled, saving: true));
+    if (!enabled &&
+        category == ClubAlertCategory.forumReplies &&
+        push != null) {
+      try {
+        await push!.disable();
+      } catch (_) {
+        if (!isClosed) {
+          if (previousInitialization) _initialized.add(category);
+          emit(
+            state.copyWith(
+              enabled: previousEnabled,
+              saving: false,
+              storageFailed: true,
+            ),
+          );
+        }
+        return;
+      }
+    }
     final saved = await _persist();
     if (isClosed) return;
     if (!saved) {

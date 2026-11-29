@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -13,6 +14,7 @@ import '../../../home/presentation/pages/club_message_card.dart';
 import '../../data/club_alert.dart';
 import '../cubit/club_alerts_cubit.dart';
 import '../widgets/club_alerts_scope.dart';
+import '../widgets/talk_push_tile.dart';
 
 class ClubAlertsAction extends StatelessWidget {
   const ClubAlertsAction({super.key, this.alerts});
@@ -108,6 +110,13 @@ class ClubAlertPreferencesPage extends StatelessWidget {
                           : (value) => cubit.setEnabled(category, value),
                     ),
                   ),
+              if (kIsWeb && state.ready && cubit.push != null)
+                TalkPushTile(
+                  push: cubit.push!,
+                  followedReplies: state.enabled.contains(
+                    ClubAlertCategory.forumReplies,
+                  ),
+                ),
             ],
           ),
         ),

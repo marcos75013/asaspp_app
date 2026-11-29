@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
 import '../storage/auth_storage.dart';
+import '../push/talk_push_browser.dart';
 import 'auth_session.dart';
 
 class ApiClient {
@@ -59,8 +60,7 @@ class ApiClient {
             final session = await _authStorage.getSession();
             if (error.requestOptions.headers['Authorization'] ==
                 (session.token == null ? null : 'Bearer ${session.token}')) {
-              await _authStorage.clear();
-              sessionExpired.value = true;
+              await _expireSession();
             }
           }
           handler.next(error);
@@ -102,9 +102,41 @@ class ApiClient {
       if (error.response?.statusCode != 401) rethrow;
       final current = await _authStorage.getSession();
       if (current.refreshToken != refreshToken) return current.token;
-      await _authStorage.clear();
-      sessionExpired.value = true;
+      await _expireSession();
       rethrow;
+    }
+  }
+
+  Future<void> _expireSession() async {
+    try {
+      await detachPush();
+    } catch (_) {
+      // Always discard invalid credentials, including in restricted browsers.
+    }
+    await _authStorage.clear();
+    sessionExpired.value = true;
+  }
+
+  Future<void> releaseTalkPush() async {
+    final binding = await detachPush();
+    if (binding.isEmpty) return;
+    final owner = jsonDecode(binding) as Map<String, dynamic>;
+    final session = await _authStorage.getSession();
+    if (session.token == null) return;
+    try {
+      // Bypass token renewal during sign-out. The browser already unsubscribed.
+      await _sessionDio.delete<void>(
+        '/api/talk/push/subscription',
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer ${session.token}',
+            'X-Association-Id': owner['associationId'].toString(),
+          },
+        ),
+        data: {'endpoint': owner['endpoint']},
+      );
+    } on DioException {
+      // A stale endpoint can also be retired by the delivery service.
     }
   }
 
@@ -113,6 +145,11 @@ class ApiClient {
       await _renewal;
     } catch (_) {
       // Local sign-out still applies when renewal fails.
+    }
+    try {
+      await releaseTalkPush();
+    } catch (_) {
+      // Signing out must remain available when browser storage is restricted.
     }
     final session = await _authStorage.getSession();
     await _authStorage.clear();

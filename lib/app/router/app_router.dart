@@ -1,3 +1,4 @@
+import '../../features/notifications/data/forum_push_target.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
@@ -24,12 +25,22 @@ import '../../features/annonces/presentation/pages/ad_detail_page.dart';
 import '../../features/quiz/presentation/pages/quiz_page.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
 
+// Preserve a notification across a sign-in in the same app window.
+Uri? _pendingForumLink;
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
   refreshListenable: sessionExpired,
   redirect: (context, state) {
     if (sessionExpired.value && state.matchedLocation != '/login') {
+      if (parseForumPushTarget(state.uri) != null)
+        _pendingForumLink = state.uri;
       return '/login';
+    }
+    if (state.matchedLocation == '/home' && _pendingForumLink != null) {
+      final link = _pendingForumLink!;
+      _pendingForumLink = null;
+      if (parseForumPushTarget(state.uri) == null) return link.toString();
     }
     return switch (state.matchedLocation) {
       '/association-selection' when state.extra is! MobileContextModel =>
@@ -57,7 +68,7 @@ final GoRouter appRouter = GoRouter(
             contextApiService: contextApiService,
             authStorage: authStorage,
           )..loadContext(),
-          child: const MainScaffold(),
+          child: MainScaffold(pushTarget: parseForumPushTarget(state.uri)),
         );
       },
     ),

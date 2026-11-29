@@ -104,7 +104,7 @@ class _Forum extends ForumRepository {
   }
 }
 
-Future<void> open(
+Future<void> _open(
   WidgetTester tester,
   _Forum repo,
   Brightness theme,
@@ -144,7 +144,7 @@ void main() {
       'Forum $theme : espace, discussion, réponse, suivi, recherche, retours',
       (tester) async {
         final repo = _Forum();
-        await open(tester, repo, theme, AssociationRole.admin);
+        await _open(tester, repo, theme, AssociationRole.admin);
         await tap(tester, find.text('+ Créer un forum'));
         await tester.enterText(field('Nom du forum'), 'Entraide');
         await tester.enterText(field('Description'), 'Les conseils du club.');
@@ -204,7 +204,7 @@ void main() {
             'canPost': false,
           }),
         );
-      await open(tester, repo, Brightness.light, AssociationRole.member);
+      await _open(tester, repo, Brightness.light, AssociationRole.member);
       expect(find.text('+ Créer un forum'), findsNothing);
       expect(find.text('+ Lancer une discussion'), findsNothing);
       await tap(tester, find.text('Annonces du bureau'));

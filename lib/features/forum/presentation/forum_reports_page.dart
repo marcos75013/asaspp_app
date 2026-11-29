@@ -36,12 +36,13 @@ class _ForumReportsPageState extends State<ForumReportsPage> {
       await widget.repository.dismissReport(report.id);
       if (mounted) showPage(0);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Impossible de traiter le signalement.'),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -67,13 +68,15 @@ class _ForumReportsPageState extends State<ForumReportsPage> {
               FutureBuilder<List<ForumReport>>(
                 future: reports,
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done)
+                  if (snapshot.connectionState != ConnectionState.done) {
                     return const Center(child: CircularProgressIndicator());
-                  if (snapshot.hasError)
+                  }
+                  if (snapshot.hasError) {
                     return TextButton(
                       onPressed: () => showPage(page),
                       child: const Text('Recharger les signalements'),
                     );
+                  }
                   final items = snapshot.data!;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

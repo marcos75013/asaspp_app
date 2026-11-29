@@ -88,7 +88,7 @@ class HomePage extends StatelessWidget {
               actions: [
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 16),
-                  child: PulseHeaderAction(
+                  child: IconButton(
                     tooltip: 'Mon profil',
                     onPressed: user == null
                         ? null

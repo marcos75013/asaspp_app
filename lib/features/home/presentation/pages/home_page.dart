@@ -198,7 +198,18 @@ class HomePage extends StatelessWidget {
                       },
                     ),
                     if (modules.contains('CLUB_COMMUNICATION')) ...[
-                      const PulseSectionTitle('La vie du club'),
+                      PulseSectionTitle(
+                        'La vie du club',
+                        action: (
+                          label: 'Tout voir',
+                          onPressed: () => open(
+                            BlocProvider.value(
+                              value: context.read<MessageCubit>(),
+                              child: ClubNewsPage(association: association),
+                            ),
+                          ),
+                        ),
+                      ),
                       ClubMessageCard(association: association),
                     ],
                     if (association != null)
@@ -233,6 +244,31 @@ class _ForumPreviewState extends State<_ForumPreview> {
   );
   late Future<List<ForumTopic>> topics = repository.topics(page: 0);
 
+  Future<void> _openForum({ForumTopic? topic}) async {
+    final alerts = ClubAlertsScope.of(context);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => topic == null
+            ? ForumPage(
+                association: widget.association,
+                repository: repository,
+                alerts: alerts,
+              )
+            : ForumTopicPage(
+                topicId: topic.id,
+                association: widget.association,
+                repository: repository,
+                alerts: alerts,
+              ),
+      ),
+    );
+    if (!mounted) return;
+    final refreshedTopics = repository.topics(page: 0);
+    setState(() {
+      topics = refreshedTopics;
+    });
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<ForumTopic>>(
     future: topics,
@@ -241,7 +277,10 @@ class _ForumPreviewState extends State<_ForumPreview> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PulseSectionTitle('Ça discute au club'),
+          PulseSectionTitle(
+            'Ça discute au club',
+            action: (label: 'Forum', onPressed: _openForum),
+          ),
           Card(
             child: ListTile(
               leading: const Icon(Icons.forum_outlined),
@@ -252,27 +291,7 @@ class _ForumPreviewState extends State<_ForumPreview> {
                     ? 'Ouvrir les espaces de discussion'
                     : '${topic.replyCount} réponse${topic.replyCount > 1 ? "s" : ""}',
               ),
-              onTap: () async {
-                final alerts = ClubAlertsScope.of(context);
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => topic == null
-                        ? ForumPage(
-                            association: widget.association,
-                            repository: repository,
-                            alerts: alerts,
-                          )
-                        : ForumTopicPage(
-                            topicId: topic.id,
-                            association: widget.association,
-                            repository: repository,
-                            alerts: alerts,
-                          ),
-                  ),
-                );
-                if (mounted)
-                  setState(() => topics = repository.topics(page: 0));
-              },
+              onTap: () => _openForum(topic: topic),
             ),
           ),
         ],

@@ -482,6 +482,31 @@ void main() {
       );
       expect(find.text('Préparer la sortie'), findsOneWidget);
       await _capture(tester, capture, 'accueil-actualites-${brightness.name}');
+      final seeAll = find.widgetWithText(TextButton, 'Tout voir');
+      await tester.ensureVisible(seeAll);
+      await tester.tap(seeAll);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Les actualités du club'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
+
+      final forumLink = find.widgetWithText(TextButton, 'Forum');
+      await tester.scrollUntilVisible(
+        forumLink,
+        160,
+        scrollable: find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is Scrollable &&
+                  widget.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      await tester.tap(forumLink);
+      await tester.pumpAndSettle();
+      expect(find.text('Espaces de discussion'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Agenda'));
       await tester.pumpAndSettle();
       expectSelection(1, 'Agenda');

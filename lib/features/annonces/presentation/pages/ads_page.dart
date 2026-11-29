@@ -7,6 +7,7 @@ import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/data/models/mobile_association_model.dart';
+import '../../../user/presentation/pages/member_profile_page.dart';
 import '../../data/services/ads_repository.dart';
 import '../../data/services/mobile_ads_api_service.dart';
 import '../cubit/ad_cubit.dart';
@@ -17,10 +18,18 @@ import '../widgets/ad_image.dart';
 import 'create_ad_page.dart';
 
 class AdsPage extends StatelessWidget {
-  const AdsPage({super.key, this.repository, this.association});
+  const AdsPage({
+    super.key,
+    this.repository,
+    this.association,
+    this.asTab = false,
+    this.onSwitch,
+  });
 
   final AdsRepository? repository;
   final MobileAssociationModel? association;
+  final bool asTab;
+  final VoidCallback? onSwitch;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +58,10 @@ class AdsPage extends StatelessWidget {
                 associationName: association?.associationName,
                 logoUrl: association?.logoUrl,
                 backLabel: 'Retour au club',
+                showBack: !asTab,
+                centered: !asTab,
+                onSwitch: onSwitch,
+                actions: asTab ? const [ProfileHeaderAction()] : null,
               ),
               body: SafeArea(
                 bottom: false,
@@ -217,6 +230,7 @@ class AdsPage extends StatelessWidget {
                 ),
               ),
               bottomNavigationBar: SafeArea(
+                bottom: !asTab,
                 minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(

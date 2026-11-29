@@ -67,14 +67,14 @@ void main() {
     expect(tester.getRect(body).bottom, tester.getRect(bar).top);
     expect(tester.getRect(rail).bottom, 676);
     expect(tester.getRect(find.byType(AssociationNavigationIcon)).left, 0);
-    for (final label in ['Accueil', 'Agenda', 'Club', 'Services', 'Profil']) {
+    for (final label in ['Accueil', 'Agenda', 'Club', 'Services', 'Annonces']) {
       expect(find.text(label), findsOneWidget);
     }
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.text('Annonces'));
     await tester.pumpAndSettle();
     expect(selected, 4);
     expect(tester.getRect(find.byType(AssociationNavigationIcon)).right, 320);
-    expect(tester.getRect(find.text('Profil')).top, greaterThan(600));
+    expect(tester.getRect(find.text('Annonces')).top, greaterThan(600));
     expect(tester.takeException(), isNull);
   });
 }

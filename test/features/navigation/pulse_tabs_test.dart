@@ -26,7 +26,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _DemoContext extends ContextCubit {
-  _DemoContext()
+  _DemoContext({bool marketplace = true})
     : super(
         contextApiService: MobileContextApiService(ApiClient(AuthStorage())),
         authStorage: AuthStorage(),
@@ -49,7 +49,7 @@ class _DemoContext extends ContextCubit {
                 'CLUB_COMMUNICATION',
                 'CARPOOLING',
                 'PHOTO_GALLERY',
-                'MARKETPLACE',
+                if (marketplace) 'MARKETPLACE',
               ],
             },
           ],
@@ -210,13 +210,13 @@ void main() {
       await tester.pumpWidget(
         RepaintBoundary(
           key: capture,
-          child: MaterialApp(
-            theme: PulseTheme.build(brightness),
-            debugShowCheckedModeBanner: false,
-            home: BlocProvider<ContextCubit>.value(
-              value: cubit,
-              child: PulseAppearanceScope(
-                appearance: appearance,
+          child: PulseAppearanceScope(
+            appearance: appearance,
+            child: MaterialApp(
+              theme: PulseTheme.build(brightness),
+              debugShowCheckedModeBanner: false,
+              home: BlocProvider<ContextCubit>.value(
+                value: cubit,
                 child: MainScaffold(apiClient: api),
               ),
             ),
@@ -366,7 +366,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Retour au club'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Annonces'));
+      await tester.tap(find.widgetWithText(ListTile, 'Annonces'));
       await tester.pumpAndSettle();
       expectClubHeader();
       expect(find.bySemanticsLabel('Lebon courant'), findsOneWidget);
@@ -508,18 +508,86 @@ void main() {
       await _capture(tester, capture, 'organigramme-${brightness.name}');
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Profil'));
+      final navigationBar = find.byType(PulseNavigationBar);
+      await tester.tap(
+        find.descendant(of: navigationBar, matching: find.text('Annonces')),
+      );
+      await tester.pumpAndSettle();
+      expectSelection(4, 'Annonces');
+      expectClubHeader();
+      expect(find.bySemanticsLabel('Lebon courant'), findsOneWidget);
+      expect(find.text('Nouvelle annonce test'), findsOneWidget);
+      expect(find.byTooltip('Retour au club'), findsNothing);
+      await tester.tap(find.text('Masque de plongée'));
+      await tester.pumpAndSettle();
+      expect(find.text('25,50 €'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retour aux annonces'));
+      await tester.pumpAndSettle();
+      expectSelection(4, 'Annonces');
+
+      await tester.tap(find.byTooltip('Mon profil'));
       await tester.pumpAndSettle();
       expectClubHeader();
       expect(find.bySemanticsLabel('Camille Martin'), findsOneWidget);
       expect(find.text('Administrateur'), findsOneWidget);
       expect(find.text('Apparence'), findsOneWidget);
       expect(find.text('Espace admin'), findsOneWidget);
-      expectSelection(4, 'Profil');
+      expect(navigationBar, findsNothing);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'profil-${brightness.name}');
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
+      expectSelection(4, 'Annonces');
+      expect(find.text('Publier une annonce'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expectSelection(0, 'Accueil');
     });
   }
+  testWidgets('does not load listings when the club disables the module', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    final cubit = _DemoContext(marketplace: false);
+    addTearDown(cubit.close);
+    final api = ApiClient(AuthStorage());
+    final requests = <String>[];
+    api.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          requests.add(request.path);
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              data: request.path == '/api/mobile/events'
+                  ? {'content': []}
+                  : <dynamic>[],
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider<ContextCubit>.value(
+          value: cubit,
+          child: MainScaffold(apiClient: api),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annonces'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Les annonces ne sont pas disponibles'),
+      findsOneWidget,
+    );
+    expect(find.text('Publier une annonce'), findsNothing);
+    expect(find.byTooltip('Mon profil'), findsOneWidget);
+    expect(requests, isNot(contains('/api/marketplace')));
+  });
 }
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {

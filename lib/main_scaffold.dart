@@ -1,6 +1,4 @@
 import 'features/events/data/services/association_about_repository.dart';
-import 'core/widgets/pulse_appearance_menu.dart';
-import 'core/widgets/member_avatar.dart';
 import 'core/widgets/pulse_gradient_heading.dart';
 import 'core/widgets/pulse_navigation_bar.dart';
 import 'core/widgets/pulse_page_header.dart';
@@ -26,10 +24,9 @@ import 'features/messages/presentation/cubit/message_cubit.dart';
 import 'features/context/cubit/context_cubit.dart';
 import 'features/context/cubit/context_state.dart';
 
-import 'features/context/data/models/association_role.dart';
 import 'features/events/presentation/pages/about_us_page.dart';
 import 'features/home/presentation/pages/club_message_card.dart';
-import 'features/user/presentation/pages/user_profile_sheet.dart';
+import 'features/user/presentation/pages/member_profile_page.dart';
 
 class MainScaffold extends StatefulWidget {
   final ApiClient? apiClient;
@@ -76,7 +73,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         child: _ClubTab(apiClient: apiClient),
       ),
       const _ServicesTab(),
-      const _ProfileTab(),
+      _AdsTab(apiClient: apiClient),
     ];
   }
 
@@ -128,6 +125,7 @@ class _TabSection extends StatelessWidget {
           logoUrl: association?.logoUrl,
           showBack: false,
           centered: false,
+          actions: const [ProfileHeaderAction()],
           onSwitch:
               mobileContext != null && mobileContext.associations.length > 1
               ? () => context.go('/association-selection', extra: mobileContext)
@@ -135,6 +133,36 @@ class _TabSection extends StatelessWidget {
         ),
         body: ListView(padding: PulseTheme.pagePadding, children: children),
       ),
+    );
+  }
+}
+
+class _AdsTab extends StatelessWidget {
+  const _AdsTab({required this.apiClient});
+
+  final ApiClient apiClient;
+
+  @override
+  Widget build(BuildContext context) {
+    final mobileContext = context.watch<ContextCubit>().state.context;
+    final association = mobileContext?.currentAssociation;
+    if (association == null || !association.modules.contains('MARKETPLACE')) {
+      return const _TabSection(
+        title: 'Annonces',
+        children: [
+          Text('Les annonces ne sont pas disponibles pour cette association.'),
+        ],
+      );
+    }
+
+    return AdsPage(
+      key: ValueKey(association.associationId),
+      repository: MobileAdsApiService(apiClient),
+      association: association,
+      asTab: true,
+      onSwitch: mobileContext!.associations.length > 1
+          ? () => context.go('/association-selection', extra: mobileContext)
+          : null,
     );
   }
 }
@@ -335,143 +363,6 @@ class _ServicesIntro extends StatelessWidget {
           'Tous les outils de ton association.',
           style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
         ),
-      ],
-    );
-  }
-}
-
-class _ProfileTab extends StatelessWidget {
-  const _ProfileTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.watch<ContextCubit>();
-    final profile = cubit.state.context;
-    final association = profile?.currentAssociation;
-    final user = profile?.user;
-    final name = [user?.firstName ?? '', user?.lastName ?? ''].join(' ').trim();
-    return _TabSection(
-      title: 'Profil',
-      children: [
-        if (profile == null)
-          _TabLink(Icons.refresh, 'Actualiser le profil', cubit.loadContext)
-        else ...[
-          Builder(
-            builder: (context) {
-              final theme = Theme.of(context);
-              return Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Column(
-                  children: [
-                    MemberAvatar(radius: 34, url: user?.avatarUrl, name: name),
-                    const SizedBox(height: 10),
-                    PulseGradientHeading(
-                      accent: name.isEmpty ? 'Mon profil' : name,
-                      textAlign: TextAlign.center,
-                    ),
-                    if (association != null) ...[
-                      Text(
-                        association.associationName,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Chip(
-                        backgroundColor: theme.colorScheme.primaryContainer,
-                        labelStyle: TextStyle(
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                        label: Text(
-                          association.role == AssociationRole.admin
-                              ? 'Administrateur'
-                              : 'Membre',
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              );
-            },
-          ),
-          const PulseSectionTitle('Mon compte'),
-          _TabLink(
-            Icons.person_outline,
-            'Mes informations',
-            () {
-              showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => BlocProvider.value(
-                  value: cubit,
-                  child: UserProfileSheet(
-                    user: profile.user,
-                    association: association,
-                  ),
-                ),
-              );
-            },
-            description: 'Photo, e-mail et téléphone',
-          ),
-          if (profile.associations.length > 1)
-            _TabLink(
-              Icons.swap_horiz,
-              'Changer d’association',
-              () => context.go('/association-selection', extra: profile),
-            ),
-          const PulseSectionTitle('Préférences'),
-          const Card(child: PulseAppearanceMenu(tile: true)),
-          if (association?.role == AssociationRole.admin) ...[
-            const PulseSectionTitle('Administration'),
-            _TabLink(
-              Icons.admin_panel_settings_outlined,
-              'Espace admin',
-              () => context.go('/admin-home'),
-              description: 'Gérer mon association',
-            ),
-          ],
-          const SizedBox(height: 16),
-          Center(
-            child: TextButton(
-              onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Se déconnecter ?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Annuler'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Se déconnecter'),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed == true && context.mounted) {
-                  try {
-                    await ApiClient(AuthStorage()).logout();
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Impossible de fermer la session. Réessaie.',
-                          ),
-                        ),
-                      );
-                    }
-                  }
-                }
-              },
-              child: const Text('Se déconnecter'),
-            ),
-          ),
-        ],
       ],
     );
   }

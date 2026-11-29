@@ -4,7 +4,6 @@ import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import 'package:go_router/go_router.dart';
@@ -12,7 +11,7 @@ import '../../../../core/widgets/app_drawer.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../context/cubit/context_state.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
-import '../../../user/presentation/pages/user_profile_sheet.dart';
+import '../../../user/presentation/pages/member_profile_page.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/next_events_carousel.dart';
 import 'club_message_card.dart';
@@ -25,25 +24,6 @@ class HomePage extends StatelessWidget {
       context.read<HomeCubit>().loadEvents(),
       context.read<MessageCubit>().loadMessages(),
     ]);
-  }
-
-  void _openUserProfile(BuildContext context, ContextState state) {
-    final user = state.context?.user;
-    final association = state.context?.currentAssociation;
-
-    if (user == null) return;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) {
-        return BlocProvider.value(
-          value: context.read<ContextCubit>(),
-          child: UserProfileSheet(user: user, association: association),
-        );
-      },
-    );
   }
 
   @override
@@ -85,22 +65,7 @@ class HomePage extends StatelessWidget {
                   icon: const Icon(Icons.menu),
                 ),
               ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 16),
-                  child: IconButton(
-                    tooltip: 'Mon profil',
-                    onPressed: user == null
-                        ? null
-                        : () => _openUserProfile(context, contextState),
-                    icon: MemberAvatar(
-                      radius: 18,
-                      url: user?.avatarUrl,
-                      name: name,
-                    ),
-                  ),
-                ),
-              ],
+              actions: const [ProfileHeaderAction()],
             ),
             body: SafeArea(
               child: RefreshIndicator(

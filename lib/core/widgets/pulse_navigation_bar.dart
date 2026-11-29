@@ -21,7 +21,12 @@ enum _Destination {
     Color(0xFF414BB2),
     Color(0xFFAFAEFF),
   ),
-  profile('Profil', Icons.person_outline, Color(0xFF176A83), Color(0xFF86D8F1));
+  ads(
+    'Annonces',
+    Icons.storefront_outlined,
+    Color(0xFF176A83),
+    Color(0xFF86D8F1),
+  );
 
   const _Destination(this.label, this.icon, this.lightAccent, this.darkAccent);
 

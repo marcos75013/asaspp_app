@@ -341,7 +341,7 @@ class _ParticipantTile extends StatelessWidget {
         name: name,
       ),
       title: Text(
-        sport == null || sport.isEmpty ? displayName : '$sport · $displayName',
+        sport == null || sport.isEmpty ? displayName : '$displayName · $sport',
       ),
     );
   }

@@ -63,6 +63,8 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
       MaterialPageRoute<void>(
         builder: (_) => EventDiscussionPage(
           eventId: widget.training.id,
+          associationName: widget.association?.associationName,
+          logoUrl: widget.association?.logoUrl,
           title: widget.training.title,
           apiClient: widget.apiClient,
         ),

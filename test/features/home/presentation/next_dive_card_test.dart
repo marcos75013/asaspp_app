@@ -87,7 +87,12 @@ void main() {
           .eventId,
       event.id,
     );
-    await tester.pageBack();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(EventDiscussionPage),
+        matching: find.byTooltip('Retour'),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Participants'), findsOneWidget);

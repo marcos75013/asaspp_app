@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../context/cubit/context_cubit.dart';
+import '../../../context/data/models/mobile_association_model.dart';
+import '../../../notifications/presentation/widgets/club_alerts_scope.dart';
 import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
 import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../../core/widgets/pulse_gradient_heading.dart';
@@ -13,9 +15,25 @@ import '../../../../core/storage/auth_storage.dart';
 import '../../data/member_quiz.dart';
 import '../../data/member_quiz_api_service.dart';
 
+typedef QuizLaunch = ({
+  MobileAssociationModel? association,
+  ClubAlertsCubit? alerts,
+});
+
 class QuizPage extends StatefulWidget {
-  const QuizPage({super.key, this.alerts});
-  final ClubAlertsCubit? alerts;
+  const QuizPage({super.key, this.launch});
+  final QuizLaunch? launch;
+  static void open(BuildContext context) {
+    final QuizLaunch launch = (
+      association: context
+          .read<ContextCubit?>()
+          ?.state
+          .context
+          ?.currentAssociation,
+      alerts: ClubAlertsScope.of(context),
+    );
+    context.push('/quiz', extra: launch);
+  }
 
   @override
   State<QuizPage> createState() => _QuizPageState();
@@ -38,17 +56,15 @@ class _QuizPageState extends State<QuizPage> {
   @override
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
-    final club = context
-        .watch<ContextCubit?>()
-        ?.state
-        .context
-        ?.currentAssociation;
+    final club =
+        widget.launch?.association ??
+        context.watch<ContextCubit?>()?.state.context?.currentAssociation;
     return Theme(
       data: theme,
       child: Scaffold(
         appBar: PulsePageHeader(
           title: 'Quiz',
-          associationName: club?.associationName,
+          associationName: club?.associationName ?? 'MultiAsso',
           logoUrl: club?.logoUrl,
           leading: PulseHeaderAction(
             tooltip: 'Retour',
@@ -61,7 +77,7 @@ class _QuizPageState extends State<QuizPage> {
               }
             },
           ),
-          actions: [ClubAlertsAction(alerts: widget.alerts)],
+          actions: [ClubAlertsAction(alerts: widget.launch?.alerts)],
         ),
         body: SafeArea(
           child: FutureBuilder<List<MemberQuiz>>(

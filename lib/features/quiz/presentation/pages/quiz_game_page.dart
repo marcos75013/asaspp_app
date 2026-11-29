@@ -357,19 +357,11 @@ class _QuizGamePageState extends State<QuizGamePage> {
                                 padding: PulseTheme.pagePadding,
                                 children: [
                                   for (final q in questions)
-                                    Card(
-                                      child: ListTile(
-                                        title: Text(q.text),
-                                        subtitle: Text(
-                                          q.choices
-                                              .firstWhere(
-                                                (choice) =>
-                                                    choice.index ==
-                                                    _answers[q.index],
-                                              )
-                                              .text,
-                                        ),
-                                      ),
+                                    _ReviewCard(
+                                      question: q,
+                                      selectedIndex: _answers[q.index],
+                                      correctIndex: result
+                                          .correctChoiceByQuestion[q.index],
                                     ),
                                 ],
                               ),
@@ -389,6 +381,97 @@ class _QuizGamePageState extends State<QuizGamePage> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  final MemberQuizQuestion question;
+  final int? selectedIndex;
+  final int? correctIndex;
+
+  const _ReviewCard({
+    required this.question,
+    required this.selectedIndex,
+    required this.correctIndex,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final green = dark ? const Color(0xff78dca3) : const Color(0xff116239);
+    final red = dark ? const Color(0xffff9aa5) : const Color(0xffab2337);
+    final selected = question.choices
+        .where((c) => c.index == selectedIndex)
+        .firstOrNull;
+    final correct = question.choices
+        .where((c) => c.index == correctIndex)
+        .firstOrNull;
+
+    Widget answer(String label, String text, Color color, IconData icon) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.labelLarge?.copyWith(color: color),
+                  ),
+                  Text(
+                    text,
+                    style: theme.textTheme.bodyLarge?.copyWith(color: color),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(question.text, style: theme.textTheme.titleMedium),
+            if (correct == null && selected != null)
+              answer(
+                'Ta réponse · corrigé indisponible',
+                selected.text,
+                theme.colorScheme.onSurface,
+                Icons.info_outline,
+              )
+            else ...[
+              if (selected != null && selected.index != correctIndex)
+                answer(
+                  'Ta réponse est incorrecte',
+                  selected.text,
+                  red,
+                  Icons.cancel_outlined,
+                ),
+              if (correct != null)
+                answer(
+                  selectedIndex == correctIndex
+                      ? 'Ta réponse est correcte'
+                      : 'Bonne réponse',
+                  correct.text,
+                  green,
+                  Icons.check_circle_outline,
+                ),
+            ],
+          ],
         ),
       ),
     );

@@ -77,12 +77,14 @@ class MemberQuizResult {
   final bool passed;
   final int correctAnswers;
   final int totalQuestions;
+  final Map<int, int> correctChoiceByQuestion;
 
   const MemberQuizResult({
     required this.score,
     required this.passed,
     required this.correctAnswers,
     required this.totalQuestions,
+    this.correctChoiceByQuestion = const {},
   });
 
   factory MemberQuizResult.fromJson(Map<String, dynamic> json) =>
@@ -90,6 +92,14 @@ class MemberQuizResult {
         score: (json['score'] as num?)?.toInt() ?? 0,
         passed: json['passed'] == true,
         correctAnswers: (json['correctAnswers'] as num?)?.toInt() ?? 0,
+        correctChoiceByQuestion: {
+          for (final correction in json['corrections'] as List? ?? const [])
+            if (correction case {
+              'questionIndex': final int question,
+              'correctChoiceIndex': final int choice,
+            })
+              question: choice,
+        },
         totalQuestions: (json['totalQuestions'] as num?)?.toInt() ?? 0,
       );
 }

@@ -15,12 +15,16 @@ class _QuizApi extends MemberQuizApiService {
     Map<int, int> answers,
   ) async {
     submissions.add(Map.of(answers));
-    return const MemberQuizResult(
-      score: 50,
-      passed: false,
-      correctAnswers: 1,
-      totalQuestions: 2,
-    );
+    return MemberQuizResult.fromJson({
+      'score': 50,
+      'passed': false,
+      'correctAnswers': 1,
+      'totalQuestions': 2,
+      'corrections': [
+        {'questionIndex': 8, 'correctChoiceIndex': 22},
+        {'questionIndex': 3, 'correctChoiceIndex': 22},
+      ],
+    });
   }
 }
 
@@ -78,7 +82,27 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(review);
         await tester.pumpAndSettle();
-        expect(find.text('Second choix'), findsOneWidget);
+        expect(find.text('Second choix'), findsNWidgets(2));
+        expect(find.text('Premier choix'), findsOneWidget);
+        expect(find.text('Ta réponse est correcte'), findsOneWidget);
+        expect(find.text('Ta réponse est incorrecte'), findsOneWidget);
+        expect(find.text('Bonne réponse'), findsOneWidget);
+        final expectedGreen = brightness == Brightness.dark
+            ? const Color(0xff78dca3)
+            : const Color(0xff116239);
+        final expectedRed = brightness == Brightness.dark
+            ? const Color(0xffff9aa5)
+            : const Color(0xffab2337);
+        expect(
+          tester
+              .widgetList<Text>(find.text('Second choix'))
+              .map((t) => t.style?.color),
+          everyElement(expectedGreen),
+        );
+        expect(
+          tester.widget<Text>(find.text('Premier choix')).style?.color,
+          expectedRed,
+        );
         await tester.pageBack();
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Rejouer'));

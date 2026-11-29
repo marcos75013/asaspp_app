@@ -15,6 +15,21 @@ class ClubAlertApi {
     final options = Options(
       headers: {'X-Association-Id': associationId.toString()},
     );
+    if (category == ClubAlertCategory.carpoolCancellations) {
+      final response = await _client.dio.get<List<dynamic>>(
+        '/api/carpools/cancellations',
+        options: options,
+      );
+      return [
+        for (final row in (response.data ?? []).map(_object))
+          CarpoolCancellationAlert(
+            id: row['id'] as int,
+            title: row['title'] as String,
+            body: row['body'] as String,
+            date: DateTime.parse(row['createdAt'] as String).toLocal(),
+          ),
+      ];
+    }
     if (category == ClubAlertCategory.forumReplies) {
       final response = await _client.dio.get<List<dynamic>>(
         '/api/talk/followed/replies',

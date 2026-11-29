@@ -1,4 +1,4 @@
-import 'features/notifications/data/forum_push_target.dart';
+import 'features/notifications/data/club_push_target.dart';
 import 'features/forum/presentation/forum_page.dart';
 import 'features/forum/data/forum_repository.dart';
 import 'features/events/data/services/association_about_repository.dart';
@@ -37,7 +37,7 @@ import 'features/user/presentation/pages/member_profile_page.dart';
 class MainScaffold extends StatefulWidget {
   final ApiClient? apiClient;
 
-  final ForumPushTarget? pushTarget;
+  final ClubPushTarget? pushTarget;
   const MainScaffold({super.key, this.apiClient, this.pushTarget});
 
   @override
@@ -46,7 +46,7 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
-  ForumPushTarget? _scheduledTarget;
+  ClubPushTarget? _scheduledTarget;
 
   late final List<Widget> _pages;
   late final ApiClient _apiClient;
@@ -139,10 +139,18 @@ class _MainScaffoldState extends State<MainScaffold> {
                     );
                     return;
                   }
+                  if (target.topic == null) {
+                    if (alerts == null || alerts.isClosed) return;
+                    navigator.push(MaterialPageRoute<void>(
+                      builder: (_) => BlocProvider.value(
+                        value: alerts,
+                        child: ClubAlertsPage(association: association),
+                      )));
+                  } else {
                   navigator.push(
                     MaterialPageRoute<void>(
                       builder: (_) => ForumTopicPage(
-                        topicId: target.topic,
+                        topicId: target.topic!,
                         association: association,
                         alerts: alerts,
                         repository: ForumRepository(
@@ -152,6 +160,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                       ),
                     ),
                   );
+                  }
                   if (alerts == null || alerts.isClosed) return;
                   if (!alerts.state.ready) {
                     await alerts.stream.firstWhere(
@@ -159,8 +168,13 @@ class _MainScaffoldState extends State<MainScaffold> {
                       orElse: () => alerts.state,
                     );
                   }
-                  if (!alerts.isClosed)
-                    await alerts.markRead(['forumReplies:${target.reply}']);
+                  if (alerts.isClosed) return;
+                  if (target.topic == null) {
+                    await alerts.refresh();
+                    if (!alerts.isClosed) await alerts.markRead(['carpoolCancellations:${target.alertId}']);
+                  } else {
+                    await alerts.markRead(['forumReplies:${target.alertId}']);
+                  }
                 });
               }
               return shell;

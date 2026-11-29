@@ -12,6 +12,7 @@ class _Feeds {
   final requestedClubs = <String>[];
   final requestedPaths = <String>[];
   final ids = <int>[1];
+  final cancellations = <Map<String, dynamic>>[];
   final replies = <Map<String, dynamic>>[];
   bool messagesUnavailable = false;
 
@@ -41,7 +42,9 @@ class _Feeds {
           handler.resolve(
             Response(
               requestOptions: request,
-              data: request.path.endsWith('/followed/replies')
+              data: request.path.endsWith('/cancellations')
+                  ? cancellations
+                  : request.path.endsWith('/followed/replies')
                   ? replies
                   : messages
                   ? items
@@ -52,10 +55,14 @@ class _Feeds {
       ),
     );
 
-  ClubAlertsCubit open({int club = 17, int member = 6}) => ClubAlertsCubit(
+  ClubAlertsCubit open({
+    int club = 17,
+    int member = 6,
+    bool carpools = false,
+  }) => ClubAlertsCubit(
     api: ClubAlertApi(client, associationId: club),
     memberId: member,
-    modules: const ['EVENTS', 'CLUB_COMMUNICATION'],
+    modules: ['EVENTS', 'CLUB_COMMUNICATION', if (carpools) 'CARPOOLING'],
   );
 }
 
@@ -65,6 +72,26 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
+  test('une annulation déjà reçue avant ouverture reste non lue', () async {
+    final feeds = _Feeds()
+      ..cancellations.add({
+        'id': 7,
+        'title': 'Covoiturage annulé',
+        'body': 'Sortie piscine',
+        'createdAt': '2026-11-29T17:00:00Z',
+      });
+    final cubit = feeds.open(carpools: true);
+    addTearDown(cubit.close);
+    await cubit.initialize();
+    final notice = cubit.state.visible
+        .whereType<CarpoolCancellationAlert>()
+        .single;
+    expect(notice.body, 'Sortie piscine');
+    expect(cubit.state.unreadCount, 1);
+    await cubit.markRead([notice.key]);
+    await cubit.pollPersonalAlerts();
+    expect(cubit.state.unreadCount, 0);
+  });
   test('signale les nouvelles réponses aux sujets suivis', () async {
     final feeds = _Feeds();
     final cubit = feeds.open();
@@ -77,17 +104,17 @@ void main() {
       'createdAt': '2026-11-29T12:00:00Z',
     });
     final requestsBefore = feeds.requestedClubs.length;
-    await cubit.pollForumReplies();
+    await cubit.pollPersonalAlerts();
     expect(feeds.requestedClubs.length, requestsBefore + 1);
     final alert = cubit.state.visible.whereType<ForumReplyAlert>().single;
     expect(alert.topicId, 14);
     expect(cubit.state.unreadCount, 1);
     await cubit.markRead([alert.key]);
-    await cubit.pollForumReplies();
+    await cubit.pollPersonalAlerts();
     expect(cubit.state.unreadCount, 0);
     await cubit.setEnabled(ClubAlertCategory.forumReplies, false);
     final requestsWhenDisabled = feeds.requestedClubs.length;
-    await cubit.pollForumReplies();
+    await cubit.pollPersonalAlerts();
     expect(feeds.requestedClubs.length, requestsWhenDisabled);
   });
   test(
@@ -125,6 +152,7 @@ void main() {
       feeds.requestedPaths.clear();
       await reopened.initialize();
       expect(reopened.state.enabled, {
+        ClubAlertCategory.carpoolCancellations,
         ClubAlertCategory.messages,
         ClubAlertCategory.forumReplies,
         ClubAlertCategory.events,

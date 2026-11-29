@@ -26,12 +26,16 @@ class _CarpoolAdapter implements HttpClientAdapter {
               await requestStream.expand((chunk) => chunk).toList(),
             ),
     );
+    if (options.path.endsWith('/8/mine')) {
+      return ResponseBody.fromString('', 204);
+    }
     const post =
         '{"id":8,"eventId":4,"authorFirstName":"Alice",'
         '"authorLastName":"Martin","type":"OFFER","departureLocation":"Gare",'
         '"departureTime":"2026-12-01T08:00:00","seatCount":3,'
         '"availableSeatCount":2,"bookedByCurrentUser":false,'
-        '"ownedByCurrentUser":false,"active":true}';
+        '"ownedByCurrentUser":false,"active":true,"passengers":['
+        '{"userId":42,"firstName":"Alice","lastName":"Martin","avatarUrl":"/avatar"}]}';
     return ResponseBody.fromString(
       options.path.endsWith('/passengers')
           ? '[{"userId":42,"firstName":"Alice","lastName":"Martin","avatarUrl":"/profile-images/abc"}]'
@@ -66,6 +70,7 @@ void main() {
     final api = CarpoolApiService(client);
     final posts = await api.list(4);
     expect(posts.single.remainingSeats, 2);
+    expect(posts.single.passengers!.single.name, 'Alice Martin');
     await api.create(
       4,
       departureLocation: ' Gare ',
@@ -77,12 +82,14 @@ void main() {
     expect(passengers.single.avatarUrl, '/profile-images/abc');
     await api.book(8);
     await api.cancelBooking(8);
+    await api.deleteRide(8);
     expect(adapter.requests.map((r) => '${r.method} ${r.path}'), [
       'GET /api/events/4/carpools',
       'POST /api/events/4/carpools',
       'GET /api/carpools/8/passengers',
       'POST /api/carpools/8/bookings',
       'DELETE /api/carpools/8/bookings/mine',
+      'DELETE /api/carpools/8/mine',
     ]);
     expect(adapter.bodies[1], contains('"type":"OFFER"'));
     expect(adapter.bodies[1], contains('"departureLocation":"Gare"'));

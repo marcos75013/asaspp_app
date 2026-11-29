@@ -1,4 +1,7 @@
+import 'carpool_passenger.dart';
+
 class CarpoolModel {
+  final List<CarpoolPassenger>? passengers;
   final int id;
   final int eventId;
   final String creatorName;
@@ -25,6 +28,7 @@ class CarpoolModel {
     required this.ownedByCurrentUser,
     required this.active,
     required this.type,
+    this.passengers,
     this.authorAvatarUrl,
     this.note,
   });
@@ -34,6 +38,12 @@ class CarpoolModel {
         '${json['authorFirstName'] ?? ''} ${json['authorLastName'] ?? ''}'
             .trim();
     return CarpoolModel(
+      passengers: (json['passengers'] as List?)
+          ?.whereType<Map>()
+          .map(
+            (row) => CarpoolPassenger.fromJson(Map<String, dynamic>.from(row)),
+          )
+          .toList(growable: false),
       id: (json['id'] as num?)?.toInt() ?? 0,
       eventId: (json['eventId'] as num?)?.toInt() ?? 0,
       creatorName: name.isEmpty

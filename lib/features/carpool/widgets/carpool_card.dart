@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/widgets/member_avatar.dart';
 import '../data/models/carpool_model.dart';
+import '../data/models/carpool_passenger.dart';
 import '../presentation/widgets/carpool_pulse.dart';
 
 class CarpoolCard extends StatelessWidget {
@@ -11,13 +12,19 @@ class CarpoolCard extends StatelessWidget {
     required this.post,
     required this.onReserve,
     this.enabled = true,
-    this.onShowPassengers,
+    required this.loadPassengers,
+    this.onDelete,
+    this.deleting = false,
+    this.deleteError,
   });
 
   final CarpoolModel post;
   final VoidCallback onReserve;
   final bool enabled;
-  final VoidCallback? onShowPassengers;
+  final Future<List<CarpoolPassenger>> Function(int) loadPassengers;
+  final VoidCallback? onDelete;
+  final bool deleting;
+  final String? deleteError;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +112,20 @@ class CarpoolCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(note, style: TextStyle(color: colors.onSurfaceVariant)),
             ],
+            const Divider(height: 24),
+            Text(
+              'Passagers',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            if (post.passengers != null)
+              _PassengerNames(post.passengers!)
+            else if (post.remainingSeats == post.totalSeats)
+              const _PassengerNames([])
+            else
+              _LoadPassengers(postId: post.id, load: loadPassengers),
             if (!post.ownedByCurrentUser) ...[
               const SizedBox(height: 10),
               if (post.bookedByCurrentUser)
@@ -120,17 +141,89 @@ class CarpoolCard extends StatelessWidget {
                   child: const Text('Réserver ma place'),
                 ),
             ],
-            if (onShowPassengers != null)
-              TextButton.icon(
-                onPressed: onShowPassengers,
-                icon: const Icon(Icons.people_outline, size: 18),
-                label: const Text('Voir les passagers'),
+            if (post.ownedByCurrentUser) ...[
+              if (deleteError != null)
+                Text(deleteError!, style: TextStyle(color: colors.error)),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: colors.error),
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline),
+                label: Text(deleting ? 'Suppression…' : 'Supprimer mon trajet'),
               ),
+            ],
           ],
         ),
       ),
     );
   }
+}
+
+class _PassengerNames extends StatelessWidget {
+  const _PassengerNames(this.passengers);
+  final List<CarpoolPassenger> passengers;
+
+  @override
+  Widget build(BuildContext context) {
+    if (passengers.isEmpty) {
+      return Text(
+        'Aucune réservation pour le moment.',
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      );
+    }
+    return Column(
+      children: [
+        for (final passenger in passengers)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                MemberAvatar(
+                  radius: 15,
+                  url: passenger.avatarUrl,
+                  name: passenger.name,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(passenger.name)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// Older responses omit the roster; load only visible, occupied cards in that case.
+class _LoadPassengers extends StatefulWidget {
+  const _LoadPassengers({required this.postId, required this.load});
+  final int postId;
+  final Future<List<CarpoolPassenger>> Function(int) load;
+
+  @override
+  State<_LoadPassengers> createState() => _LoadPassengersState();
+}
+
+class _LoadPassengersState extends State<_LoadPassengers> {
+  late Future<List<CarpoolPassenger>> _roster = widget.load(widget.postId);
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<CarpoolPassenger>>(
+    future: _roster,
+    builder: (context, state) {
+      if (state.hasError) {
+        return TextButton.icon(
+          onPressed: () => setState(() => _roster = widget.load(widget.postId)),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Passagers indisponibles. Réessayer'),
+        );
+      }
+      if (state.data == null) {
+        return const LinearProgressIndicator(
+          semanticsLabel: 'Chargement des passagers',
+        );
+      }
+      return _PassengerNames(state.data!);
+    },
+  );
 }
 
 class _TripInfo extends StatelessWidget {

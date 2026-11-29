@@ -128,18 +128,21 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
 
   bool _polling = false;
 
-  Future<void> pollForumReplies() async {
-    if (isClosed ||
-        !state.ready ||
-        state.loading ||
-        state.saving ||
-        _polling ||
-        !state.enabled.contains(ClubAlertCategory.forumReplies)) {
+  Future<void> pollPersonalAlerts() async {
+    if (isClosed || !state.ready || state.loading || state.saving || _polling)
       return;
-    }
+    final categories =
+        [
+          ClubAlertCategory.forumReplies,
+          ClubAlertCategory.carpoolCancellations,
+        ].where(
+          (category) =>
+              available.contains(category) && state.enabled.contains(category),
+        );
+    if (categories.isEmpty) return;
     _polling = true;
     try {
-      await _refresh([ClubAlertCategory.forumReplies], background: true);
+      await _refresh(categories, background: true);
     } finally {
       _polling = false;
     }
@@ -179,7 +182,10 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
       }
       // The first successful read is the starting point for new alerts.
       if (_initialized.add(category)) {
-        readKeys.addAll(alerts.map((alert) => alert.key));
+        // Cancellations are addressed to this passenger even before their first visit.
+        if (category != ClubAlertCategory.carpoolCancellations) {
+          readKeys.addAll(alerts.map((alert) => alert.key));
+        }
         initialized = true;
       }
     }
@@ -218,10 +224,15 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     ++_request;
     emit(state.copyWith(enabled: nextEnabled, saving: true));
     if (!enabled &&
-        category == ClubAlertCategory.forumReplies &&
+        (category == ClubAlertCategory.forumReplies ||
+            category == ClubAlertCategory.carpoolCancellations) &&
         push != null) {
       try {
-        await push!.disable();
+        if (category == ClubAlertCategory.carpoolCancellations) {
+          await push!.disableCarpool();
+        } else {
+          await push!.disable();
+        }
       } catch (_) {
         if (!isClosed) {
           if (previousInitialization) _initialized.add(category);

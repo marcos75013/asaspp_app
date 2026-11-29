@@ -83,10 +83,18 @@
     if ((prev && prev !== next) ||
         (current && next !== current.memberId + ':' + current.associationId)) await detach();
   }
-  let pending;
+  const pending = new Map();
+  const channels = owner => owner.channels || ['forum']; // Previously registered for forum only.
+  let writing = Promise.resolve();
+  function updateOwner(fn) {
+    if (navigator.locks) return navigator.locks.request('multiasso-push-owner', fn);
+    const action = writing.then(fn, fn);
+    writing = action.catch(() => {});
+    return action;
+  }
   window.multiAssoTalkPush = {
     async bind(memberId, associationId) { await bind(memberId, associationId); },
-    async prepare(memberId, associationId) {
+    async prepare(memberId, associationId, channel = 'forum') {
       const support = capabilities();
       if (support !== 'ready') return support;
       await bind(memberId, associationId);
@@ -94,9 +102,9 @@
       const sub = await reg.pushManager.getSubscription();
       const current = await owner();
       return sub && current?.endpoint === sub.endpoint &&
-        current.memberId === memberId && current.associationId === associationId ? 'enabled' : 'ready';
+        current.memberId === memberId && current.associationId === associationId && channels(current).includes(channel) ? 'enabled' : 'ready';
     },
-    async subscribe(key, memberId, associationId) {
+    async subscribe(key, memberId, associationId, channel = 'forum') {
       const attempt = {binding: memberId + ':' + associationId, generation: generation()};
       if (!live(attempt)) throw new Error('Session modifiée');
       // Invoke before the first await so Safari retains the tap's user activation.
@@ -109,23 +117,53 @@
         subscription = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:bytes});
       }
       if (!live(attempt)) throw new Error('Session modifiée');
-      pending = {...attempt, endpoint:subscription.endpoint, memberId, associationId};
+      pending.set(channel, {...attempt, endpoint:subscription.endpoint, memberId, associationId});
       return JSON.stringify(subscription.toJSON());
     },
-    async confirm(endpoint) {
-      const current = pending;
-      if (!current || current.endpoint !== endpoint || !live(current)) throw new Error('Session modifiée');
-      const cache = await caches.open(cacheName);
-      if (!live(current)) throw new Error('Session modifiée');
-      await cache.put(ownerUrl, new Response(JSON.stringify({
-        memberId:current.memberId, associationId:current.associationId, endpoint
-      }), {headers:{'Content-Type':'application/json'}}));
-      pending = null;
+    async confirm(endpoint, channel = 'forum') {
+      return updateOwner(async () => {
+        const current = pending.get(channel);
+        if (!current || current.endpoint !== endpoint || !live(current)) throw new Error('Session modifiée');
+        const cache = await caches.open(cacheName);
+        const previous = await owner();
+        const same = previous && previous.memberId === current.memberId &&
+          previous.associationId === current.associationId && previous.endpoint === endpoint;
+        const selected = new Set(same ? channels(previous) : []);
+        selected.add(channel);
+        if (!live(current)) throw new Error('Session modifiée');
+        await cache.put(ownerUrl, new Response(JSON.stringify({
+          memberId:current.memberId, associationId:current.associationId, endpoint, channels:[...selected]
+        })));
+        pending.delete(channel);
+      });
+    },
+    async endpoint(memberId, associationId, channel) {
+      if (!window.caches) return '';
+      const current = await owner();
+      return current?.memberId === memberId && current.associationId === associationId &&
+        channels(current).includes(channel) ? current.endpoint : '';
+    },
+    async remove(memberId, associationId, channel, endpoint) {
+      return updateOwner(async () => {
+        const current = await owner();
+        if (!current || current.endpoint !== endpoint || current.memberId !== memberId ||
+            current.associationId !== associationId) return;
+        const remaining = channels(current).filter(value => value !== channel);
+        if (!remaining.length) { await detach(); return; }
+        const cache = await caches.open(cacheName);
+        await cache.put(ownerUrl, new Response(JSON.stringify({...current, channels:remaining})));
+        const reg = await navigator.serviceWorker.getRegistration(scope);
+        if (reg && new URL(reg.scope).pathname === scope && reg.getNotifications) {
+          for (const note of await reg.getNotifications()) {
+            if ((note.data?.cancellationId ? 'carpool' : 'forum') === channel) note.close();
+          }
+        }
+      });
     },
     async detach() {
       binding = '';
-      pending = null;
-      return await detach();
+      pending.clear();
+      return await updateOwner(detach);
     }
   };
 })();

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:asaspp_app/features/forum/presentation/forum_page.dart';
-import 'package:asaspp_app/features/notifications/data/forum_push_target.dart';
+import 'package:asaspp_app/features/notifications/data/club_push_target.dart';
 import 'package:asaspp_app/core/theme/pulse_appearance.dart';
 import 'package:circle_nav_bar/circle_nav_bar.dart';
 import 'package:dio/dio.dart';
@@ -174,7 +174,7 @@ void main() {
               value: cubit,
               child: MainScaffold(
                 apiClient: api,
-                pushTarget: parseForumPushTarget(state.uri),
+                pushTarget: parseClubPushTarget(state.uri),
               ),
             ),
           ),
@@ -239,6 +239,7 @@ void main() {
                 },
                 {'id': 21, 'type': 'GIFT', 'title': 'Palmes à donner'},
               ],
+              '/api/carpools/cancellations' ||
               '/api/talk/followed/replies' ||
               '/api/talk/topics' ||
               '/api/talk/forums' => <dynamic>[],

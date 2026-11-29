@@ -1,12 +1,10 @@
 import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
-import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../widgets/carpool_pulse.dart';
 import 'create_carpool_screen.dart';
-import '../../data/models/carpool_passenger.dart';
 
 import '../../data/models/carpool_model.dart';
 import '../../data/services/carpool_api_service.dart';
@@ -36,7 +34,8 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
   List<CarpoolModel> _carpools = const [];
   bool _loading = true;
   String? _error;
-  int? _busyPostId;
+  int? _busyPostId, _deleting, _failedDelete;
+  int _revision = 0;
 
   @override
   void initState() {
@@ -46,6 +45,7 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
 
   Future<void> _load() async {
     setState(() {
+      _revision++;
       _loading = true;
       _error = null;
       _carpools = const [];
@@ -99,52 +99,66 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
     }
   }
 
-  void _showPassengers(BuildContext themedContext, CarpoolModel carpool) {
-    showModalBottomSheet<void>(
+  Future<void> _deleteRide(
+    BuildContext themedContext,
+    CarpoolModel post,
+  ) async {
+    if (_busyPostId != null || !post.ownedByCurrentUser) return;
+    final hasReservations =
+        (post.passengers?.isNotEmpty ?? false) ||
+        post.remainingSeats < post.totalSeats;
+    final departure = post.departureLocation.trim();
+    final trip = departure.isEmpty
+        ? 'Ton trajet'
+        : 'Le trajet au départ de $departure';
+    final confirmed = await showDialog<bool>(
       context: themedContext,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: FutureBuilder<List<CarpoolPassenger>>(
-            future: _api.passengers(carpool.id),
-            builder: (context, snapshot) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Passagers de ${carpool.creatorName}',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 12),
-                if (snapshot.connectionState != ConnectionState.done)
-                  const Center(child: CircularProgressIndicator())
-                else if (snapshot.hasError)
-                  const Text('Impossible de charger les passagers.')
-                else if (snapshot.data!.isEmpty)
-                  const Text('Aucune réservation pour le moment.')
-                else
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final passenger in snapshot.data!)
-                          ListTile(
-                            leading: MemberAvatar(
-                              radius: 20,
-                              url: passenger.avatarUrl,
-                              name: passenger.name,
-                            ),
-                            title: Text(passenger.name),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
+      builder: (context) => AlertDialog(
+        title: const Text('Supprimer ce trajet ?'),
+        content: Text(
+          hasReservations
+              ? '$trip sera retiré. Les réservations seront annulées et les passagers seront prévenus.'
+              : '$trip sera retiré de cet événement.',
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Garder le trajet'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
       ),
     );
+    if (!mounted || confirmed != true || _busyPostId != null) return;
+    setState(() {
+      _busyPostId = post.id;
+      _deleting = post.id;
+      _failedDelete = null;
+    });
+    try {
+      await _api.deleteRide(post.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ton trajet a été supprimé.')),
+      );
+      await _load();
+    } catch (_) {
+      if (mounted) setState(() => _failedDelete = post.id);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busyPostId = null;
+          _deleting = null;
+        });
+      }
+    }
   }
 
   Future<void> _refresh() async {
@@ -235,10 +249,17 @@ class _JoinCarpoolScreenState extends State<JoinCarpoolScreen> {
                   else
                     for (final carpool in _carpools)
                       CarpoolCard(
+                        key: ValueKey((carpool.id, _revision)),
                         post: carpool,
-                        onShowPassengers: carpool.ownedByCurrentUser
-                            ? () => _showPassengers(context, carpool)
+                        loadPassengers: _api.passengers,
+                        onDelete:
+                            carpool.ownedByCurrentUser && _busyPostId == null
+                            ? () => _deleteRide(context, carpool)
                             : null,
+                        deleteError: _failedDelete == carpool.id
+                            ? 'Suppression impossible. Réessaie.'
+                            : null,
+                        deleting: _deleting == carpool.id,
                         enabled:
                             (!alreadyDriving || carpool.bookedByCurrentUser) &&
                             _busyPostId == null &&

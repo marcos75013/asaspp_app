@@ -25,9 +25,10 @@ class ClubAlertsScope extends StatefulWidget {
   static ClubAlertsCubit? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ClubAlertsBinding>()?.alerts;
 
-  (int?, int?, bool, bool) get _scope => (
+  (int?, int?, bool, bool, bool) get _scope => (
     memberId,
     association?.associationId,
+    association?.modules.contains('CARPOOLING') ?? false,
     association?.modules.contains('EVENTS') ?? false,
     association?.modules.contains('CLUB_COMMUNICATION') ?? false,
   );
@@ -58,7 +59,7 @@ class _ClubAlertsScopeState extends State<ClubAlertsScope> {
     if (_alerts != null && state == AppLifecycleState.resumed) {
       _timer = Timer.periodic(
         const Duration(seconds: 15),
-        (_) => _alerts?.pollForumReplies(),
+        (_) => _alerts?.pollPersonalAlerts(),
       );
     }
   }

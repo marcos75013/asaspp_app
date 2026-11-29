@@ -48,6 +48,10 @@ class CarpoolApiService {
         .toList();
   }
 
+  Future<void> deleteRide(int postId) async {
+    await _client.dio.delete<void>('/api/carpools/$postId/mine');
+  }
+
   Future<CarpoolModel> book(int postId) async {
     final response = await _client.dio.post<Map<String, dynamic>>(
       '/api/carpools/$postId/bookings',

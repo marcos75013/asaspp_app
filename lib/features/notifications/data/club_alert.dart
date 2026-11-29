@@ -5,6 +5,7 @@ enum ClubAlertCategory {
   messages('Messages du club', 'CLUB_COMMUNICATION'),
   events('Événements', 'EVENTS'),
   trainings('Entraînements', 'EVENTS'),
+  carpoolCancellations('Annulations de covoiturage', 'CARPOOLING'),
   forumReplies('Réponses aux discussions suivies', null);
 
   const ClubAlertCategory(this.label, this.module);
@@ -55,4 +56,14 @@ final class ForumReplyAlert extends ClubAlert {
     required String title,
     required DateTime date,
   }) : super(ClubAlertCategory.forumReplies, id, title, date);
+}
+
+final class CarpoolCancellationAlert extends ClubAlert {
+  final String body;
+  CarpoolCancellationAlert({
+    required this.body,
+    required int id,
+    required String title,
+    required DateTime date,
+  }) : super(ClubAlertCategory.carpoolCancellations, id, title, date);
 }

@@ -117,6 +117,13 @@ class ClubAlertPreferencesPage extends StatelessWidget {
                     ClubAlertCategory.forumReplies,
                   ),
                 ),
+              if (kIsWeb && state.ready && cubit.push != null &&
+                  cubit.available.contains(ClubAlertCategory.carpoolCancellations))
+                TalkPushTile(
+                  push: cubit.push!,
+                  carpool: true,
+                  followedReplies: state.enabled.contains(ClubAlertCategory.carpoolCancellations),
+                ),
             ],
           ),
         ),
@@ -248,6 +255,9 @@ class ClubAlertsPage extends StatelessWidget {
 
   void _openAlert(BuildContext context, ClubAlert alert) {
     switch (alert) {
+      case CarpoolCancellationAlert():
+        // The notice is shown in full in the inbox. Its ride has been deleted.
+        return;
       case MessageAlert():
         ClubMessagePage.open(
           context,
@@ -301,7 +311,13 @@ class _ClubAlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final cancellation = alert is CarpoolCancellationAlert
+        ? alert as CarpoolCancellationAlert
+        : null;
     final accent = switch (alert.category) {
+      ClubAlertCategory.carpoolCancellations => Color(
+        dark ? 0xffffc588 : 0xff864b07,
+      ),
       ClubAlertCategory.forumReplies => Color(dark ? 0xffe7a6df : 0xff862679),
       ClubAlertCategory.messages => Color(dark ? 0xFFC69BFF : 0xFF6934B6),
       ClubAlertCategory.events => theme.colorScheme.primary,
@@ -318,7 +334,9 @@ class _ClubAlertCard extends StatelessWidget {
         contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
         leading: Icon(_icon(alert.category), color: accent),
         title: Text(alert.title),
-        subtitle: Text(alert.category.label, style: TextStyle(color: accent)),
+        subtitle: cancellation == null
+            ? Text(alert.category.label, style: TextStyle(color: accent))
+            : Text(cancellation.body),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -327,7 +345,7 @@ class _ClubAlertCard extends StatelessWidget {
                 label: 'Non lue',
                 child: Icon(Icons.circle, size: 10, color: accent),
               )
-            else
+            else if (cancellation == null)
               const Icon(Icons.chevron_right),
             IconButton(
               tooltip: 'Effacer l’alerte',
@@ -343,6 +361,7 @@ class _ClubAlertCard extends StatelessWidget {
 }
 
 IconData _icon(ClubAlertCategory category) => switch (category) {
+  ClubAlertCategory.carpoolCancellations => Icons.directions_car_outlined,
   ClubAlertCategory.messages => Icons.campaign_outlined,
   ClubAlertCategory.forumReplies => Icons.forum_outlined,
   ClubAlertCategory.events => Icons.event_outlined,

@@ -6,9 +6,11 @@ class TalkPushTile extends StatefulWidget {
     super.key,
     required this.push,
     required this.followedReplies,
+    this.carpool = false,
   });
   final TalkPush push;
   final bool followedReplies;
+  final bool carpool;
 
   @override
   State<TalkPushTile> createState() => _TalkPushTileState();
@@ -62,7 +64,7 @@ class _TalkPushTileState extends State<TalkPushTile>
     });
     var status = 'unavailable';
     try {
-      status = await widget.push.prepare();
+      status = widget.carpool ? await widget.push.prepareCarpool() : await widget.push.prepare();
     } catch (_) {
       // Retry remains available for network and browser storage failures.
     }
@@ -79,10 +81,10 @@ class _TalkPushTileState extends State<TalkPushTile>
     setState(() => _busy = true);
     try {
       if (_status == 'enabled') {
-        await widget.push.disable();
+        await (widget.carpool ? widget.push.disableCarpool() : widget.push.disable());
         if (mounted && request == _request) await _refresh();
       } else {
-        final status = await widget.push.enable();
+        final status = await (widget.carpool ? widget.push.enableCarpool() : widget.push.enable());
         if (mounted && request == _request) setState(() => _status = status);
       }
     } catch (_) {
@@ -101,10 +103,13 @@ class _TalkPushTileState extends State<TalkPushTile>
         'Dans Safari, touche Partager puis « Sur l’écran d’accueil ». Ouvre MultiAsso depuis son icône pour activer les alertes (iOS 16.4 ou ultérieur).',
       'denied' =>
         'Les notifications sont bloquées. Autorise MultiAsso dans les réglages de notifications de ton appareil ou de ton navigateur.',
+      'off' when widget.carpool => 'Active les alertes d’annulation ci-dessus pour les recevoir sur cet appareil.',
       'off' =>
         'Active les alertes des discussions suivies ci-dessus pour recevoir les réponses sur cet appareil.',
+      'ready' when widget.carpool => 'Reçois une notification si le conducteur annule un trajet que tu as réservé.',
       'ready' =>
         'Reçois les nouvelles réponses à tes discussions suivies même quand MultiAsso est fermé.',
+      'enabled' when widget.carpool => 'Cet appareil reçoit les annulations de tes trajets réservés pour ce club.',
       'enabled' =>
         'Cet appareil reçoit les nouvelles réponses à tes discussions suivies dans ce club.',
       'unsupported' =>
@@ -120,7 +125,7 @@ class _TalkPushTileState extends State<TalkPushTile>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Notifications sur cet appareil',
+              widget.carpool ? 'Covoiturage sur cet appareil' : 'Discussions sur cet appareil',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),

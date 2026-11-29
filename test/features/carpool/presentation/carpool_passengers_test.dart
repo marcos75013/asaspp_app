@@ -18,6 +18,15 @@ class FakeCarpools extends CarpoolApiService {
   final List<CarpoolModel> posts;
   int books = 0;
   int cancelled = 0;
+  int deletes = 0, rosterRequests = 0;
+  bool failDelete = false;
+  @override
+  Future<void> deleteRide(int id) async {
+    deletes++;
+    if (failDelete) throw StateError('network');
+    posts.removeWhere((p) => p.id == id);
+  }
+
   ({int eventId, String location, DateTime time, int seats, String? note})?
   created;
 
@@ -58,9 +67,10 @@ class FakeCarpools extends CarpoolApiService {
   Future<List<CarpoolModel>> list(int eventId) async => posts;
 
   @override
-  Future<List<CarpoolPassenger>> passengers(int postId) async => [
-    const CarpoolPassenger(id: 1, name: 'Alice Martin'),
-  ];
+  Future<List<CarpoolPassenger>> passengers(int postId) async {
+    rosterRequests++;
+    return [CarpoolPassenger(id: postId, name: 'Passager $postId')];
+  }
 
   @override
   Future<CarpoolModel> book(int postId) async {
@@ -83,12 +93,14 @@ CarpoolModel post(
   String name, {
   bool own = false,
   bool booked = false,
+  List<CarpoolPassenger>? passengers,
 }) => CarpoolModel(
   id: id,
   eventId: 4,
   creatorName: name,
   departureLocation: 'Gare',
   departureTime: DateTime(2099, 1, 1, 8, 30),
+  passengers: passengers,
   totalSeats: 3,
   remainingSeats: booked ? 1 : 2,
   bookedByCurrentUser: booked,
@@ -126,10 +138,11 @@ void main() {
       find.widgetWithText(FilledButton, 'Réserver ma place'),
     );
     expect(reserve.onPressed, isNull);
-    await tester.ensureVisible(find.text('Voir les passagers'));
-    await tester.tap(find.text('Voir les passagers'));
+    expect(find.text('Passager 1'), findsOneWidget);
+    await tester.ensureVisible(find.text('Autre conducteur'));
     await tester.pumpAndSettle();
-    expect(find.text('Alice Martin'), findsOneWidget);
+    expect(find.text('Passager 2'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(api.books, 0);
   });
   testWidgets('a member who is not a driver can reserve', (tester) async {
@@ -148,7 +161,8 @@ void main() {
           .onPressed,
       isNotNull,
     );
-    expect(find.text('Voir les passagers'), findsNothing);
+    expect(find.text('Passager 2'), findsOneWidget);
+    expect(find.text('Supprimer mon trajet'), findsNothing);
     Future<void> tap(String label) async {
       final button = find.text(label);
       await tester.ensureVisible(button);
@@ -163,6 +177,57 @@ void main() {
     expect(api.cancelled, 1);
     expect(find.text('2 places restantes'), findsOneWidget);
   });
+  testWidgets(
+    'suppression par le conducteur : confirmation, erreur, nouvelle tentative et liste à jour',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = FakeCarpools([
+        post(
+          1,
+          'Moi',
+          own: true,
+          passengers: const [CarpoolPassenger(id: 6, name: 'Lou Martin')],
+        ),
+      ]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JoinCarpoolScreen(event: event, api: api),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Lou Martin'), findsOneWidget);
+      expect(api.rosterRequests, 0);
+      Future<void> tap(String label) async {
+        final target = find.text(label);
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Supprimer mon trajet');
+      expect(
+        find.textContaining('les passagers seront prévenus'),
+        findsOneWidget,
+      );
+      await tap('Garder le trajet');
+      expect(api.deletes, 0);
+      api.failDelete = true;
+      await tap('Supprimer mon trajet');
+      await tap('Supprimer');
+      expect(find.text('Suppression impossible. Réessaie.'), findsOneWidget);
+      expect(find.text('Lou Martin'), findsOneWidget);
+      api.failDelete = false;
+      await tap('Supprimer mon trajet');
+      await tap('Supprimer');
+      expect(api.deletes, 2);
+      expect(find.text('Aucun covoiturage disponible'), findsOneWidget);
+      expect(find.text('Supprimer mon trajet'), findsNothing);
+    },
+  );
   for (final brightness in Brightness.values) {
     testWidgets(
       'shows the club header and publishes a ride in ${brightness.name}',

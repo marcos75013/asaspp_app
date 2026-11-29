@@ -1,14 +1,13 @@
+import '../../features/ducumentslib/presentation/documents_library_page.dart';
 import '../../features/paiement/presentation/pages/payment_list_page.dart';
 import '../../features/quiz/presentation/pages/quiz_page.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 enum PulseService {
   quiz(
     'Quiz',
     'Teste tes connaissances',
     Icons.quiz_outlined,
-    '/quiz',
     'QUIZ',
     Color(0xFF6934B6),
     Color(0xFFD8B8FF),
@@ -17,7 +16,6 @@ enum PulseService {
     'Bibliothèque',
     'Documents, liens et ressources',
     Icons.folder_outlined,
-    '/documents',
     'DOCUMENT_LIBRARY',
     Color(0xFF00786B),
     Color(0xFF63DBC7),
@@ -26,7 +24,6 @@ enum PulseService {
     'Paiements',
     'Liens de paiement de l’association',
     Icons.payment_outlined,
-    '/payments',
     null,
     Color(0xFF0053D6),
     Color(0xFFA9C5FF),
@@ -36,13 +33,12 @@ enum PulseService {
     this.label,
     this.description,
     this.icon,
-    this.route,
     this.module,
     this.lightAccent,
     this.darkAccent,
   );
 
-  final String label, description, route;
+  final String label, description;
   final IconData icon;
   final String? module;
   final Color lightAccent, darkAccent;
@@ -73,7 +69,7 @@ class PulseServiceTile extends StatelessWidget {
       } else if (service == PulseService.payments) {
         PaymentListPage.open(context);
       } else {
-        context.push(service.route);
+        DocumentsLibraryPage.open(context);
       }
     }
 

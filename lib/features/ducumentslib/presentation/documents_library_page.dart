@@ -3,6 +3,11 @@ import '../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../context/data/models/mobile_association_model.dart';
+import '../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../notifications/presentation/pages/club_alerts_pages.dart';
+import '../../notifications/presentation/widgets/club_alerts_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_client.dart';
@@ -11,10 +16,29 @@ import '../data/models/association_document_model.dart';
 import '../data/services/documents_repository.dart';
 import '../data/services/mobile_documents_api_service.dart';
 
+typedef DocumentsLibraryLaunch = ({
+  MobileAssociationModel? association,
+  ClubAlertsCubit? alerts,
+});
+
 class DocumentsLibraryPage extends StatefulWidget {
   final DocumentsRepository? repository;
 
-  const DocumentsLibraryPage({super.key, this.repository});
+  final DocumentsLibraryLaunch? launch;
+
+  const DocumentsLibraryPage({super.key, this.repository, this.launch});
+
+  static void open(BuildContext context) {
+    final DocumentsLibraryLaunch launch = (
+      association: context
+          .read<ContextCubit?>()
+          ?.state
+          .context
+          ?.currentAssociation,
+      alerts: ClubAlertsScope.of(context),
+    );
+    context.push('/documents', extra: launch);
+  }
 
   @override
   State<DocumentsLibraryPage> createState() => _DocumentsLibraryPageState();
@@ -100,11 +124,9 @@ class _DocumentsLibraryPageState extends State<DocumentsLibraryPage> {
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final colors = theme.colorScheme;
     final accents = PulseTheme.headingGradient(theme.brightness).colors;
-    final club = context
-        .watch<ContextCubit?>()
-        ?.state
-        .context
-        ?.currentAssociation;
+    final club =
+        widget.launch?.association ??
+        context.watch<ContextCubit?>()?.state.context?.currentAssociation;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: colors.outlineVariant),
@@ -116,6 +138,7 @@ class _DocumentsLibraryPageState extends State<DocumentsLibraryPage> {
           title: 'Bibliothèque',
           associationName: club?.associationName,
           logoUrl: club?.logoUrl,
+          actions: [ClubAlertsAction(alerts: widget.launch?.alerts)],
         ),
         body: SafeArea(
           child: DecoratedBox(

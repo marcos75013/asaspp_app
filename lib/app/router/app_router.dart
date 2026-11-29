@@ -125,7 +125,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(
       path: '/documents',
-      builder: (context, state) => const DocumentsLibraryPage(),
+      builder: (context, state) => DocumentsLibraryPage(
+        launch: state.extra is DocumentsLibraryLaunch
+            ? state.extra as DocumentsLibraryLaunch
+            : null,
+      ),
     ),
     GoRoute(
       path: '/payments',

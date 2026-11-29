@@ -1,3 +1,5 @@
+import 'package:asaspp_app/core/widgets/pulse_page_header.dart';
+import 'package:asaspp_app/features/context/data/models/mobile_association_model.dart';
 import 'package:asaspp_app/features/ducumentslib/data/models/association_document_model.dart';
 import 'package:asaspp_app/features/ducumentslib/data/services/documents_repository.dart';
 import 'package:asaspp_app/features/ducumentslib/presentation/documents_library_page.dart';
@@ -51,10 +53,25 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(brightness: brightness),
-          home: DocumentsLibraryPage(repository: repo),
+          home: DocumentsLibraryPage(
+            repository: repo,
+            launch: (
+              association: MobileAssociationModel.fromJson({
+                'id': 4,
+                'name': 'Club Pulse',
+                'logoUrl': '/club/logo.png',
+              }),
+              alerts: null,
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
+      final header = tester.widget<PulsePageHeader>(
+        find.byType(PulsePageHeader),
+      );
+      expect(header.logoUrl, '/club/logo.png');
+      expect(find.text('Club Pulse'), findsOneWidget);
       expect(find.text('2 ressources'), findsOneWidget);
       expect(find.text('Formation · PDF'), findsOneWidget);
       expect(find.text('Sans catégorie · Lien externe'), findsOneWidget);

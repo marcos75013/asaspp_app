@@ -143,11 +143,13 @@ class PulseChatBubble extends StatelessWidget {
     required this.body,
     required this.date,
     this.action,
+    this.authorAvatar,
   });
   final bool own;
   final String author, body;
   final DateTime? date;
   final Widget? action;
+  final Widget? authorAvatar;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -181,12 +183,28 @@ class PulseChatBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!own)
-              Text(
-                author,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.bold,
+            if (!own || authorAvatar != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: authorAvatar == null ? 0 : 5),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (authorAvatar != null) ...[
+                      authorAvatar!,
+                      const SizedBox(width: 7),
+                    ],
+                    Flexible(
+                      child: Text(
+                        author,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: own
+                              ? colors.onPrimaryContainer
+                              : colors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             Text(

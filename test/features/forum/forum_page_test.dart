@@ -1,3 +1,5 @@
+import 'package:asaspp_app/core/widgets/member_avatar.dart';
+import 'package:asaspp_app/core/widgets/pulse_chat.dart';
 import 'package:asaspp_app/features/context/data/models/association_role.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_association_model.dart';
 import 'package:asaspp_app/features/forum/data/forum_repository.dart';
@@ -174,6 +176,7 @@ void main() {
           ForumPost.fromJson({
             'id': 3,
             'author': 'Camille',
+            'authorAvatarUrl': '/photos/camille.jpg',
             'body': 'Je viens aussi.',
             'createdAt': _Forum.date,
           }),
@@ -199,7 +202,30 @@ void main() {
           tester.getCenter(own).dy,
           greaterThan(tester.getCenter(other).dy),
         );
-        expect(find.text('Camille'), findsOneWidget);
+        for (final (body, name, url) in [
+          (other, 'Camille', '/photos/camille.jpg'),
+          (own, 'Alex', null),
+        ]) {
+          final bubble = find.ancestor(
+            of: body,
+            matching: find.byType(PulseChatBubble),
+          );
+          final avatar = find.descendant(
+            of: bubble,
+            matching: find.byType(MemberAvatar),
+          );
+          expect(tester.widget<MemberAvatar>(avatar).url, url);
+          expect(
+            tester.getCenter(avatar).dx,
+            lessThan(
+              tester
+                  .getCenter(
+                    find.descendant(of: bubble, matching: find.text(name)),
+                  )
+                  .dx,
+            ),
+          );
+        }
         expect(find.text('Rendez-vous à 10h.'), findsOneWidget);
         await tap(tester, find.byTooltip('Retour'));
         await tester.pumpAndSettle();

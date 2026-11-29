@@ -209,6 +209,11 @@ class _TopicPageState extends State<_TopicPage> {
         child: PulseChatBubble(
           own: reply.own,
           author: reply.author,
+          authorAvatar: MemberAvatar(
+            name: reply.author,
+            url: reply.authorAvatarUrl,
+            radius: 15,
+          ),
           body: reply.body,
           date: reply.createdAt,
           action: options.isEmpty ? null : menu,

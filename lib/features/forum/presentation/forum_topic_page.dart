@@ -194,6 +194,27 @@ class _TopicPageState extends State<_TopicPage> {
         _PostAction.close: topic.closed ? 'Rouvrir' : 'Fermer',
       if (!post.own) _PostAction.report: 'Signaler',
     };
+    final menu = PopupMenuButton<_PostAction>(
+      tooltip: 'Actions',
+      iconSize: reply == null ? 24 : 18,
+      enabled: !busy,
+      onSelected: (action) => act(action, topic, reply: reply),
+      itemBuilder: (_) => [
+        for (final item in options.entries)
+          PopupMenuItem(value: item.key, child: Text(item.value)),
+      ],
+    );
+    if (reply != null) {
+      return SelectionArea(
+        child: PulseChatBubble(
+          own: reply.own,
+          author: reply.author,
+          body: reply.body,
+          date: reply.createdAt,
+          action: options.isEmpty ? null : menu,
+        ),
+      );
+    }
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
@@ -204,43 +225,32 @@ class _TopicPageState extends State<_TopicPage> {
             Row(
               children: [
                 Expanded(child: _Author(post: post)),
-                if (options.isNotEmpty)
-                  PopupMenuButton<_PostAction>(
-                    tooltip: 'Actions',
-                    enabled: !busy,
-                    onSelected: (action) => act(action, topic, reply: reply),
-                    itemBuilder: (_) => [
-                      for (final item in options.entries)
-                        PopupMenuItem(value: item.key, child: Text(item.value)),
-                    ],
-                  ),
+                if (options.isNotEmpty) menu,
               ],
             ),
             const SizedBox(height: 8),
             SelectableText(post.body),
-            if (reply == null) ...[
-              if (topic.photoCount > 0)
-                TopicPhotoGallery(
-                  topicId: topic.id,
-                  associationId: widget.club.association.associationId,
-                ),
-              const SizedBox(height: 14),
-              _Action(
-                label: topic.following ? 'Ne plus suivre' : 'Suivre',
-                secondary: true,
-                onPressed: busy
-                    ? null
-                    : () => mutate(() async {
-                        final updated = await repo.follow(
-                          topic.id,
-                          !topic.following,
-                        );
-                        if (mounted) {
-                          setState(() => future = Future.value(updated));
-                        }
-                      }),
+            if (topic.photoCount > 0)
+              TopicPhotoGallery(
+                topicId: topic.id,
+                associationId: widget.club.association.associationId,
               ),
-            ],
+            const SizedBox(height: 14),
+            _Action(
+              label: topic.following ? 'Ne plus suivre' : 'Suivre',
+              secondary: true,
+              onPressed: busy
+                  ? null
+                  : () => mutate(() async {
+                      final updated = await repo.follow(
+                        topic.id,
+                        !topic.following,
+                      );
+                      if (mounted) {
+                        setState(() => future = Future.value(updated));
+                      }
+                    }),
+            ),
           ],
         ),
       ),
@@ -265,39 +275,30 @@ class _TopicPageState extends State<_TopicPage> {
         club: widget.club,
         title: topic.title,
         eyebrow: widget.space?.name.toUpperCase() ?? 'MULTIASSO TALK',
+        footer: topic.canPost && !topic.closed
+            ? PulseChatComposer(
+                controller: input,
+                enabled: !busy,
+                limit: 4000,
+                hint: 'Écris ta réponse…',
+                sendLabel: 'Envoyer',
+                onSend: reply,
+              )
+            : null,
         children: [
           postCard(topic),
           const SizedBox(height: 14),
           _Section(_responses(topic.replyCount)),
           const SizedBox(height: 8),
           _PageList<ForumPost>(
+            chatDay: (post) => post.createdAt,
             key: ValueKey(revision),
             load: (page) => repo.replies(topic.id, page),
             empty: 'Aucune réponse pour le moment.',
             tile: (p) => postCard(topic, reply: p),
           ),
           const SizedBox(height: 14),
-          if (topic.closed)
-            const Text('Cette discussion est fermée.')
-          else if (topic.canPost) ...[
-            const _Section('Ta réponse'),
-            const SizedBox(height: 8),
-            TextField(
-              controller: input,
-              enabled: !busy,
-              minLines: 2,
-              maxLines: 6,
-              maxLength: 4000,
-              decoration: const InputDecoration(hintText: 'Écris ta réponse…'),
-            ),
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: input,
-              builder: (_, value, _) => _Action(
-                label: 'Envoyer',
-                onPressed: busy || value.text.trim().isEmpty ? null : reply,
-              ),
-            ),
-          ],
+          if (topic.closed) const Text('Cette discussion est fermée.'),
         ],
       );
     },

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/pulse_theme.dart';
 import '../../../core/widgets/member_avatar.dart';
+import '../../../core/widgets/pulse_chat.dart';
 import '../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/data/models/association_role.dart';

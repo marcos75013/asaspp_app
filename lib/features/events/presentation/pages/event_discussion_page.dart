@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../../core/widgets/pulse_chat.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/pulse_theme.dart';
 
@@ -268,22 +269,27 @@ class _EventDiscussionPageState extends State<EventDiscussionPage> {
                                 children: [
                                   if (date != null &&
                                       !DateUtils.isSameDay(date, older))
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                      ),
-                                      child: Text(
-                                        _dayLabel(date),
-                                        style: theme.textTheme.labelMedium
-                                            ?.copyWith(
-                                              color: colors.onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ),
-                                  _MessageBubble(
-                                    message: msg,
+                                    PulseChatDay(date: date),
+                                  PulseChatBubble(
+                                    own: msg['own'] == true,
+                                    author:
+                                        msg['author'] as String? ?? 'Membre',
+                                    body: msg['body'] as String,
                                     date: date,
-                                    onDelete: _busy ? null : () => _delete(msg),
+                                    action: msg['canDelete'] == true
+                                        ? IconButton(
+                                            tooltip: 'Retirer le message',
+                                            onPressed: _busy
+                                                ? null
+                                                : () => _delete(msg),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            iconSize: 15,
+                                            icon: const Icon(
+                                              Icons.delete_outline_rounded,
+                                            ),
+                                          )
+                                        : null,
                                   ),
                                 ],
                               );
@@ -292,79 +298,13 @@ class _EventDiscussionPageState extends State<EventDiscussionPage> {
                         ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  border: Border(top: BorderSide(color: colors.outlineVariant)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _body,
-                        enabled: !_busy,
-                        maxLength: 2000,
-                        minLines: 1,
-                        maxLines: 4,
-                        buildCounter:
-                            (
-                              context, {
-                              required currentLength,
-                              required isFocused,
-                              maxLength,
-                            }) => currentLength < 1900
-                            ? null
-                            : Text('$currentLength/$maxLength'),
-                        decoration: InputDecoration(
-                          hintText: 'Écrire un message…',
-                          filled: true,
-                          fillColor: theme.scaffoldBackgroundColor,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(
-                              color: colors.outlineVariant,
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(
-                              color: colors.outlineVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: _body,
-                      builder: (context, value, _) {
-                        final enabled = !_busy && value.text.trim().isNotEmpty;
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: enabled ? PulseTheme.gradient : null,
-                            color: enabled
-                                ? null
-                                : theme.scaffoldBackgroundColor,
-                          ),
-                          child: IconButton(
-                            tooltip: 'Publier',
-                            onPressed: enabled ? _send : null,
-                            icon: const Icon(Icons.arrow_upward_rounded),
-                            color: Colors.white,
-                            disabledColor: colors.onSurfaceVariant,
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+              PulseChatComposer(
+                controller: _body,
+                enabled: !_busy,
+                limit: 2000,
+                onSend: _send,
+                hint: 'Écrire un message…',
+                sendLabel: 'Publier',
               ),
             ],
           ),
@@ -375,114 +315,4 @@ class _EventDiscussionPageState extends State<EventDiscussionPage> {
 
   DateTime? _localDate(Map<String, dynamic> message) =>
       DateTime.tryParse(message['createdAt'] as String? ?? '')?.toLocal();
-
-  String _dayLabel(DateTime date) {
-    final now = DateTime.now();
-    if (DateUtils.isSameDay(date, now)) return 'Aujourd’hui';
-    if (DateUtils.isSameDay(date, DateTime(now.year, now.month, now.day - 1))) {
-      return 'Hier';
-    }
-    const months = [
-      'janvier',
-      'février',
-      'mars',
-      'avril',
-      'mai',
-      'juin',
-      'juillet',
-      'août',
-      'septembre',
-      'octobre',
-      'novembre',
-      'décembre',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-}
-
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({
-    required this.message,
-    required this.date,
-    required this.onDelete,
-  });
-  final Map<String, dynamic> message;
-  final DateTime? date;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final own = message['own'] == true;
-    final time = date;
-    const corner = Radius.circular(18);
-    const tail = Radius.circular(4);
-    return Align(
-      alignment: own ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * .78,
-        ),
-        decoration: BoxDecoration(
-          color: own ? colors.primaryContainer : colors.surface,
-          border: Border.all(
-            color: own
-                ? colors.primary.withValues(alpha: .32)
-                : colors.outlineVariant,
-          ),
-          borderRadius: BorderRadius.only(
-            topLeft: corner,
-            topRight: corner,
-            bottomLeft: own ? corner : tail,
-            bottomRight: own ? tail : corner,
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(13, 9, 12, 5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!own)
-              Text(
-                message['author'] as String? ?? 'Membre',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            Text(
-              message['body'] as String,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: own ? colors.onPrimaryContainer : colors.onSurface,
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (time != null)
-                  Text(
-                    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: own
-                          ? colors.onPrimaryContainer
-                          : colors.onSurfaceVariant,
-                    ),
-                  ),
-                if (message['canDelete'] == true)
-                  IconButton(
-                    tooltip: 'Retirer le message',
-                    onPressed: onDelete,
-                    visualDensity: VisualDensity.compact,
-                    iconSize: 15,
-                    icon: const Icon(Icons.delete_outline_rounded),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

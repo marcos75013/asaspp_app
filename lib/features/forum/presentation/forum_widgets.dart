@@ -42,6 +42,7 @@ class _TalkScreen extends StatelessWidget {
   final String eyebrow, title, subtitle;
   final String? accent;
   final List<Widget> children;
+  final Widget? footer;
   final bool busy;
   const _TalkScreen({
     required this.club,
@@ -51,6 +52,7 @@ class _TalkScreen extends StatelessWidget {
     this.eyebrow = 'MULTIASSO TALK',
     required this.children,
     this.busy = false,
+    this.footer,
   });
   @override
   Widget build(BuildContext context) {
@@ -86,7 +88,16 @@ class _TalkScreen extends StatelessWidget {
             backEnabled: !busy,
             actions: [ClubAlertsAction(alerts: club.alerts)],
           ),
+          bottomNavigationBar: footer == null
+              ? null
+              : Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: SafeArea(top: false, child: footer!),
+                ),
           body: SafeArea(
+            bottom: footer == null,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
@@ -331,11 +342,13 @@ class _Retry extends StatelessWidget {
 class _PageList<T> extends StatefulWidget {
   final Future<List<T>> Function(int) load;
   final Widget Function(T) tile;
+  final DateTime Function(T)? chatDay;
   final String empty;
   const _PageList({
     super.key,
     required this.load,
     required this.tile,
+    this.chatDay,
     required this.empty,
   });
   @override
@@ -383,7 +396,12 @@ class _PageListState<T> extends State<_PageList<T>> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final item in items) widget.tile(item),
+      for (var i = 0; i < items.length; i++) ...[
+        if (widget.chatDay case final day?)
+          if (i == 0 || !DateUtils.isSameDay(day(items[i - 1]), day(items[i])))
+            PulseChatDay(date: day(items[i])),
+        widget.tile(items[i]),
+      ],
       if (loading)
         const _Loading()
       else if (failed)

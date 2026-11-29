@@ -170,6 +170,14 @@ void main() {
           find.text('Impossible de publier la discussion. Réessaie.'),
           findsOneWidget,
         );
+        repo.messages.add(
+          ForumPost.fromJson({
+            'id': 3,
+            'author': 'Camille',
+            'body': 'Je viens aussi.',
+            'createdAt': _Forum.date,
+          }),
+        );
         repo.failSubmit = false;
         await tap(tester, find.text('Publier ma discussion'));
         expect(repo.items.single['forumId'], 1);
@@ -178,8 +186,20 @@ void main() {
         expect(find.text('Ne plus suivre'), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'Rendez-vous à 10h.');
         await tester.pump();
-        await tap(tester, find.text('Envoyer'));
-        expect(find.text('1 réponse'), findsOneWidget);
+        await tap(tester, find.byTooltip('Envoyer'));
+        expect(find.text('2 réponses'), findsOneWidget);
+        final own = find.text('Rendez-vous à 10h.');
+        final other = find.text('Je viens aussi.');
+        await tester.ensureVisible(own);
+        expect(
+          tester.getCenter(own).dx,
+          greaterThan(tester.getCenter(other).dx),
+        );
+        expect(
+          tester.getCenter(own).dy,
+          greaterThan(tester.getCenter(other).dy),
+        );
+        expect(find.text('Camille'), findsOneWidget);
         expect(find.text('Rendez-vous à 10h.'), findsOneWidget);
         await tap(tester, find.byTooltip('Retour'));
         await tester.pumpAndSettle();

@@ -22,7 +22,7 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: 0.99);
+    _pageController = PageController(viewportFraction: 0.92);
   }
 
   @override
@@ -82,30 +82,23 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
                         double.infinity,
                       ) *
                       6,
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: events.length,
-                onPageChanged: (index) {
-                  setState(() => _currentIndex = index);
-                },
-                itemBuilder: (context, index) {
-                  final isActive = index == currentIndex;
-
-                  return AnimatedPadding(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOut,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isActive ? 4 : 10,
-                    ),
-                    child: SizedBox.expand(
-                      child: NextDiveCard(
-                        event: events[index],
-                        highlighted: isActive,
+              child: events.length == 1
+                  ? NextDiveCard(event: currentEvent, highlighted: true)
+                  : PageView.builder(
+                      controller: _pageController,
+                      padEnds: false,
+                      itemCount: events.length,
+                      onPageChanged: (index) {
+                        setState(() => _currentIndex = index);
+                      },
+                      itemBuilder: (context, index) => Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: NextDiveCard(
+                          event: events[index],
+                          highlighted: index == currentIndex,
+                        ),
                       ),
                     ),
-                  );
-                },
-              ),
             ),
             const SizedBox(height: 12),
             if (association?.modules.contains('CARPOOLING') == true)

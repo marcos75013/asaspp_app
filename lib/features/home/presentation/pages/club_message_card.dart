@@ -108,7 +108,7 @@ class ClubMessageCard extends StatelessWidget {
       }
       return Column(
         children: [
-          for (final message in state.messages)
+          for (final message in state.messages.take(2))
             _MessageCard(
               message: message,
               onTap: () => ClubMessagePage.open(

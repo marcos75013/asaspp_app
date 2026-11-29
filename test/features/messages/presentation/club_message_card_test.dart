@@ -23,6 +23,12 @@ class _Messages implements MobileMessageRepository {
       content: 'Deuxième contenu complet',
       createdAt: DateTime(2026, 11, 23),
     ),
+    MobileMessageModel(
+      id: 3,
+      title: 'Message plus ancien',
+      content: 'Ancien contenu complet',
+      createdAt: DateTime(2026, 11, 22),
+    ),
   ];
 }
 
@@ -75,7 +81,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(MemberAvatar), findsNWidgets(2));
+    expect(find.byType(MemberAvatar), findsNWidgets(3));
+    expect(find.text('Message plus ancien'), findsOneWidget);
     expect(find.textContaining('24/11/2026'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('Premier contenu complet')).maxLines,
@@ -85,7 +92,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ClubMessagePage), findsNothing);
   });
-  testWidgets('shows every published message and opens its full text', (
+  testWidgets('shows only the two newest messages and opens their full text', (
     tester,
   ) async {
     final cubit = MessageCubit(messageRepository: _Messages());
@@ -102,6 +109,7 @@ void main() {
 
     expect(find.text('Premier message'), findsOneWidget);
     expect(find.text('Deuxième message'), findsOneWidget);
+    expect(find.text('Message plus ancien'), findsNothing);
     await tester.tap(find.text('Premier message'));
     await tester.pumpAndSettle();
     expect(find.byType(ClubMessagePage), findsOneWidget);

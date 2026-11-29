@@ -10,6 +10,72 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets(
+    'automatic refresh keeps paginated history and the unsent draft',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      final client = ApiClient(AuthStorage());
+      var latest = 3;
+      var requests = 0;
+      client.dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            requests++;
+            final before =
+                request.queryParameters['before'] as int? ?? latest + 1;
+            final ids = [
+              for (var id = before - 1; id >= 1 && id >= before - 2; id--) id,
+            ];
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'messages': [
+                    for (final id in ids)
+                      {
+                        'id': id,
+                        'body': 'Réponse $id',
+                        'author': 'Alice',
+                        'createdAt': '2026-11-27T08:10:00Z',
+                        'own': false,
+                        'canDelete': false,
+                      },
+                  ],
+                  'nextBefore': ids.last > 1 ? ids.last : null,
+                },
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EventDiscussionPage(
+            eventId: 42,
+            title: 'Piscine',
+            apiClient: client,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Messages précédents'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Brouillon en cours');
+      latest = 6;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Réponse 6'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.text('Réponse 1'), findsOneWidget);
+      expect(find.text('Brouillon en cours'), findsOneWidget);
+      expect(requests, 4);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 10));
+      expect(requests, 4);
+    },
+  );
   for (final brightness in Brightness.values) {
     testWidgets(
       'chat bubbles, pagination, sending and permissions in ${brightness.name}',

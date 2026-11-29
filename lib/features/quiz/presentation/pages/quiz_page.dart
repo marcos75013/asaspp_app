@@ -55,7 +55,11 @@ class _QuizPageState extends State<QuizPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
+    final inherited = Theme.of(context);
+    final theme = ThemeData.localize(
+      PulseTheme.build(inherited.brightness),
+      inherited.typography.englishLike,
+    );
     final club =
         widget.launch?.association ??
         context.watch<ContextCubit?>()?.state.context?.currentAssociation;

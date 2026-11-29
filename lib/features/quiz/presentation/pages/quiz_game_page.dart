@@ -66,7 +66,11 @@ class _QuizGamePageState extends State<QuizGamePage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
+    final inherited = Theme.of(context);
+    final theme = ThemeData.localize(
+      PulseTheme.build(inherited.brightness),
+      inherited.typography.englishLike,
+    );
     final questions = widget.quiz.questions;
     final colors = theme.colorScheme;
     final accents = PulseTheme.headingGradient(theme.brightness).colors;

@@ -75,12 +75,14 @@ void main() {
         expect(find.text('50%'), findsOneWidget);
         final review = find.text('Revoir mes réponses');
         await tester.ensureVisible(review);
+        await tester.pumpAndSettle();
         await tester.tap(review);
         await tester.pumpAndSettle();
         expect(find.text('Second choix'), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.text('Rejouer'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Rejouer'));
         await tester.pumpAndSettle();
         expect(find.text('Question 3'), findsOneWidget);

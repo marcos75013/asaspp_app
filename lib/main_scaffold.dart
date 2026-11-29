@@ -28,6 +28,7 @@ import 'features/notifications/presentation/pages/club_alerts_pages.dart';
 import 'features/notifications/presentation/widgets/club_alerts_scope.dart';
 import 'features/context/cubit/context_cubit.dart';
 import 'features/context/cubit/context_state.dart';
+import 'features/splash/presentation/pages/splash_screen.dart';
 
 import 'features/events/presentation/pages/about_us_page.dart';
 import 'features/home/presentation/pages/club_message_card.dart';
@@ -85,7 +86,14 @@ class _MainScaffoldState extends State<MainScaffold> {
     return BlocBuilder<ContextCubit, ContextState>(
       builder: (context, state) {
         final profile = state.context;
-        final association = profile?.currentAssociation;
+        if (profile == null) {
+          return StartupView(
+            onRetry: state.status == ContextStatus.error
+                ? context.read<ContextCubit>().loadContext
+                : null,
+          );
+        }
+        final association = profile.currentAssociation;
         final shell = PopScope<Object?>(
           canPop: _currentIndex == 0,
           onPopInvokedWithResult: (didPop, _) {
@@ -104,7 +112,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         );
         return ClubAlertsScope(
           client: _apiClient,
-          memberId: profile?.user.id,
+          memberId: profile.user.id,
           association: association,
           child: Builder(
             builder: (inner) {
@@ -112,8 +120,7 @@ class _MainScaffoldState extends State<MainScaffold> {
               if (target == null) _scheduledTarget = null;
               if (target != null &&
                   target != _scheduledTarget &&
-                  association != null &&
-                  profile != null) {
+                  association != null) {
                 _scheduledTarget = target;
                 final alerts = ClubAlertsScope.of(inner);
                 WidgetsBinding.instance.addPostFrameCallback((_) async {

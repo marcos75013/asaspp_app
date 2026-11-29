@@ -30,17 +30,39 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
+  Widget build(BuildContext context) => const StartupView();
+}
+
+class StartupView extends StatelessWidget {
+  const StartupView({super.key, this.onRetry});
+
+  final VoidCallback? onRetry;
+
+  @override
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Center(
-        child: Card(
-          color: Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Image.asset('assets/pngs/logo_multiasso.png', width: 180),
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Card(
+              color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Image.asset(
+                  'assets/pngs/logo_multiasso.png',
+                  width: 180,
+                ),
+              ),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: 16),
+              const Text('Impossible de charger ton association.'),
+              TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+            ],
+          ],
         ),
       ),
     );

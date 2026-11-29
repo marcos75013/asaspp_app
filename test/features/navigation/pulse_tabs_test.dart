@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:asaspp_app/features/forum/presentation/forum_page.dart';
 import 'package:asaspp_app/features/notifications/data/forum_push_target.dart';
 import 'package:asaspp_app/core/theme/pulse_appearance.dart';
@@ -66,6 +67,72 @@ class _DemoContext extends ContextCubit {
 }
 
 void main() {
+  testWidgets('le démarrage attend le club avant de montrer les raccourcis', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    final api = ApiClient(AuthStorage());
+    final pending = Completer<void>();
+    var attempts = 0;
+    api.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) async {
+          if (request.path == '/api/mobile/context') {
+            if (++attempts == 1) {
+              await pending.future;
+              handler.reject(DioException(requestOptions: request));
+              return;
+            }
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'user': {'id': 1, 'firstName': 'Camille'},
+                  'associations': [
+                    {
+                      'id': 1,
+                      'name': 'Club Pulse',
+                      'modules': ['QUIZ'],
+                    },
+                  ],
+                },
+              ),
+            );
+            return;
+          }
+          handler.resolve(Response(requestOptions: request, data: <dynamic>[]));
+        },
+      ),
+    );
+    final cubit = ContextCubit(
+      contextApiService: MobileContextApiService(api),
+      authStorage: AuthStorage(),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BlocProvider<ContextCubit>.value(
+          value: cubit,
+          child: MainScaffold(apiClient: api),
+        ),
+      ),
+    );
+    expect(find.text('Paiements'), findsNothing);
+    unawaited(cubit.loadContext());
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(PulseNavigationBar), findsNothing);
+    expect(find.text('Paiements'), findsNothing);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Paiements'), findsNothing);
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Salut, Camille !'), findsOneWidget);
+    expect(find.text('Paiements'), findsOneWidget);
+    expect(find.text('Quiz'), findsOneWidget);
+  });
+
   for (final recipient in [1, 99]) {
     testWidgets('ouverture push à froid pour le destinataire $recipient', (
       tester,

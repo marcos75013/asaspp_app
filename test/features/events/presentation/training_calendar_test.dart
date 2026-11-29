@@ -46,25 +46,27 @@ class Adapter implements HttpClientAdapter {
       currentUserStatus =
           (options.data as Map<String, dynamic>)['status'] as String;
     }
-    final items = [
-      {
-        'id': 1,
-        'title': 'Séance future',
-        'location': 'Piscine municipale',
-        'goingCount': currentUserStatus == 'GOING' ? 2 : 1,
-        'currentUserStatus': currentUserStatus,
-        'startDate': DateTime.now()
-            .add(const Duration(days: 5))
-            .toIso8601String(),
-      },
-      {
-        'id': 2,
-        'title': 'Séance passée',
-        'startDate': DateTime.now()
-            .subtract(const Duration(days: 5))
-            .toIso8601String(),
-      },
-    ];
+    final items = options.path == '/api/mobile/events'
+        ? []
+        : [
+            {
+              'id': 1,
+              'title': 'Séance future',
+              'location': 'Piscine municipale',
+              'goingCount': currentUserStatus == 'GOING' ? 2 : 1,
+              'currentUserStatus': currentUserStatus,
+              'startDate': DateTime.now()
+                  .add(const Duration(days: 5))
+                  .toIso8601String(),
+            },
+            {
+              'id': 2,
+              'title': 'Séance passée',
+              'startDate': DateTime.now()
+                  .subtract(const Duration(days: 5))
+                  .toIso8601String(),
+            },
+          ];
     if (options.method == 'PUT') {
       return ResponseBody.fromString(
         jsonEncode(items.first),
@@ -106,16 +108,24 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('À venir'), findsOneWidget);
-      expect(find.text('Terminés'), findsOneWidget);
+      expect(find.text('Passés'), findsOneWidget);
       expect(find.text('Séance future'), findsOneWidget);
+      expect(find.text('Séance passée'), findsNothing);
+      await tester.tap(find.text('Passés'));
+      await tester.pumpAndSettle();
       expect(find.text('Séance passée'), findsOneWidget);
+      await tester.tap(find.text('À venir'));
+      await tester.pumpAndSettle();
       expect(find.text('Présent'), findsOneWidget);
       expect(find.text('Absent'), findsOneWidget);
       expect(find.textContaining('Piscine municipale · '), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text('À venir')).dy,
-        lessThan(tester.getTopLeft(find.text('Terminés')).dy),
-      );
+      await tester.tap(find.byTooltip('Semaine suivante'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mes événements'));
+      await tester.pumpAndSettle();
+      expect(find.text('Séance future'), findsNothing);
+      await tester.tap(find.text('À venir'));
+      await tester.pumpAndSettle();
 
       void expectSelection([String? selectedLabel]) {
         for (final (label, color) in const [
@@ -153,6 +163,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(adapter.currentUserStatus, 'GOING');
       expectSelection('Présent');
+      await tester.tap(find.text('Mes événements'));
+      await tester.pumpAndSettle();
+      expect(find.text('Séance future'), findsOneWidget);
+      await tester.tap(find.text('À venir'));
+      await tester.pumpAndSettle();
       expect(find.text('2 présent(s) · Voir les participants'), findsOneWidget);
       await tester.tap(find.text('2 présent(s) · Voir les participants'));
       await tester.pumpAndSettle();
@@ -197,10 +212,7 @@ void main() {
       MaterialApp(home: TrainingCalendarPage(apiClient: client)),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text('Impossible de charger les entraînements.'),
-      findsOneWidget,
-    );
+    expect(find.text('Impossible de charger l’agenda.'), findsOneWidget);
     expect(find.byIcon(Icons.refresh), findsOneWidget);
   });
 }

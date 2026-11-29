@@ -223,6 +223,8 @@ void main() {
                   'title': 'Préparer la sortie',
                   'content': 'Rendez-vous au port avec votre matériel.',
                   'signature': 'Le bureau',
+                  'createdAt': '2026-10-01T12:00:00Z',
+                  'publishedAt': '2026-11-24T12:00:00Z',
                 },
               ],
               '/api/mobile/association/about' => {
@@ -403,12 +405,15 @@ void main() {
       expect(find.text('Préparer la sortie'), findsNothing);
       await tester.tap(find.text('Actualités'));
       await tester.pumpAndSettle();
+      expect(find.byType(ClubNewsPage), findsOneWidget);
+      expect(find.textContaining('24/11/2026'), findsOneWidget);
+      final content = find.text('Rendez-vous au port avec votre matériel.');
+      expect(tester.widget<Text>(content).maxLines, isNull);
       await tester.tap(find.text('Préparer la sortie'));
       await tester.pumpAndSettle();
-      expect(find.byType(ClubMessagePage), findsOneWidget);
+      expect(find.byType(ClubMessagePage), findsNothing);
       expect(find.text('Le bureau'), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await _capture(tester, capture, 'actualites-${brightness.name}');
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Galerie'));

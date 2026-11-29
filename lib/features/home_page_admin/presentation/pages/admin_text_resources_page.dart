@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/member_avatar.dart';
 import '../../data/admin_api.dart';
 import 'admin_page_frame.dart';
 
@@ -14,7 +15,11 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
   late final AdminApi api = widget.api ?? AdminApi();
   final title = TextEditingController();
   final content = TextEditingController();
-  final signature = TextEditingController();
+  List<Map<String, dynamic>> signatories = [];
+  int? selectedSignatory;
+  bool signatoryChanged = false;
+  int formRevision = 0;
+  String? previousSignature;
   final key = GlobalKey<FormState>();
   List<Map<String, dynamic>> items = [];
   bool loading = true, saving = false, published = true;
@@ -33,7 +38,6 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
   void dispose() {
     title.dispose();
     content.dispose();
-    signature.dispose();
     super.dispose();
   }
 
@@ -43,8 +47,16 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
       error = null;
     });
     try {
-      final result = await api.list(path);
-      if (mounted) setState(() => items = result);
+      final results = await Future.wait([
+        api.list(path),
+        if (!widget.payments) api.list('$path/signatories'),
+      ]);
+      if (mounted) {
+        setState(() {
+          items = results.first;
+          if (!widget.payments) signatories = results.last;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => error = 'Impossible de charger les données.');
     } finally {
@@ -55,8 +67,11 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
   void clear() {
     title.clear();
     content.clear();
-    signature.clear();
+    selectedSignatory = null;
+    signatoryChanged = false;
+    previousSignature = null;
     setState(() {
+      formRevision++;
       editing = null;
       published = true;
     });
@@ -77,9 +92,7 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
         : {
             'title': title.text.trim(),
             'content': content.text.trim(),
-            'signature': signature.text.trim().isEmpty
-                ? null
-                : signature.text.trim(),
+            if (signatoryChanged) 'signatureMembershipId': selectedSignatory,
             'published': published,
           };
     try {
@@ -140,7 +153,11 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
           widget.payments ? 'Liens de' : 'Messages du',
           widget.payments ? 'paiement' : 'club',
         ),
-        if (error != null) AdminFormError(error!),
+        if (error != null) ...[
+          AdminFormError(error!),
+          if (items.isEmpty)
+            TextButton(onPressed: load, child: const Text('Recharger')),
+        ],
         Form(
           key: key,
           child: Column(
@@ -187,11 +204,51 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
               ),
               if (!widget.payments) ...[
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: signature,
+                DropdownButtonFormField<int>(
+                  key: ValueKey((editing, formRevision)),
+                  initialValue:
+                      selectedSignatory ?? (signatoryChanged ? 0 : null),
+                  isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Signature (facultatif)',
+                    labelText: 'Signataire (facultatif)',
                   ),
+                  hint: Text(
+                    (!signatoryChanged ? previousSignature : null) ??
+                        'Choisir un administrateur ou un moniteur',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  items: [
+                    const DropdownMenuItem<int>(
+                      value: 0,
+                      child: Text('Sans signature'),
+                    ),
+                    for (final member in signatories)
+                      DropdownMenuItem<int>(
+                        value: member['membershipId'] as int,
+                        child: Row(
+                          children: [
+                            MemberAvatar(
+                              name: member['name'] as String,
+                              url: member['avatarUrl'] as String?,
+                              radius: 15,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                member['name'] as String,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  onChanged: saving
+                      ? null
+                      : (value) => setState(() {
+                          selectedSignatory = value == 0 ? null : value;
+                          signatoryChanged = true;
+                        }),
                 ),
               ],
               SwitchListTile(
@@ -243,7 +300,16 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
                   content.text =
                       item[widget.payments ? 'url' : 'content'] as String? ??
                       '';
-                  signature.text = item['signature'] as String? ?? '';
+                  previousSignature = item['signature'] as String?;
+                  signatoryChanged = false;
+                  if (previousSignature?.trim().isEmpty == true) {
+                    previousSignature = null;
+                  }
+                  final id = item['signatureMembershipId'];
+                  selectedSignatory =
+                      signatories.any((m) => m['membershipId'] == id)
+                      ? id as int
+                      : null;
                   setState(() {
                     editing = item['id'] as int;
                     published = item['published'] == true;

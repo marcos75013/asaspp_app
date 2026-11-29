@@ -1,82 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/member_avatar.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../../messages/data/models/mobile_message_model.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
 import '../../../messages/presentation/cubit/message_state.dart';
 
-class ClubMessageCard extends StatelessWidget {
-  const ClubMessageCard({super.key, this.showMessageLabel = false});
-
-  final bool showMessageLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<MessageCubit, MessageState>(
-      builder: (context, state) {
-        if (state.status == MessageStatus.loaded && state.messages.isNotEmpty) {
-          return Column(
-            children: [
-              for (final message in state.messages)
-                _MessageCard(
-                  onTap: () => ClubMessagePage.open(context, message),
-                  title: message.title,
-                  content: message.content,
-                  author: _messageAuthor(message),
-                  avatarUrl: message.authorAvatarUrl,
-                  showMessageLabel: showMessageLabel,
-                ),
-            ],
-          );
-        }
-        final message = state.messages.firstOrNull;
-        final title = message?.title.trim().isNotEmpty == true
-            ? message!.title
-            : 'Message du club';
-        final content = switch (state.status) {
-          MessageStatus.initial ||
-          MessageStatus.loading => 'Chargement du message…',
-          MessageStatus.error => 'Le message du club est indisponible.',
-          MessageStatus.loaded when message == null =>
-            'Aucun message du club pour le moment.',
-          _ => message!.content,
-        };
-        final author = message?.authorName.trim().isNotEmpty == true
-            ? message!.authorName
-            : 'Le club';
-
-        return _MessageCard(
-          title: title,
-          content: content,
-          author: author,
-          avatarUrl: message?.authorAvatarUrl,
-        );
-      },
-    );
-  }
-}
-
-String _messageAuthor(MobileMessageModel message) {
-  final signature = message.signature?.trim();
-  if (signature != null && signature.isNotEmpty) return signature;
-  return message.authorName.trim().isNotEmpty ? message.authorName : 'Le club';
-}
-
-class ClubMessagePage extends StatelessWidget {
-  const ClubMessagePage({super.key, required this.message});
-
-  final MobileMessageModel message;
-
-  static void open(BuildContext context, MobileMessageModel message) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ClubMessagePage(message: message),
-      ),
-    );
-  }
+class ClubNewsPage extends StatelessWidget {
+  const ClubNewsPage({super.key, required this.association});
+  final MobileAssociationModel? association;
 
   @override
   Widget build(BuildContext context) {
@@ -84,19 +21,60 @@ class ClubMessagePage extends StatelessWidget {
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: const PulsePageHeader(title: 'Message du club'),
+        appBar: PulsePageHeader(
+          title: 'Actualités',
+          associationName: association?.associationName,
+          logoUrl: association?.logoUrl,
+        ),
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: PulseTheme.pagePadding,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: _MessageCard(
-                  title: message.title,
-                  content: message.content,
-                  author: _messageAuthor(message),
-                  avatarUrl: message.authorAvatarUrl,
-                  expanded: true,
+          top: false,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.topRight,
+                radius: 1.05,
+                colors: [
+                  Color.alphaBlend(
+                    PulseTheme.purple.withValues(alpha: .08),
+                    theme.scaffoldBackgroundColor,
+                  ),
+                  theme.scaffoldBackgroundColor,
+                ],
+              ),
+            ),
+            child: RefreshIndicator(
+              onRefresh: context.read<MessageCubit>().loadMessages,
+              child: BlocBuilder<MessageCubit, MessageState>(
+                builder: (context, state) => CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      padding: PulseTheme.pagePadding,
+                      sliver: SliverToBoxAdapter(
+                        child: _NewsWidth(
+                          child: const PulseGradientHeading(
+                            prefix: 'Les',
+                            accent: 'actualités du club',
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (state.status == MessageStatus.loaded &&
+                        state.messages.isNotEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        sliver: SliverList.builder(
+                          itemCount: state.messages.length,
+                          itemBuilder: (context, index) => _NewsWidth(
+                            child: _MessageCard(message: state.messages[index]),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverToBoxAdapter(
+                        child: _NewsWidth(child: _FeedStatus(state.status)),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -107,83 +85,187 @@ class ClubMessagePage extends StatelessWidget {
   }
 }
 
-class _MessageCard extends StatelessWidget {
-  final String title;
-  final String content;
-  final String author;
-  final String? avatarUrl;
-  final VoidCallback? onTap;
-  final bool showMessageLabel;
-  final bool expanded;
+class _NewsWidth extends StatelessWidget {
+  const _NewsWidth({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 680),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
+}
 
-  const _MessageCard({
-    required this.title,
-    required this.content,
-    required this.author,
-    required this.avatarUrl,
-    this.onTap,
-    this.showMessageLabel = false,
-    this.expanded = false,
-  });
+class ClubMessageCard extends StatelessWidget {
+  const ClubMessageCard({super.key, this.association});
+  final MobileAssociationModel? association;
+  @override
+  Widget build(BuildContext context) => BlocBuilder<MessageCubit, MessageState>(
+    builder: (context, state) {
+      if (state.status != MessageStatus.loaded || state.messages.isEmpty) {
+        return _FeedStatus(state.status);
+      }
+      return Column(
+        children: [
+          for (final message in state.messages)
+            _MessageCard(
+              message: message,
+              onTap: () => ClubMessagePage.open(
+                context,
+                message,
+                association: association,
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _FeedStatus extends StatelessWidget {
+  const _FeedStatus(this.status);
+  final MessageStatus status;
+  @override
+  Widget build(BuildContext context) {
+    switch (status) {
+      case MessageStatus.initial:
+      case MessageStatus.loading:
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: CircularProgressIndicator(
+              semanticsLabel: 'Chargement des messages',
+            ),
+          ),
+        );
+      case MessageStatus.error:
+        return Center(
+          child: TextButton.icon(
+            onPressed: context.read<MessageCubit>().loadMessages,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Messages indisponibles. Réessayer'),
+          ),
+        );
+      case MessageStatus.loaded:
+        return const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('Aucun message du club pour le moment.'),
+        );
+    }
+  }
+}
+
+class ClubMessagePage extends StatelessWidget {
+  const ClubMessagePage({super.key, required this.message, this.association});
+  final MobileMessageModel message;
+  final MobileAssociationModel? association;
+  static void open(
+    BuildContext context,
+    MobileMessageModel message, {
+    MobileAssociationModel? association,
+  }) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ClubMessagePage(message: message, association: association),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PulseTheme.build(Theme.of(context).brightness);
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        appBar: PulsePageHeader(
+          title: 'Message du club',
+          associationName: association?.associationName,
+          logoUrl: association?.logoUrl,
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: PulseTheme.pagePadding,
+            child: _NewsWidth(child: _MessageCard(message: message)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageCard extends StatelessWidget {
+  const _MessageCard({required this.message, this.onTap});
+  final MobileMessageModel message;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final colors = theme.colorScheme;
+    final date = message.publicationDate?.toLocal();
+    final content = Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  MemberAvatar(radius: 18, url: avatarUrl, name: author),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(author, style: theme.textTheme.labelLarge),
-                        if (showMessageLabel)
-                          Text(
-                            'Message du club',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+              MemberAvatar(
+                radius: 22,
+                name: message.displayName,
+                url: message.displayAvatarUrl,
+                fallbackGradient: PulseTheme.gradient,
               ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: expanded
-                    ? theme.textTheme.headlineSmall?.copyWith(
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      message.displayName,
+                      style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                      )
-                    : theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: showMessageLabel ? FontWeight.w700 : null,
                       ),
-              ),
-              SizedBox(height: expanded ? 12 : 4),
-              Text(
-                content,
-                maxLines: expanded ? null : 3,
-                overflow: expanded ? null : TextOverflow.ellipsis,
-                style: expanded
-                    ? theme.textTheme.bodyLarge?.copyWith(height: 1.5)
-                    : TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    Text(
+                      date == null
+                          ? 'Message du club'
+                          : 'Publié le ${DateFormat("dd/MM/yyyy 'à' HH:mm").format(date)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Text(
+            message.title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message.content,
+            maxLines: onTap == null ? null : 3,
+            overflow: onTap == null ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              height: 1.45,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
+    );
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
   }
 }

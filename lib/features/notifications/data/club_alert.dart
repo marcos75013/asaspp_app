@@ -29,7 +29,7 @@ final class MessageAlert extends ClubAlert {
         ClubAlertCategory.messages,
         message.id,
         message.title,
-        message.createdAt,
+        message.publicationDate ?? message.createdAt,
       );
 
   final MobileMessageModel message;

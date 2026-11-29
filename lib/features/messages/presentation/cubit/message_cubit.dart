@@ -21,16 +21,24 @@ class MessageCubit extends Cubit<MessageState> {
   }
 
   Future<void> loadMessages() async {
+    if (isClosed) return;
     final requestId = ++_requestId;
     emit(const MessageState(status: MessageStatus.loading));
 
     try {
       final messages = await _messageRepository.getPublishedMessages();
       if (isClosed || requestId != _requestId) return;
+      final sorted = [...messages]
+        ..sort((a, b) {
+          final dates = (b.publicationDate ?? b.createdAt).compareTo(
+            a.publicationDate ?? a.createdAt,
+          );
+          return dates != 0 ? dates : b.id.compareTo(a.id);
+        });
       emit(
         state.copyWith(
           status: MessageStatus.loaded,
-          messages: messages,
+          messages: sorted,
           errorMessage: null,
         ),
       );

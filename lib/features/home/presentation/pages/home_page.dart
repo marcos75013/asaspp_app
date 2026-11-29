@@ -127,7 +127,7 @@ class HomePage extends StatelessWidget {
                     ),
                     if (modules.contains('CLUB_COMMUNICATION')) ...[
                       const PulseSectionTitle('La vie du club'),
-                      const ClubMessageCard(),
+                      ClubMessageCard(association: association),
                     ],
                     if (association != null)
                       _ForumPreview(

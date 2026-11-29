@@ -249,7 +249,12 @@ class ClubAlertsPage extends StatelessWidget {
   void _openAlert(BuildContext context, ClubAlert alert) {
     switch (alert) {
       case MessageAlert():
-        ClubMessagePage.open(context, alert.message);
+        ClubMessagePage.open(
+          context,
+          alert.message,
+          association:
+              association ?? context.read<ClubAlertsCubit>().association,
+        );
       case ForumReplyAlert():
         final club = association ?? context.read<ClubAlertsCubit>().association;
         if (club == null) return;

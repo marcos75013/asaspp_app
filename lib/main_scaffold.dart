@@ -74,12 +74,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         child: HomePage(apiClient: apiClient),
       ),
       TrainingCalendarPage(apiClient: apiClient),
-      BlocProvider(
-        create: (_) =>
-            MessageCubit(messageRepository: MobileMessageApiService(apiClient))
-              ..loadMessages(),
-        child: _ClubTab(apiClient: apiClient),
-      ),
+      _ClubTab(apiClient: apiClient),
       const _ServicesTab(),
       _AdsTab(apiClient: apiClient),
     ];
@@ -384,31 +379,18 @@ class _ClubTab extends StatelessWidget {
                   _TabLink(
                     Icons.campaign_outlined,
                     'Actualités',
-                    () {
-                      final messages = context.read<MessageCubit>();
-                      _openPage(
-                        context,
-                        BlocProvider.value(
-                          value: messages,
-                          child: Theme(
-                            data: theme,
-                            child: Scaffold(
-                              appBar: const PulsePageHeader(
-                                title: 'Actualités',
-                              ),
-                              body: const SafeArea(
-                                child: SingleChildScrollView(
-                                  padding: PulseTheme.pagePadding,
-                                  child: ClubMessageCard(
-                                    showMessageLabel: true,
-                                  ),
-                                ),
-                              ),
-                            ),
+                    () => _openPage(
+                      context,
+                      BlocProvider(
+                        create: (_) => MessageCubit(
+                          messageRepository: MobileMessageApiService(
+                            apiClient,
+                            associationId: association?.associationId,
                           ),
-                        ),
-                      );
-                    },
+                        )..loadMessages(),
+                        child: ClubNewsPage(association: association),
+                      ),
+                    ),
                     description: 'Les communications officielles',
                     accent: colors.primary,
                   ),

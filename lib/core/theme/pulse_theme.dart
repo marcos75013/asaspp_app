@@ -11,6 +11,16 @@ abstract final class PulseTheme {
   static const pagePadding = EdgeInsets.all(16);
   static const cardRadius = BorderRadius.all(Radius.circular(20));
 
+  static RoundedRectangleBorder referenceCardShape(Brightness brightness) =>
+      RoundedRectangleBorder(
+        borderRadius: cardRadius,
+        side: BorderSide(
+          color: brightness == Brightness.dark
+              ? const Color(0xFF35415D)
+              : const Color(0xFFDDE3EE),
+        ),
+      );
+
   static LinearGradient headingGradient(Brightness brightness) =>
       brightness == Brightness.dark
       ? const LinearGradient(
@@ -43,5 +53,41 @@ abstract final class PulseTheme {
         ),
       ),
     );
+  }
+}
+
+enum PulseAccent {
+  teal,
+  blue,
+  purple;
+
+  ({Color foreground, Color background}) colors(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return switch ((this, dark)) {
+      (teal, true) => (
+        foreground: const Color(0xFF4DE2CA),
+        background: const Color(0xFF153A3B),
+      ),
+      (teal, false) => (
+        foreground: const Color(0xFF008675),
+        background: const Color(0xFFDEF5F0),
+      ),
+      (blue, true) => (
+        foreground: const Color(0xFF8FB5FF),
+        background: const Color(0xFF173157),
+      ),
+      (blue, false) => (
+        foreground: const Color(0xFF1267FF),
+        background: const Color(0xFFE8EFFC),
+      ),
+      (purple, true) => (
+        foreground: const Color(0xFFB99AF7),
+        background: const Color(0xFF31254A),
+      ),
+      (purple, false) => (
+        foreground: const Color(0xFF753AD8),
+        background: const Color(0xFFF0E6FC),
+      ),
+    };
   }
 }

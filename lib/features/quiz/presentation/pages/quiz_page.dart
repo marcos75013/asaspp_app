@@ -112,7 +112,6 @@ class _QuizPageState extends State<QuizPage> {
                   quizzes.every(
                     (q) => q.title.toLowerCase().contains('plongée'),
                   );
-              final dark = theme.brightness == Brightness.dark;
               final accents = PulseTheme.headingGradient(
                 theme.brightness,
               ).colors;
@@ -182,54 +181,65 @@ class _QuizPageState extends State<QuizPage> {
                     if (quizzes.isEmpty)
                       const Text('Aucun quiz publié pour le moment.'),
                     for (final (index, quiz) in quizzes.indexed)
-                      Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        clipBehavior: Clip.antiAlias,
-                        color: Color.alphaBlend(
-                          accents[index % 3].withValues(
-                            alpha: dark ? .18 : .09,
-                          ),
-                          theme.colorScheme.surface,
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          leading: Container(
-                            alignment: Alignment.center,
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surface,
-                              borderRadius: BorderRadius.circular(12),
+                      Builder(
+                        builder: (context) {
+                          final levelIndex = quiz.levelNumber == null
+                              ? index
+                              : (quiz.levelNumber! - 1);
+                          final palette = PulseAccent.values[levelIndex % 3]
+                              .colors(theme.brightness);
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            clipBehavior: Clip.antiAlias,
+                            shape: PulseTheme.referenceCardShape(
+                              theme.brightness,
                             ),
-                            child: Text(
-                              (quiz.levelNumber ?? index + 1)
-                                  .toString()
-                                  .padLeft(2, '0'),
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                color: accents[index % 3],
-                                fontWeight: FontWeight.bold,
+                            color: palette.background,
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
                               ),
+                              leading: Container(
+                                alignment: Alignment.center,
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surface,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  (quiz.levelNumber ?? index + 1)
+                                      .toString()
+                                      .padLeft(2, '0'),
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: palette.foreground,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              title: Text(
+                                diving && quiz.levelNumber != null
+                                    ? 'Niveau ${quiz.levelNumber}'
+                                    : quiz.title,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              subtitle: Text(
+                                quiz.description.trim().isEmpty
+                                    ? '${quiz.questions.length} questions'
+                                    : quiz.description,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () =>
+                                  context.push('/quiz/game', extra: quiz),
                             ),
-                          ),
-                          title: Text(
-                            diving && quiz.levelNumber != null
-                                ? 'Niveau ${quiz.levelNumber}'
-                                : quiz.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            quiz.description.trim().isEmpty
-                                ? '${quiz.questions.length} questions'
-                                : quiz.description,
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.push('/quiz/game', extra: quiz),
-                        ),
+                          );
+                        },
                       ),
                   ],
                 ),

@@ -257,56 +257,144 @@ class _AdsTab extends StatelessWidget {
   }
 }
 
-class _TabLink extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final String? description;
-  final Color? accent;
+enum _ClubIcon { news, forum, gallery, association }
 
+class _ClubIconPainter extends CustomPainter {
+  const _ClubIconPainter(this.icon, this.color);
+
+  final _ClubIcon icon;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path();
+    switch (icon) {
+      case _ClubIcon.news:
+        path
+          ..moveTo(3, 9)
+          ..lineTo(9, 9)
+          ..lineTo(20, 3)
+          ..lineTo(20, 20)
+          ..lineTo(9, 15)
+          ..lineTo(3, 15)
+          ..close()
+          ..moveTo(5, 15)
+          ..lineTo(7, 21)
+          ..lineTo(11, 21)
+          ..lineTo(9, 15);
+      case _ClubIcon.forum:
+        path
+          ..moveTo(3, 14)
+          ..cubicTo(1, 8, 5.5, 3, 12, 3)
+          ..cubicTo(17.5, 3, 21, 6.6, 21, 11)
+          ..cubicTo(21, 16, 17, 19, 12, 19)
+          ..lineTo(7, 19)
+          ..lineTo(2, 22)
+          ..close()
+          ..moveTo(7, 9)
+          ..lineTo(17, 9)
+          ..moveTo(7, 13)
+          ..lineTo(14, 13);
+      case _ClubIcon.gallery:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(2.5, 2.5, 19, 19),
+            const Radius.circular(3.5),
+          ),
+          stroke,
+        );
+        canvas.drawCircle(const Offset(8, 8), 2, stroke);
+        path
+          ..moveTo(3, 17)
+          ..lineTo(8.5, 12)
+          ..lineTo(13, 17)
+          ..lineTo(16.5, 13.5)
+          ..lineTo(21, 18);
+      case _ClubIcon.association:
+        canvas.drawCircle(const Offset(9, 7), 3, stroke);
+        path
+          ..moveTo(2, 20)
+          ..lineTo(2, 18)
+          ..cubicTo(2, 11, 16, 11, 16, 18)
+          ..lineTo(16, 20)
+          ..moveTo(17, 4)
+          ..cubicTo(21, 4, 21, 10, 17, 10)
+          ..moveTo(18.5, 13)
+          ..quadraticBezierTo(22, 14, 22, 18)
+          ..lineTo(22, 20);
+    }
+    canvas.drawPath(path, stroke);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ClubIconPainter oldDelegate) =>
+      icon != oldDelegate.icon || color != oldDelegate.color;
+}
+
+class _TabLink extends StatelessWidget {
   const _TabLink(
     this.icon,
     this.label,
     this.onTap, {
-    this.description,
-    this.accent,
+    required this.description,
   });
+
+  final _ClubIcon icon;
+  final String label;
+  final VoidCallback onTap;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tint = accent;
+    final accent = switch (icon) {
+      _ClubIcon.forum || _ClubIcon.gallery => PulseAccent.purple,
+      _ClubIcon.news || _ClubIcon.association => PulseAccent.blue,
+    };
+    final palette = accent.colors(theme.brightness);
     return Card(
-      margin: tint == null ? null : const EdgeInsets.only(bottom: 10),
+      shape: PulseTheme.referenceCardShape(theme.brightness),
+      margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        leading: tint == null
-            ? Icon(icon)
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Icon(icon, color: tint, size: 22),
-                ),
-              ),
+        contentPadding: const EdgeInsets.only(left: 14, right: 12),
+        minTileHeight: 72,
+        leading: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.background,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: CustomPaint(
+              size: const Size.square(23),
+              painter: _ClubIconPainter(icon, palette.foreground),
+            ),
+          ),
+        ),
         title: Text(
           label,
-          style: tint == null
-              ? null
-              : theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        subtitle: description == null
-            ? null
-            : Text(
-                description!,
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-              ),
-        trailing: const Icon(Icons.chevron_right),
+        subtitle: Text(
+          description,
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         onTap: onTap,
       ),
     );
@@ -405,7 +493,7 @@ class _ClubTab extends StatelessWidget {
                 ],
                 if (modules.contains('CLUB_COMMUNICATION'))
                   _TabLink(
-                    Icons.campaign_outlined,
+                    _ClubIcon.news,
                     'Actualités',
                     () => _openPage(
                       context,
@@ -420,19 +508,17 @@ class _ClubTab extends StatelessWidget {
                       ),
                     ),
                     description: 'Les communications officielles',
-                    accent: colors.primary,
                   ),
                 if (association != null)
                   _TabLink(
-                    Icons.forum_outlined,
+                    _ClubIcon.forum,
                     'Forum de discussions',
                     openForum,
                     description: 'Échange, questionne et partage',
-                    accent: purple,
                   ),
                 if (modules.contains('PHOTO_GALLERY'))
                   _TabLink(
-                    Icons.photo_library_outlined,
+                    _ClubIcon.gallery,
                     'Galerie',
                     () => _openPage(
                       context,
@@ -442,10 +528,9 @@ class _ClubTab extends StatelessWidget {
                       ),
                     ),
                     description: 'Nos aventures en images',
-                    accent: purple,
                   ),
                 _TabLink(
-                  Icons.groups_outlined,
+                  _ClubIcon.association,
                   'Qui sommes-nous',
                   () => _openPage(
                     context,
@@ -455,7 +540,6 @@ class _ClubTab extends StatelessWidget {
                     ),
                   ),
                   description: 'Présentation, valeurs et organigramme',
-                  accent: colors.primary,
                 ),
               ],
             );

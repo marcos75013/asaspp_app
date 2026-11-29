@@ -267,16 +267,18 @@ class _DocumentsLibraryPageState extends State<DocumentsLibraryPage> {
                       .replaceAll('é', 'e')
                       .contains('medical');
                   final accent = doc.isLink
-                      ? accents.last
+                      ? PulseAccent.purple
                       : isMedical
-                      ? accents.first
-                      : colors.primary;
+                      ? PulseAccent.teal
+                      : PulseAccent.blue;
+                  final palette = accent.colors(theme.brightness);
                   final format = doc.isLink
                       ? 'Lien externe'
                       : doc.isPdf
                       ? 'PDF'
                       : doc.originalFilename;
                   return Card(
+                    shape: PulseTheme.referenceCardShape(theme.brightness),
                     margin: const EdgeInsets.only(bottom: 8),
                     clipBehavior: Clip.antiAlias,
                     child: ListTile(
@@ -289,14 +291,17 @@ class _DocumentsLibraryPageState extends State<DocumentsLibraryPage> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: .14),
+                          color: palette.background,
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        child: Icon(
-                          doc.isLink
-                              ? Icons.north_east
-                              : Icons.description_outlined,
-                          color: accent,
+                        child: Center(
+                          child: CustomPaint(
+                            size: const Size.square(22),
+                            painter: _LibraryIconPainter(
+                              doc.isLink,
+                              palette.foreground,
+                            ),
+                          ),
                         ),
                       ),
                       title: Text(
@@ -329,4 +334,50 @@ class _DocumentsLibraryPageState extends State<DocumentsLibraryPage> {
       ),
     );
   }
+}
+
+class _LibraryIconPainter extends CustomPainter {
+  const _LibraryIconPainter(this.isLink, this.color);
+
+  final bool isLink;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isLink ? 2.4 : 1.75
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path();
+    if (isLink) {
+      path
+        ..moveTo(5, 17)
+        ..lineTo(17, 5)
+        ..moveTo(7, 5)
+        ..lineTo(17, 5)
+        ..lineTo(17, 15);
+    } else {
+      path
+        ..moveTo(5, 2)
+        ..lineTo(13, 2)
+        ..lineTo(18, 7)
+        ..lineTo(18, 20)
+        ..lineTo(5, 20)
+        ..close()
+        ..moveTo(13, 2)
+        ..lineTo(13, 7)
+        ..lineTo(18, 7)
+        ..moveTo(8, 11)
+        ..lineTo(15, 11)
+        ..moveTo(8, 15)
+        ..lineTo(15, 15);
+    }
+    canvas.drawPath(path, stroke);
+  }
+
+  @override
+  bool shouldRepaint(_LibraryIconPainter oldDelegate) =>
+      isLink != oldDelegate.isLink || color != oldDelegate.color;
 }

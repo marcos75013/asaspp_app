@@ -448,6 +448,27 @@ void main() {
 
       expectSelection(0, 'Accueil');
       await _capture(tester, capture, 'accueil-${brightness.name}');
+      final quickAccess = find.byKey(const PageStorageKey('home-quick-access'));
+      final aboutShortcut = find.descendant(
+        of: quickAccess,
+        matching: find.text('Qui sommes-nous'),
+      );
+      expect(
+        find.descendant(of: quickAccess, matching: find.text('Galerie photo')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: quickAccess, matching: find.text('Discussions')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Accès rapides'));
+      await tester.ensureVisible(aboutShortcut);
+      await tester.pumpAndSettle();
+      await tester.tap(aboutShortcut);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Qui sommes-nous'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Préparer la sortie'),
         160,

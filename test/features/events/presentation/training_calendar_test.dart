@@ -119,8 +119,18 @@ void main() {
       expect(find.text('Présent'), findsOneWidget);
       expect(find.text('Absent'), findsOneWidget);
       expect(find.textContaining('Piscine municipale · '), findsOneWidget);
-      await tester.tap(find.byTooltip('Semaine suivante'));
+      final futureDate = DateTime.now().add(const Duration(days: 5));
+      if (futureDate.weekday < DateTime.now().weekday) {
+        await tester.tap(find.byTooltip('Semaine suivante'));
+        await tester.pumpAndSettle();
+      }
+      final scheduledDay = find.bySemanticsLabel(
+        RegExp(' ${futureDate.day} .*rendez-vous prévu'),
+      );
+      expect(scheduledDay, findsOneWidget);
+      await tester.tap(scheduledDay);
       await tester.pumpAndSettle();
+      expect(find.text('Séance future'), findsOneWidget);
       await tester.tap(find.text('Mes événements'));
       await tester.pumpAndSettle();
       expect(find.text('Séance future'), findsNothing);

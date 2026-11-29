@@ -1,5 +1,10 @@
+import 'package:flutter/gestures.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
+import '../../../events/data/services/association_about_repository.dart';
+import '../../../events/presentation/pages/about_us_page.dart';
+import '../../../gallery/data/services/mobile_gallery_api_service.dart';
+import '../../../gallery/presentation/pages/gallery_page.dart';
 import '../../../forum/presentation/forum_page.dart';
 import '../../../forum/data/forum_repository.dart';
 import '../../../context/data/models/mobile_association_model.dart';
@@ -48,6 +53,13 @@ class HomePage extends StatelessWidget {
           (service) => service.isAvailable(modules),
         );
 
+        final client = apiClient ?? ApiClient(AuthStorage());
+        void open(Widget page) {
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => page));
+        }
+
         return Theme(
           data: theme,
           child: Scaffold(
@@ -94,25 +106,94 @@ class HomePage extends StatelessWidget {
                         final columns =
                             constraints.maxWidth < 320 ||
                                 MediaQuery.textScalerOf(context).scale(14) > 20
-                            ? 2
-                            : 3;
+                            ? 2.2
+                            : 3.15;
                         const gap = 8.0;
                         final width =
                             (constraints.maxWidth - gap * (columns - 1)) /
                             columns;
-                        return Wrap(
-                          spacing: gap,
-                          runSpacing: gap,
-                          children: [
-                            for (final service in shortcuts)
-                              SizedBox(
-                                width: width,
-                                child: PulseServiceTile(
-                                  service: service,
-                                  compact: true,
+                        final brightness = theme.brightness;
+                        final shortcutsList = [
+                          for (final service in shortcuts)
+                            PulseServiceTile(service: service, compact: true),
+                          if (association != null) ...[
+                            if (modules.contains('PHOTO_GALLERY'))
+                              PulseShortcutTile(
+                                label: 'Galerie photo',
+                                icon: Icons.photo_library_outlined,
+                                accent: PulseAccent.purple
+                                    .colors(brightness)
+                                    .foreground,
+                                onTap: () => open(
+                                  GalleryPage(
+                                    association: association,
+                                    repository: MobileGalleryApiService(client),
+                                  ),
                                 ),
                               ),
+                            PulseShortcutTile(
+                              label: 'Discussions',
+                              icon: Icons.forum_outlined,
+                              accent: PulseAccent.purple
+                                  .colors(brightness)
+                                  .foreground,
+                              onTap: () => open(
+                                ForumPage(
+                                  association: association,
+                                  repository: ForumRepository(
+                                    association.associationId,
+                                    client: client,
+                                  ),
+                                  alerts: ClubAlertsScope.of(context),
+                                ),
+                              ),
+                            ),
+                            PulseShortcutTile(
+                              label: 'Qui sommes-nous',
+                              icon: Icons.groups_outlined,
+                              accent: PulseAccent.blue
+                                  .colors(brightness)
+                                  .foreground,
+                              onTap: () => open(
+                                AboutUsPage(
+                                  association: association,
+                                  repository: AssociationAboutApiService(
+                                    client,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
+                        ];
+                        return ScrollConfiguration(
+                          behavior: ScrollConfiguration.of(context).copyWith(
+                            dragDevices: {
+                              ...ScrollConfiguration.of(context).dragDevices,
+                              PointerDeviceKind.mouse,
+                            },
+                          ),
+                          child: SingleChildScrollView(
+                            key: const PageStorageKey('home-quick-access'),
+                            scrollDirection: Axis.horizontal,
+                            child: IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final (index, shortcut)
+                                      in shortcutsList.indexed)
+                                    Padding(
+                                      padding: EdgeInsetsDirectional.only(
+                                        start: index == 0 ? 0 : gap,
+                                      ),
+                                      child: SizedBox(
+                                        width: width,
+                                        child: shortcut,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
                         );
                       },
                     ),

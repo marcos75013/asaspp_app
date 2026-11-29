@@ -230,6 +230,10 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
               const SizedBox(height: 14),
               _AgendaWeek(
                 anchor: _weekAnchor,
+                scheduledDays: {
+                  for (final event in _occurrences)
+                    DateUtils.dateOnly(event.startDate.toLocal()),
+                },
                 selected: day,
                 onSelect: _selectDay,
                 onMove: _moveWeek,
@@ -328,12 +332,14 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
 class _AgendaWeek extends StatelessWidget {
   const _AgendaWeek({
     required this.anchor,
+    required this.scheduledDays,
     required this.selected,
     required this.onSelect,
     required this.onMove,
   });
 
   final DateTime anchor;
+  final Set<DateTime> scheduledDays;
   final DateTime? selected;
   final ValueChanged<DateTime> onSelect;
   final ValueChanged<int> onMove;
@@ -389,11 +395,14 @@ class _AgendaWeek extends StatelessWidget {
   ) {
     final highlighted = DateUtils.isSameDay(day, selected ?? anchor);
     final color = highlighted ? Colors.white : palette.foreground;
+    final hasOccurrence = scheduledDays.contains(day);
     final label = _weekdays[day.weekday - 1];
     final radius = BorderRadius.circular(12);
     return Semantics(
       selected: DateUtils.isSameDay(day, selected),
-      label: '$label ${day.day} ${_months[day.month - 1]}',
+      label:
+          '$label ${day.day} ${_months[day.month - 1]}'
+          '${hasOccurrence ? ', rendez-vous prévu' : ''}',
       button: true,
       child: Material(
         borderRadius: radius,
@@ -433,6 +442,18 @@ class _AgendaWeek extends StatelessWidget {
                         color: color,
                         fontWeight: FontWeight.bold,
                       ),
+                    ),
+                    const SizedBox(height: 3),
+                    SizedBox.square(
+                      dimension: 5,
+                      child: hasOccurrence
+                          ? DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
+                            )
+                          : null,
                     ),
                   ],
                 ),

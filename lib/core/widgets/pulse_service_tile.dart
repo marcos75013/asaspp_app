@@ -67,14 +67,6 @@ class PulseServiceTile extends StatelessWidget {
     final accent = theme.brightness == Brightness.dark
         ? service.darkAccent
         : service.lightAccent;
-    final badge = Container(
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: .13),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(service.icon, color: accent, size: 22),
-    );
     void open() {
       if (service == PulseService.quiz) {
         QuizPage.open(context);
@@ -85,52 +77,92 @@ class PulseServiceTile extends StatelessWidget {
       }
     }
 
+    if (compact) {
+      return PulseShortcutTile(
+        label: service.label,
+        icon: service.icon,
+        accent: accent,
+        onTap: open,
+      );
+    }
     return Card(
-      margin: compact ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
-      color: compact
-          ? theme.colorScheme.surface
-          : Color.alphaBlend(
-              accent.withValues(alpha: .12),
-              theme.colorScheme.surface,
-            ),
+      margin: const EdgeInsets.only(bottom: 10),
+      color: Color.alphaBlend(
+        accent.withValues(alpha: .12),
+        theme.colorScheme.surface,
+      ),
       clipBehavior: Clip.antiAlias,
-      child: compact
-          ? InkWell(
-              onTap: open,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 4,
-                ),
-                child: Column(
-                  children: [
-                    badge,
-                    const SizedBox(height: 8),
-                    Text(
-                      service.label,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelLarge,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : ListTile(
-              onTap: open,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 3,
-              ),
-              leading: badge,
-              title: Text(
-                service.label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              subtitle: Text(service.description),
-              trailing: const Icon(Icons.chevron_right),
+      child: ListTile(
+        onTap: open,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+        leading: _ShortcutIcon(icon: service.icon, accent: accent),
+        title: Text(
+          service.label,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: Text(service.description),
+        trailing: const Icon(Icons.chevron_right),
+      ),
+    );
+  }
+}
+
+class PulseShortcutTile extends StatelessWidget {
+  const PulseShortcutTile({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _ShortcutIcon(icon: icon, accent: accent),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelLarge,
             ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ShortcutIcon extends StatelessWidget {
+  const _ShortcutIcon({required this.icon, required this.accent});
+
+  final IconData icon;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: .13),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, color: accent, size: 22),
     );
   }
 }

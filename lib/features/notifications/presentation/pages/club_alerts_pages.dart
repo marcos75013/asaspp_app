@@ -31,8 +31,12 @@ class ClubAlertsAction extends StatelessWidget {
       bloc: cubit,
       builder: (context, state) {
         final count = state.unreadCount;
-        return PulseHeaderAction(
+        return IconButton(
           tooltip: count == 0 ? 'Notifications' : 'Notifications ($count)',
+          style: IconButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            minimumSize: const Size.square(44),
+          ),
           icon: Badge.count(
             count: count,
             isLabelVisible: count > 0,

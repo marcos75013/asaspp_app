@@ -317,11 +317,15 @@ void main() {
       expect(find.bySemanticsLabel('À toi de jouer.'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'services-${brightness.name}');
-      await tester.tap(find.text('Club'));
+      final navigationBar = find.byType(PulseNavigationBar);
+      Finder tab(String label) =>
+          find.descendant(of: navigationBar, matching: find.text(label));
+      await tester.tap(tab('Club'));
       await tester.pumpAndSettle();
       expectSelection(2, 'Club');
       expectClubHeader();
       expect(find.bySemanticsLabel('La vie du club'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Annonces'), findsNothing);
       expect(find.text('À la une'), findsOneWidget);
       expect(find.text('Préparer la sortie'), findsOneWidget);
       await tester.tap(find.text('Préparer la sortie'));
@@ -366,8 +370,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Retour au club'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ListTile, 'Annonces'));
+      await tester.tap(tab('Annonces'));
       await tester.pumpAndSettle();
+      expectSelection(4, 'Annonces');
+      expect(find.byTooltip('Retour au club'), findsNothing);
       expectClubHeader();
       expect(find.bySemanticsLabel('Lebon courant'), findsOneWidget);
       expect(
@@ -491,7 +497,7 @@ void main() {
       expect(publishedAd?['price'], 0);
       expect(find.text('Nouvelle annonce test'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Retour au club'));
+      await tester.tap(tab('Club'));
       await tester.pumpAndSettle();
       expect(find.text('À la une'), findsOneWidget);
       await _capture(tester, capture, 'club-${brightness.name}');
@@ -508,22 +514,12 @@ void main() {
       await _capture(tester, capture, 'organigramme-${brightness.name}');
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
-      final navigationBar = find.byType(PulseNavigationBar);
-      await tester.tap(
-        find.descendant(of: navigationBar, matching: find.text('Annonces')),
-      );
+      await tester.tap(tab('Annonces'));
       await tester.pumpAndSettle();
       expectSelection(4, 'Annonces');
       expectClubHeader();
       expect(find.bySemanticsLabel('Lebon courant'), findsOneWidget);
       expect(find.text('Nouvelle annonce test'), findsOneWidget);
-      expect(find.byTooltip('Retour au club'), findsNothing);
-      await tester.tap(find.text('Masque de plongée'));
-      await tester.pumpAndSettle();
-      expect(find.text('25,50 €'), findsOneWidget);
-      await tester.tap(find.byTooltip('Retour aux annonces'));
-      await tester.pumpAndSettle();
-      expectSelection(4, 'Annonces');
 
       await tester.tap(find.byTooltip('Mon profil'));
       await tester.pumpAndSettle();

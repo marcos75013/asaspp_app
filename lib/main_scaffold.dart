@@ -243,9 +243,6 @@ class _ClubTab extends StatelessWidget {
             final purple = dark
                 ? const Color(0xFFD8B8FF)
                 : const Color(0xFF6934B6);
-            final teal = dark
-                ? const Color(0xFF63DBC7)
-                : const Color(0xFF00786B);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -269,20 +266,6 @@ class _ClubTab extends StatelessWidget {
                     ),
                     description: 'Nos aventures en images',
                     accent: purple,
-                  ),
-                if (modules.contains('MARKETPLACE'))
-                  _TabLink(
-                    Icons.storefront_outlined,
-                    'Annonces',
-                    () => _openPage(
-                      context,
-                      AdsPage(
-                        repository: MobileAdsApiService(apiClient),
-                        association: association,
-                      ),
-                    ),
-                    description: 'Vends, donne et partage',
-                    accent: teal,
                   ),
                 _TabLink(
                   Icons.groups_outlined,

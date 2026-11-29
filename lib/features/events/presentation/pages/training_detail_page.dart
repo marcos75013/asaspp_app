@@ -330,6 +330,9 @@ class _ParticipantTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = '${person['firstName'] ?? ''} ${person['lastName'] ?? ''}'
         .trim();
+    final sport = (person['position'] as String? ?? person['level'] as String?)
+        ?.trim();
+    final displayName = name.isEmpty ? 'Membre' : name;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: MemberAvatar(
@@ -337,7 +340,9 @@ class _ParticipantTile extends StatelessWidget {
         url: person['avatarUrl'] as String?,
         name: name,
       ),
-      title: Text(name.isEmpty ? 'Membre' : name),
+      title: Text(
+        sport == null || sport.isEmpty ? displayName : '$sport · $displayName',
+      ),
     );
   }
 }

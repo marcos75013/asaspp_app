@@ -27,7 +27,12 @@ class Adapter implements HttpClientAdapter {
     if (options.path.endsWith('/participants')) {
       return ResponseBody.fromString(
         jsonEncode([
-          {'firstName': 'Alice', 'lastName': 'Martin', 'status': 'GOING'},
+          {
+            'firstName': 'Alice',
+            'lastName': 'Martin',
+            'level': 'Niveau 2',
+            'status': 'GOING',
+          },
           {'firstName': 'Benoît', 'lastName': 'Durand', 'status': null},
         ]),
         200,
@@ -152,7 +157,7 @@ void main() {
       await tester.tap(find.text('2 présent(s) · Voir les participants'));
       await tester.pumpAndSettle();
       expect(find.text('Présents (1)'), findsOneWidget);
-      expect(find.text('Alice Martin'), findsOneWidget);
+      expect(find.text('Niveau 2 · Alice Martin'), findsOneWidget);
       expect(find.text('Sans réponse (1)'), findsOneWidget);
       expect(find.text('Benoît Durand'), findsOneWidget);
       expect(find.text('Absents'), findsOneWidget);

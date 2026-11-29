@@ -256,6 +256,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
     for (final id in ids) {
       final member = about.members[id]!;
       final level = member.level;
+      final position = member.position;
       yield Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Card(
@@ -267,7 +268,9 @@ class _AboutUsPageState extends State<AboutUsPage> {
               [
                 if (_tab == _DirectoryTab.bureau)
                   ...roles[id]!.where((role) => role.isNotEmpty),
-                if (level == null || level.isEmpty)
+                if (position != null && position.isNotEmpty)
+                  'Poste · $position'
+                else if (level == null || level.isEmpty)
                   'Niveau non renseigné'
                 else
                   'Niveau · $level',

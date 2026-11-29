@@ -151,17 +151,20 @@ class OrganizationMember {
   final String name;
   final String? avatarUrl;
   final String? level;
+  final String? position;
   const OrganizationMember({
     required this.id,
     required this.name,
     this.avatarUrl,
     this.level,
+    this.position,
   });
   factory OrganizationMember.fromJson(Map<String, dynamic> json) =>
       OrganizationMember(
         id: (json['id'] as num).toInt(),
         name: json['name'] as String? ?? '',
         avatarUrl: json['avatarUrl'] as String?,
+        position: (json['position'] as String?)?.trim(),
         level: (json['level'] as String?)?.trim(),
       );
 }

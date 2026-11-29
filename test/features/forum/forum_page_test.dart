@@ -189,8 +189,29 @@ void main() {
         expect(find.text('Ne plus suivre'), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'Rendez-vous à 10h.');
         await tester.pump();
+        final editor = tester
+            .widget<TextField>(find.byType(TextField))
+            .controller!;
+        final draft = editor.value;
+        repo.messages.add(
+          ForumPost.fromJson({
+            'id': 4,
+            'body': 'À demain',
+            'author': 'Sam',
+            'createdAt': _Forum.date,
+          }),
+        );
+        repo.items.single['replyCount'] = repo.messages.length;
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text('À demain'), findsOneWidget);
+        expect(editor.value, draft);
+        expect(
+          tester.widget<TextField>(find.byType(TextField)).controller,
+          same(editor),
+        );
         await tap(tester, find.byTooltip('Envoyer'));
-        expect(find.text('2 réponses'), findsOneWidget);
+        expect(find.text('3 réponses'), findsOneWidget);
         final own = find.text('Rendez-vous à 10h.');
         final other = find.text('Je viens aussi.');
         await tester.ensureVisible(own);

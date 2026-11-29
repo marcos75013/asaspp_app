@@ -42,6 +42,7 @@ class _TalkScreen extends StatelessWidget {
   final String eyebrow, title, subtitle;
   final String? accent;
   final List<Widget> children;
+  final ScrollController? scrollController;
   final Widget? footer;
   final bool busy;
   const _TalkScreen({
@@ -53,6 +54,7 @@ class _TalkScreen extends StatelessWidget {
     required this.children,
     this.busy = false,
     this.footer,
+    this.scrollController,
   });
   @override
   Widget build(BuildContext context) {
@@ -113,6 +115,7 @@ class _TalkScreen extends StatelessWidget {
                 ),
               ),
               child: ListView(
+                controller: scrollController,
                 padding: PulseTheme.pagePadding,
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
@@ -342,13 +345,11 @@ class _Retry extends StatelessWidget {
 class _PageList<T> extends StatefulWidget {
   final Future<List<T>> Function(int) load;
   final Widget Function(T) tile;
-  final DateTime Function(T)? chatDay;
   final String empty;
   const _PageList({
     super.key,
     required this.load,
     required this.tile,
-    this.chatDay,
     required this.empty,
   });
   @override
@@ -396,12 +397,7 @@ class _PageListState<T> extends State<_PageList<T>> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (var i = 0; i < items.length; i++) ...[
-        if (widget.chatDay case final day?)
-          if (i == 0 || !DateUtils.isSameDay(day(items[i - 1]), day(items[i])))
-            PulseChatDay(date: day(items[i])),
-        widget.tile(items[i]),
-      ],
+      for (final item in items) widget.tile(item),
       if (loading)
         const _Loading()
       else if (failed)

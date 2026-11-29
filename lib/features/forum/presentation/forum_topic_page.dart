@@ -40,27 +40,140 @@ class _TopicPage extends StatefulWidget {
 
 enum _PostAction { edit, delete, pin, close, report }
 
-class _TopicPageState extends State<_TopicPage> {
+class _TopicPageState extends State<_TopicPage> with WidgetsBindingObserver {
   late final repo = widget.club.repository;
-  late Future<ForumTopic> future = repo.topic(widget.topicId);
+  ForumTopic? current;
+  final pages = <int, List<ForumPost>>{};
+  final scroll = ScrollController();
+  Timer? timer;
+  bool syncing = false, loadingOlder = false, failed = false, unseen = false;
+  int generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    startTimer();
+    refresh();
+  }
+
+  void startTimer() {
+    timer?.cancel();
+    timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (ModalRoute.of(context)?.isCurrent == true) refresh();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      startTimer();
+      if (ModalRoute.of(context)?.isCurrent == true) refresh();
+    } else {
+      timer?.cancel();
+    }
+  }
+
+  Future<void> refresh({bool force = false}) async {
+    if (!force && (busy || syncing || loadingOlder)) return;
+    final request = ++generation;
+    syncing = true;
+    try {
+      final topic = await repo.topic(widget.topicId);
+      if (!mounted || generation != request) return;
+      final lastPage = topic.replyCount == 0
+          ? 0
+          : (topic.replyCount - 1) ~/ ForumRepository.pageSize;
+      final firstPage = pages.isEmpty
+          ? (lastPage - 1).clamp(0, lastPage)
+          : pages.keys.first.clamp(0, lastPage);
+      final start = force || current?.replyCount != topic.replyCount
+          ? firstPage
+          : lastPage;
+      final updated = <int, List<ForumPost>>{};
+      for (var page = start; page <= lastPage; page++) {
+        updated[page] = await repo.replies(topic.id, page);
+        if (!mounted || generation != request) return;
+      }
+      final oldLast = pages.isEmpty ? null : pages.values.last.lastOrNull?.id;
+      final newLast = updated[lastPage]?.lastOrNull?.id;
+      final added =
+          current != null &&
+          newLast != null &&
+          (oldLast == null || newLast > oldLast);
+      final atBottom = scroll.hasClients && scroll.position.extentAfter < 70;
+      setState(() {
+        pages.removeWhere((page, _) => page > lastPage);
+        pages.addAll(updated);
+        current = topic;
+        failed = false;
+        if (added) unseen = !atBottom;
+      });
+      if (added && atBottom) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && scroll.hasClients) {
+            scroll.jumpTo(scroll.position.maxScrollExtent);
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted && generation == request && current == null) {
+        setState(() => failed = true);
+      }
+    } finally {
+      if (generation == request) syncing = false;
+    }
+  }
+
+  Future<void> earlier() async {
+    if (loadingOlder || pages.isEmpty || pages.keys.first == 0) return;
+    final request = ++generation;
+    syncing = false;
+    final page = pages.keys.first - 1;
+    setState(() => loadingOlder = true);
+    try {
+      final previous = await repo.replies(widget.topicId, page);
+      if (!mounted || request != generation) return;
+      setState(() {
+        final existing = Map.of(pages);
+        pages
+          ..clear()
+          ..[page] = previous
+          ..addAll(existing);
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Impossible de charger les réponses précédentes.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loadingOlder = false);
+    }
+  }
+
   final input = TextEditingController();
   bool busy = false;
-  int revision = 0;
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    timer?.cancel();
+    scroll.dispose();
     input.dispose();
     super.dispose();
   }
 
   void reload() {
-    setState(() {
-      future = repo.topic(widget.topicId);
-      revision++;
-    });
+    refresh(force: true);
   }
 
   Future<void> mutate(Future<void> Function() operation) async {
     if (busy) return;
+    generation++;
+    syncing = false;
     setState(() => busy = true);
     try {
       await operation();
@@ -178,7 +291,7 @@ class _TopicPageState extends State<_TopicPage> {
             pinned: action == _PostAction.pin ? !topic.pinned : null,
             closed: action == _PostAction.close ? !topic.closed : null,
           );
-          if (mounted) setState(() => future = Future.value(updated));
+          if (mounted) setState(() => current = updated);
         });
     }
   }
@@ -252,7 +365,7 @@ class _TopicPageState extends State<_TopicPage> {
                         !topic.following,
                       );
                       if (mounted) {
-                        setState(() => future = Future.value(updated));
+                        setState(() => current = updated);
                       }
                     }),
             ),
@@ -263,51 +376,78 @@ class _TopicPageState extends State<_TopicPage> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<ForumTopic>(
-    future: future,
-    builder: (context, snap) {
-      if (!snap.hasData || snap.hasError) {
-        return _TalkScreen(
-          club: widget.club,
-          title: 'Discussion',
-          children: [
-            if (snap.hasError) _Retry(onRetry: reload) else const _Loading(),
-          ],
-        );
-      }
-      final topic = snap.requireData;
+  Widget build(BuildContext context) {
+    final topic = current;
+    if (topic == null) {
       return _TalkScreen(
         club: widget.club,
-        title: topic.title,
-        eyebrow: widget.space?.name.toUpperCase() ?? 'MULTIASSO TALK',
-        footer: topic.canPost && !topic.closed
-            ? PulseChatComposer(
-                controller: input,
-                enabled: !busy,
-                limit: 4000,
-                hint: 'Écris ta réponse…',
-                sendLabel: 'Envoyer',
-                onSend: reply,
-              )
-            : null,
-        children: [
-          postCard(topic),
-          const SizedBox(height: 14),
-          _Section(_responses(topic.replyCount)),
-          const SizedBox(height: 8),
-          _PageList<ForumPost>(
-            chatDay: (post) => post.createdAt,
-            key: ValueKey(revision),
-            load: (page) => repo.replies(topic.id, page),
-            empty: 'Aucune réponse pour le moment.',
-            tile: (p) => postCard(topic, reply: p),
-          ),
-          const SizedBox(height: 14),
-          if (topic.closed) const Text('Cette discussion est fermée.'),
-        ],
+        title: 'Discussion',
+        children: [if (failed) _Retry(onRetry: reload) else const _Loading()],
       );
-    },
-  );
+    }
+    final seen = <int>{};
+    final replies = [
+      for (final page in pages.values)
+        for (final post in page)
+          if (seen.add(post.id)) post,
+    ];
+    return _TalkScreen(
+      club: widget.club,
+      title: topic.title,
+      scrollController: scroll,
+      eyebrow: widget.space?.name.toUpperCase() ?? 'MULTIASSO TALK',
+      footer: unseen || (topic.canPost && !topic.closed)
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (unseen)
+                  TextButton.icon(
+                    icon: const Icon(Icons.arrow_downward),
+                    label: const Text('Nouvelles réponses'),
+                    onPressed: () {
+                      setState(() => unseen = false);
+                      if (scroll.hasClients) {
+                        scroll.jumpTo(scroll.position.maxScrollExtent);
+                      }
+                    },
+                  ),
+                if (topic.canPost && !topic.closed)
+                  PulseChatComposer(
+                    controller: input,
+                    enabled: !busy,
+                    limit: 4000,
+                    hint: 'Écris ta réponse…',
+                    sendLabel: 'Envoyer',
+                    onSend: reply,
+                  ),
+              ],
+            )
+          : null,
+      children: [
+        postCard(topic),
+        const SizedBox(height: 14),
+        _Section(_responses(topic.replyCount)),
+        const SizedBox(height: 8),
+        if (pages.isNotEmpty && pages.keys.first > 0)
+          TextButton(
+            onPressed: loadingOlder || busy ? null : earlier,
+            child: const Text('Réponses précédentes'),
+          ),
+        if (replies.isEmpty) const Text('Aucune réponse pour le moment.'),
+        for (var i = 0; i < replies.length; i++) ...[
+          if (i == 0 ||
+              !DateUtils.isSameDay(
+                replies[i - 1].createdAt,
+                replies[i].createdAt,
+              ))
+            PulseChatDay(date: replies[i].createdAt),
+          postCard(topic, reply: replies[i]),
+        ],
+        const SizedBox(height: 14),
+        if (topic.closed) const Text('Cette discussion est fermée.'),
+      ],
+    );
+  }
 }
 
 class _PostDialog extends StatefulWidget {

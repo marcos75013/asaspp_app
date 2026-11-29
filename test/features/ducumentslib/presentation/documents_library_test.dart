@@ -7,13 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 class FakeDocuments implements DocumentsRepository {
   int opened = 0;
   @override
-  Future<List<DocumentCategoryModel>> getCategories() async => [];
+  Future<List<DocumentCategoryModel>> getCategories() async => [
+    const DocumentCategoryModel(id: 3, name: 'Formation'),
+  ];
   @override
   Future<List<AssociationDocumentModel>> getPublishedDocuments() async => [
     AssociationDocumentModel(
       id: 1,
-      categoryId: null,
-      categoryName: 'Sans catégorie',
+      categoryId: 3,
+      categoryName: 'Formation',
       title: 'Règlement',
       description: '',
       originalFilename: 'reglement.pdf',
@@ -41,18 +43,33 @@ class FakeDocuments implements DocumentsRepository {
 }
 
 void main() {
-  testWidgets('shows links and documents and opens a document', (tester) async {
-    final repo = FakeDocuments();
-    await tester.pumpWidget(
-      MaterialApp(home: DocumentsLibraryPage(repository: repo)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Règlement'), findsOneWidget);
-    expect(find.text('Fédération'), findsOneWidget);
-    expect(find.byIcon(Icons.picture_as_pdf), findsOneWidget);
-    expect(find.byIcon(Icons.link), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.open_in_new).first);
-    await tester.pump();
-    expect(repo.opened, 1);
-  });
+  for (final brightness in Brightness.values) {
+    testWidgets('Bibliothèque, recherche, filtre et ouverture en $brightness', (
+      tester,
+    ) async {
+      final repo = FakeDocuments();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: DocumentsLibraryPage(repository: repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 ressources'), findsOneWidget);
+      expect(find.text('Formation · PDF'), findsOneWidget);
+      expect(find.text('Sans catégorie · Lien externe'), findsOneWidget);
+      await tester.tap(find.text('Formation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fédération'), findsNothing);
+      expect(find.text('1 ressource'), findsOneWidget);
+      await tester.tap(find.text('Règlement'));
+      await tester.pump();
+      expect(repo.opened, 1);
+      await tester.tap(find.text('Tous'));
+      await tester.enterText(find.byType(TextField), 'fédé');
+      await tester.pumpAndSettle();
+      expect(find.text('Fédération'), findsOneWidget);
+      expect(find.text('Règlement'), findsNothing);
+    });
+  }
 }

@@ -1,5 +1,8 @@
 import '../../../core/theme/pulse_theme.dart';
-import 'dart:ui';
+import '../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../core/widgets/pulse_page_header.dart';
+import '../../context/cubit/context_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_client.dart';
@@ -96,233 +99,230 @@ class _DocumentsLibraryPageState extends State<DocumentsLibraryPage> {
 
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final colors = theme.colorScheme;
+    final accents = PulseTheme.headingGradient(theme.brightness).colors;
+    final club = context
+        .watch<ContextCubit?>()
+        ?.state
+        .context
+        ?.currentAssociation;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: colors.outlineVariant),
+    );
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(title: const Text("Bibliothèque"), elevation: 0),
-        body: Stack(
-          children: [
-            SafeArea(
-              child: Column(
-                children: [
-                  const SizedBox(height: 16),
-
-                  /// 🔎 SEARCH BAR GLASS
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(30),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                        child: TextField(
-                          onChanged: (value) {
-                            setState(() => search = value);
-                          },
-
-                          decoration: InputDecoration(
-                            hintText: "Rechercher un document...",
-                            hintStyle: TextStyle(
-                              color: colors.onSurfaceVariant,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.search,
-                              color: colors.onSurface,
-                            ),
-                            filled: true,
-                            fillColor: colors.surface,
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                    ),
+        appBar: PulsePageHeader(
+          title: 'Bibliothèque',
+          associationName: club?.associationName,
+          logoUrl: club?.logoUrl,
+        ),
+        body: SafeArea(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.topRight,
+                radius: 1,
+                colors: [
+                  Color.alphaBlend(
+                    accents.last.withValues(alpha: .09),
+                    theme.scaffoldBackgroundColor,
                   ),
-
-                  const SizedBox(height: 16),
-
-                  /// 🏷 CATEGORIES
-                  SizedBox(
-                    height: 40,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: categories.length + 1,
-                      itemBuilder: (context, index) {
-                        final category = index == 0
-                            ? null
-                            : categories[index - 1];
-                        final isSelected = category?.id == selectedCategoryId;
-
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              selectedCategoryId = category?.id;
-                            });
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? colors.primaryContainer
-                                  : colors.outlineVariant,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(category?.name ?? 'Tous'),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  /// 📄 DOCUMENTS
-                  Expanded(
-                    child: loading
-                        ? const Center(child: CircularProgressIndicator())
-                        : errorMessage != null
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(errorMessage!),
-                                TextButton(
-                                  onPressed: loadDocuments,
-                                  child: const Text('Réessayer'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : filteredDocs.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text('Aucune ressource disponible.'),
-                                TextButton(
-                                  onPressed: loadDocuments,
-                                  child: const Text('Actualiser'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: loadDocuments,
-                            child: ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              itemCount: filteredDocs.length,
-                              itemBuilder: (context, index) {
-                                final doc = filteredDocs[index];
-
-                                return _buildDocumentCard(doc, colors);
-                              },
-                            ),
-                          ),
-                  ),
+                  theme.scaffoldBackgroundColor,
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDocumentCard(AssociationDocumentModel doc, ColorScheme colors) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.outlineVariant),
-            ),
-            child: Row(
-              children: [
-                /// ICON
-                Container(
-                  height: 36,
-                  width: 36,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    doc.isLink
-                        ? Icons.link
-                        : doc.isPdf
-                        ? Icons.picture_as_pdf
-                        : Icons.insert_drive_file_outlined,
-                    color: colors.onSurface,
-                    size: 18,
-                  ),
-                ),
-
-                const SizedBox(width: 14),
-
-                /// TEXT
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+            child: RefreshIndicator(
+              onRefresh: loadDocuments,
+              child: ListView.builder(
+                padding: PulseTheme.pagePadding,
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount:
+                    1 +
+                    (loading || errorMessage != null || filteredDocs.isEmpty
+                        ? 1
+                        : filteredDocs.length),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'RESSOURCES DU CLUB',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            letterSpacing: 1.5,
+                            fontWeight: FontWeight.w800,
+                            color: accents.last,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const PulseGradientHeading(
+                          prefix: 'Ta',
+                          accent: 'bibliothèque',
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Tout ce qu’il faut savoir, à portée de main.',
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          onChanged: (value) => setState(() => search = value),
+                          decoration: InputDecoration(
+                            hintText: 'Rechercher un document…',
+                            prefixIcon: const Icon(Icons.search, size: 20),
+                            filled: true,
+                            fillColor: colors.surface,
+                            enabledBorder: border,
+                            border: border,
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final category in [null, ...categories])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    label: Text(category?.name ?? 'Tous'),
+                                    showCheckmark: false,
+                                    selected:
+                                        category?.id == selectedCategoryId,
+                                    onSelected: (_) => setState(
+                                      () => selectedCategoryId = category?.id,
+                                    ),
+                                    backgroundColor: colors.surface,
+                                    selectedColor: Color.alphaBlend(
+                                      PulseTheme.blue.withValues(alpha: .2),
+                                      colors.surface,
+                                    ),
+                                    labelStyle: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color:
+                                              category?.id == selectedCategoryId
+                                              ? colors.primary
+                                              : colors.onSurfaceVariant,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                    side: BorderSide.none,
+                                    shape: const StadiumBorder(),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Tous les documents',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (!loading && errorMessage == null)
+                              Text(
+                                '${filteredDocs.length} ressource${filteredDocs.length > 1 ? 's' : ''}',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: colors.primary,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    );
+                  }
+                  if (loading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (errorMessage != null || filteredDocs.isEmpty) {
+                    return Column(
+                      children: [
+                        Text(
+                          errorMessage ??
+                              (documents.isEmpty
+                                  ? 'Aucune ressource disponible.'
+                                  : 'Aucun document ne correspond à ta recherche.'),
+                        ),
+                        TextButton(
+                          onPressed: loadDocuments,
+                          child: Text(
+                            errorMessage != null ? 'Réessayer' : 'Actualiser',
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  final doc = filteredDocs[index - 1];
+                  final category = doc.categoryName.trim();
+                  final isMedical = category
+                      .toLowerCase()
+                      .replaceAll('é', 'e')
+                      .contains('medical');
+                  final accent = doc.isLink
+                      ? accents.last
+                      : isMedical
+                      ? accents.first
+                      : colors.primary;
+                  final format = doc.isLink
+                      ? 'Lien externe'
+                      : doc.isPdf
+                      ? 'PDF'
+                      : doc.originalFilename;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      onTap: () => openDocument(doc),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          doc.isLink
+                              ? Icons.north_east
+                              : Icons.description_outlined,
+                          color: accent,
+                        ),
+                      ),
+                      title: Text(
                         doc.title,
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        doc.description.isEmpty
-                            ? (doc.isLink
-                                  ? '${doc.categoryName} · Lien'
-                                  : '${doc.categoryName} · ${doc.originalFilename}')
-                            : doc.description,
-                        style: TextStyle(
+                      subtitle: Text(
+                        [
+                          category,
+                          format,
+                        ].where((value) => value.isNotEmpty).join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
-                          fontSize: 12.5,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                /// OPEN ICON
-                Container(
-                  height: 32,
-                  width: 32,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    icon: Icon(
-                      Icons.open_in_new,
-                      color: colors.onSurface,
-                      size: 16,
+                      trailing: Icon(
+                        Icons.north_east,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                    onPressed: () => openDocument(doc),
-                  ),
-                ),
-              ],
+                  );
+                },
+              ),
             ),
           ),
         ),

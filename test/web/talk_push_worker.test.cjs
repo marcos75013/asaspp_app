@@ -50,3 +50,20 @@ test('un ancien compte, club ou abonnement ne reçoit pas les alertes', async ()
     assert.equal(w.events.shown.length + w.events.opened.length, 0);
   }
 });
+
+test('une annulation ouvre la cloche seulement après consentement spécifique sur cet appareil', async () => {
+  const w = worker();
+  const data = {memberId:56, associationId:34, cancellationId:91};
+  await w.dispatch('push', data);
+  assert.equal(w.events.shown.length, 0);
+  w.state.owner.channels = ['carpool'];
+  await w.dispatch('push', w.payload);
+  assert.equal(w.events.shown.length, 0);
+  await w.dispatch('push', data);
+  assert.equal(w.events.shown.length, 1);
+  assert.match(w.events.shown[0][1].body, /annulé/);
+  await w.dispatch('notificationclick', data);
+  assert.equal(w.events.opened[0], 'https://multiasso.example/#/home?carpoolCancellation=91&club=34&member=56');
+  await w.dispatch('notificationclick', {...data,memberId:77});
+  assert.equal(w.events.opened.length, 1);
+});

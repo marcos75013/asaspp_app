@@ -9,6 +9,19 @@ class _Device extends TalkPush {
   _Device(this.status) : super(ApiClient(AuthStorage()), member: 3, club: 7);
   String status;
   int taps = 0;
+  String rideStatus = 'ready';
+
+  @override
+  Future<String> prepareCarpool() async => rideStatus;
+
+  @override
+  Future<String> enableCarpool() async => rideStatus = 'enabled';
+
+  @override
+  Future<void> disableCarpool() async {
+    rideStatus = 'ready';
+  }
+
   @override
   Future<String> prepare() async => status;
   @override
@@ -42,6 +55,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Activer sur cet appareil'), findsOneWidget);
   });
+  testWidgets('un passager peut activer son appareil pour les trajets seuls', (
+    tester,
+  ) async {
+    final device = _Device('ready');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              TalkPushTile(push: device, followedReplies: false),
+              TalkPushTile(push: device, followedReplies: true, carpool: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Activer sur cet appareil'), findsOneWidget);
+    await tester.tap(find.text('Activer sur cet appareil'));
+    await tester.pumpAndSettle();
+    expect(device.taps, 0);
+    expect(device.rideStatus, 'enabled');
+    await tester.tap(find.text('Désactiver'));
+    await tester.pumpAndSettle();
+    expect(device.rideStatus, 'ready');
+  });
+
   testWidgets('installation Safari et préférence de suivi désactivée', (
     tester,
   ) async {

@@ -9,7 +9,9 @@ ClubPushTarget? parseClubPushTarget(Uri uri) {
   if (member <= 0 || club <= 0) return null;
   if (params.containsKey('carpoolCancellation')) {
     final id = read('carpoolCancellation');
-    if (id <= 0 || params.containsKey('talk') || params.containsKey('reply')) return null;
+    if (id <= 0 || params.containsKey('talk') || params.containsKey('reply')) {
+      return null;
+    }
     return (member: member, club: club, topic: null, alertId: id);
   }
   final topic = read('talk');

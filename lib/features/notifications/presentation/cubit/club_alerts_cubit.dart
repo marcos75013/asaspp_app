@@ -129,8 +129,9 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
   bool _polling = false;
 
   Future<void> pollPersonalAlerts() async {
-    if (isClosed || !state.ready || state.loading || state.saving || _polling)
+    if (isClosed || !state.ready || state.loading || state.saving || _polling) {
       return;
+    }
     final categories =
         [
           ClubAlertCategory.forumReplies,

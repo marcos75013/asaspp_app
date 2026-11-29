@@ -78,3 +78,19 @@ test('same club new account revokes previous device binding',async()=>{
   assert.equal(await b.api.prepare(9,4),'ready');
   assert.equal(b.cache.size,0);
 });
+
+test('les consentements forum et covoiturage sont indépendants sur le même appareil',async()=>{
+  const b=browser();
+  await b.api.prepare(2,4,'carpool');
+  await b.api.subscribe('AQID',2,4,'carpool');
+  await b.api.confirm(b.endpoint,'carpool');
+  assert.equal(await b.api.prepare(2,4),'ready');
+  assert.equal(await b.api.prepare(2,4,'carpool'),'enabled');
+  await b.api.subscribe('AQID',2,4);
+  await b.api.confirm(b.endpoint);
+  await b.api.remove(2,4,'carpool',b.endpoint);
+  assert.equal(await b.api.prepare(2,4),'enabled');
+  assert.equal(await b.api.prepare(2,4,'carpool'),'ready');
+  await b.api.remove(2,4,'forum',b.endpoint);
+  assert.equal(b.cache.size,0);
+});

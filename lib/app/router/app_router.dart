@@ -33,8 +33,9 @@ final GoRouter appRouter = GoRouter(
   refreshListenable: sessionExpired,
   redirect: (context, state) {
     if (sessionExpired.value && state.matchedLocation != '/login') {
-      if (parseClubPushTarget(state.uri) != null)
+      if (parseClubPushTarget(state.uri) != null) {
         _pendingPushLink = state.uri;
+      }
       return '/login';
     }
     if (state.matchedLocation == '/home' && _pendingPushLink != null) {

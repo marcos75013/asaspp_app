@@ -36,12 +36,21 @@ class TalkPush {
   Future<String> _enable(String channel) async {
     final key = _key;
     if (key == null) return 'unavailable';
-    final subscription = await browser.subscribePush(key, member, club, channel);
+    final subscription = await browser.subscribePush(
+      key,
+      member,
+      club,
+      channel,
+    );
     if (subscription.isEmpty) return _prepare(channel);
     final data = jsonDecode(subscription) as Map<String, dynamic>;
     await client.dio.put<void>(
       '/api/talk/push/subscription',
-      data: {'endpoint': data['endpoint'], 'keys': data['keys'], 'channel': channel},
+      data: {
+        'endpoint': data['endpoint'],
+        'keys': data['keys'],
+        'channel': channel,
+      },
       options: _options,
     );
     await browser.confirmPush(data['endpoint'] as String, channel);
@@ -54,8 +63,11 @@ class TalkPush {
   Future<void> _disable(String channel) async {
     final endpoint = await browser.pushEndpoint(member, club, channel);
     if (endpoint.isEmpty) return;
-    await client.dio.delete<void>('/api/talk/push/subscription',
-      data: {'endpoint': endpoint, 'channel': channel}, options: _options);
+    await client.dio.delete<void>(
+      '/api/talk/push/subscription',
+      data: {'endpoint': endpoint, 'channel': channel},
+      options: _options,
+    );
     await browser.removePushChannel(member, club, channel, endpoint);
   }
 }

@@ -141,25 +141,28 @@ class _MainScaffoldState extends State<MainScaffold> {
                   }
                   if (target.topic == null) {
                     if (alerts == null || alerts.isClosed) return;
-                    navigator.push(MaterialPageRoute<void>(
-                      builder: (_) => BlocProvider.value(
-                        value: alerts,
-                        child: ClubAlertsPage(association: association),
-                      )));
-                  } else {
-                  navigator.push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ForumTopicPage(
-                        topicId: target.topic!,
-                        association: association,
-                        alerts: alerts,
-                        repository: ForumRepository(
-                          target.club,
-                          client: _apiClient,
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BlocProvider.value(
+                          value: alerts,
+                          child: ClubAlertsPage(association: association),
                         ),
                       ),
-                    ),
-                  );
+                    );
+                  } else {
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ForumTopicPage(
+                          topicId: target.topic!,
+                          association: association,
+                          alerts: alerts,
+                          repository: ForumRepository(
+                            target.club,
+                            client: _apiClient,
+                          ),
+                        ),
+                      ),
+                    );
                   }
                   if (alerts == null || alerts.isClosed) return;
                   if (!alerts.state.ready) {
@@ -171,7 +174,11 @@ class _MainScaffoldState extends State<MainScaffold> {
                   if (alerts.isClosed) return;
                   if (target.topic == null) {
                     await alerts.refresh();
-                    if (!alerts.isClosed) await alerts.markRead(['carpoolCancellations:${target.alertId}']);
+                    if (!alerts.isClosed) {
+                      await alerts.markRead([
+                        'carpoolCancellations:${target.alertId}',
+                      ]);
+                    }
                   } else {
                     await alerts.markRead(['forumReplies:${target.alertId}']);
                   }

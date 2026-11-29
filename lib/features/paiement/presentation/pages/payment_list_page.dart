@@ -219,7 +219,9 @@ class _PaymentCard extends StatelessWidget {
     final accent = membership
         ? PulseTheme.headingGradient(theme.brightness).colors.first
         : colors.primary;
-    final host = Uri.tryParse(item.url)?.host ?? '';
+    final subtitle = item.description.isNotEmpty
+        ? item.description
+        : Uri.tryParse(item.url)?.host ?? '';
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
@@ -258,9 +260,9 @@ class _PaymentCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        if (host.isNotEmpty)
+                        if (subtitle.isNotEmpty)
                           Text(
-                            host,
+                            subtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
                             ),

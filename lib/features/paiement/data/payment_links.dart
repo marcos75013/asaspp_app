@@ -4,11 +4,18 @@ class PaymentLink {
   final int id;
   final String title;
   final String url;
-  const PaymentLink({required this.id, required this.title, required this.url});
+  final String description;
+  const PaymentLink({
+    required this.id,
+    required this.title,
+    required this.url,
+    this.description = '',
+  });
   factory PaymentLink.fromJson(Map<String, dynamic> json) => PaymentLink(
     id: (json['id'] as num).toInt(),
     title: json['title'] as String,
     url: json['url'] as String,
+    description: (json['description'] as String?)?.trim() ?? '',
   );
 }
 

@@ -28,12 +28,14 @@ void main() {
         return true;
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      const links = [
-        PaymentLink(
-          id: 9,
-          title: 'Licence N1',
-          url: 'https://example.org/licence?id=9',
-        ),
+      final links = [
+        PaymentLink.fromJson({
+          'id': 9,
+          'title': 'Licence N1',
+          'url': 'https://example.org/licence?id=9',
+          'description': '  Licence de plongée  ',
+        }),
+
         PaymentLink(
           id: 2,
           title: 'Cotisation annuelle',
@@ -47,6 +49,20 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.widgetWithText(Card, 'Licence N1'),
+          matching: find.text('Licence de plongée'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.widgetWithText(Card, 'Cotisation annuelle'),
+          matching: find.text('example.org'),
+        ),
+        findsOneWidget,
+      );
       for (final link in links.reversed) {
         final button = find.descendant(
           of: find.widgetWithText(Card, link.title),

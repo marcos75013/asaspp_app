@@ -1,6 +1,7 @@
 import 'package:asaspp_app/features/paiement/data/payment_links.dart';
 import 'package:asaspp_app/features/paiement/presentation/pages/payment_list_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakePayments implements PaymentLinksRepository {
@@ -15,24 +16,53 @@ class FakePayments implements PaymentLinksRepository {
 }
 
 void main() {
-  testWidgets('affiche les liens transmis par le backend', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PaymentListPage(
-          repository: FakePayments([
-            const PaymentLink(
-              id: 1,
-              title: 'Cotisation',
-              url: 'https://example.com',
-            ),
-          ]),
+  for (final brightness in Brightness.values) {
+    testWidgets('Chaque carte ouvre son URL externe en $brightness', (
+      tester,
+    ) async {
+      const channel = MethodChannel('plugins.flutter.io/url_launcher');
+      final calls = <MethodCall>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      const links = [
+        PaymentLink(
+          id: 9,
+          title: 'Licence N1',
+          url: 'https://example.org/licence?id=9',
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Cotisation'), findsOneWidget);
-    expect(find.text('Adhésion annuelle 2025/2026'), findsNothing);
-  });
+        PaymentLink(
+          id: 2,
+          title: 'Cotisation annuelle',
+          url: 'https://example.org/cotisation?id=2',
+        ),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: PaymentListPage(repository: FakePayments(links)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final link in links.reversed) {
+        final button = find.descendant(
+          of: find.widgetWithText(Card, link.title),
+          matching: find.byType(OutlinedButton),
+        );
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pump();
+      }
+      expect(
+        calls.map((c) => c.arguments['url']),
+        links.reversed.map((l) => l.url),
+      );
+      expect(calls.map((c) => c.arguments['useWebView']), everyElement(false));
+    });
+  }
   testWidgets('présente un état vide et une erreur avec relance', (
     tester,
   ) async {

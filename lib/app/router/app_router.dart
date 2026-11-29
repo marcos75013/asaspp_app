@@ -117,7 +117,11 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/payments',
-      builder: (context, state) => const PaymentListPage(),
+      builder: (context, state) => PaymentListPage(
+        club: state.extra is PaymentPageContext
+            ? state.extra as PaymentPageContext
+            : null,
+      ),
     ),
     GoRoute(
       path: '/admin-home',

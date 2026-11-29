@@ -1,3 +1,4 @@
+import '../../features/paiement/presentation/pages/payment_list_page.dart';
 import '../../features/quiz/presentation/pages/quiz_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -77,6 +78,8 @@ class PulseServiceTile extends StatelessWidget {
     void open() {
       if (service == PulseService.quiz) {
         QuizPage.open(context);
+      } else if (service == PulseService.payments) {
+        PaymentListPage.open(context);
       } else {
         context.push(service.route);
       }

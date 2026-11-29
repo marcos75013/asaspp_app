@@ -136,4 +136,46 @@ void main() {
     expect(cubit.state.readKeys, contains('messages:2'));
     expect(cubit.state.unreadCount, 2);
   });
+
+  test('dismissals survive refresh and reopening and stay in scope', () async {
+    final feeds = _Feeds();
+    final cubit = feeds.open();
+    addTearDown(cubit.close);
+    await cubit.initialize();
+    feeds.ids.add(2);
+    await cubit.refresh();
+
+    await cubit.dismiss(['messages:2']);
+    expect(cubit.state.unreadCount, 2);
+    await cubit.refresh();
+    expect(
+      cubit.state.visible.map((alert) => alert.key),
+      isNot(contains('messages:2')),
+    );
+    expect(cubit.state.visible.map((alert) => alert.key), contains('events:2'));
+
+    await cubit.dismiss(cubit.state.visible.map((alert) => alert.key));
+    expect(cubit.state.visible, isEmpty);
+    expect(cubit.state.unreadCount, 0);
+
+    final reopened = feeds.open();
+    addTearDown(reopened.close);
+    await reopened.initialize();
+    expect(reopened.state.visible, isEmpty);
+    feeds.ids.add(3);
+    await reopened.refresh();
+    expect(reopened.state.visible.map((alert) => alert.key).toSet(), {
+      'messages:3',
+      'events:3',
+      'trainings:3',
+    });
+    expect(reopened.state.unreadCount, 3);
+
+    for (final (club, member) in [(18, 6), (17, 9)]) {
+      final other = feeds.open(club: club, member: member);
+      addTearDown(other.close);
+      await other.initialize();
+      expect(other.state.visible.length, 9);
+    }
+  });
 }

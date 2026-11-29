@@ -138,21 +138,38 @@ class ClubAlertsPage extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: PulseTheme.pagePadding,
               children: [
-                if (state.unreadCount > 0)
+                if (alerts.isNotEmpty)
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(
-                      onPressed: () =>
-                          cubit.markRead(alerts.map((alert) => alert.key)),
-                      child: const Text('Tout marquer comme lu'),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      children: [
+                        if (state.unreadCount > 0)
+                          TextButton(
+                            onPressed: () => cubit.markRead(
+                              alerts.map((alert) => alert.key),
+                            ),
+                            child: const Text('Tout marquer comme lu'),
+                          ),
+                        TextButton.icon(
+                          onPressed: () =>
+                              _confirmClear(context, cubit, alerts),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                          ),
+                          icon: const Icon(Icons.delete_sweep_outlined),
+                          label: const Text('Tout effacer'),
+                        ),
+                      ],
                     ),
                   ),
                 if (state.fetchFailed || state.storageFailed)
                   ListTile(
                     title: Text(
-                      state.fetchFailed
-                          ? 'Certaines alertes sont indisponibles.'
-                          : 'Impossible d’enregistrer l’état de lecture.',
+                      state.storageFailed
+                          ? 'Impossible d’enregistrer les changements.'
+                          : 'Certaines alertes sont indisponibles.',
                     ),
                     trailing: TextButton(
                       onPressed: cubit.retry,
@@ -170,27 +187,15 @@ class ClubAlertsPage extends StatelessWidget {
                         : 'Tes alertes sont désactivées pour ce club.',
                   ),
                 for (final alert in alerts)
-                  Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      leading: Icon(_icon(alert.category)),
-                      title: Text(alert.title),
-                      subtitle: Text(alert.category.label),
-                      trailing: state.readKeys.contains(alert.key)
-                          ? const Icon(Icons.chevron_right)
-                          : Semantics(
-                              label: 'Non lue',
-                              child: Icon(
-                                Icons.circle,
-                                size: 10,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                      onTap: () {
-                        cubit.markRead([alert.key]);
-                        _openAlert(context, alert);
-                      },
-                    ),
+                  _ClubAlertCard(
+                    key: ValueKey(alert.key),
+                    alert: alert,
+                    unread: !state.readKeys.contains(alert.key),
+                    onOpen: () {
+                      cubit.markRead([alert.key]);
+                      _openAlert(context, alert);
+                    },
+                    onDismiss: () => cubit.dismiss([alert.key]),
                   ),
               ],
             ),
@@ -200,10 +205,42 @@ class ClubAlertsPage extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmClear(
+    BuildContext context,
+    ClubAlertsCubit cubit,
+    List<ClubAlert> alerts,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => Theme(
+        data: PulseTheme.build(Theme.of(context).brightness),
+        child: AlertDialog(
+          title: const Text('Effacer toutes les alertes ?'),
+          content: const Text(
+            'Les alertes affichées seront effacées sur cet appareil.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Tout effacer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await cubit.dismiss(alerts.map((alert) => alert.key));
+    }
+  }
+
   void _openAlert(BuildContext context, ClubAlert alert) {
     switch (alert) {
       case MessageAlert():
-        showClubMessage(context, alert.message);
+        ClubMessagePage.open(context, alert.message);
       case AppointmentAlert():
         Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -216,6 +253,64 @@ class ClubAlertsPage extends StatelessWidget {
           ),
         );
     }
+  }
+}
+
+class _ClubAlertCard extends StatelessWidget {
+  const _ClubAlertCard({
+    super.key,
+    required this.alert,
+    required this.unread,
+    required this.onOpen,
+    required this.onDismiss,
+  });
+
+  final ClubAlert alert;
+  final bool unread;
+  final VoidCallback onOpen;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = switch (alert.category) {
+      ClubAlertCategory.messages => Color(dark ? 0xFFC69BFF : 0xFF6934B6),
+      ClubAlertCategory.events => theme.colorScheme.primary,
+      ClubAlertCategory.trainings => Color(dark ? 0xFF5FE1CA : 0xFF00786B),
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: PulseTheme.cardRadius,
+        side: BorderSide(color: accent.withValues(alpha: .6)),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+        leading: Icon(_icon(alert.category), color: accent),
+        title: Text(alert.title),
+        subtitle: Text(alert.category.label, style: TextStyle(color: accent)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (unread)
+              Semantics(
+                label: 'Non lue',
+                child: Icon(Icons.circle, size: 10, color: accent),
+              )
+            else
+              const Icon(Icons.chevron_right),
+            IconButton(
+              tooltip: 'Effacer l’alerte',
+              onPressed: onDismiss,
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        ),
+        onTap: onOpen,
+      ),
+    );
   }
 }
 

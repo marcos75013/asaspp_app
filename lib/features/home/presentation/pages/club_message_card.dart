@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/pulse_theme.dart';
+import '../../../../core/widgets/member_avatar.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../messages/data/models/mobile_message_model.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
 import '../../../messages/presentation/cubit/message_state.dart';
-import '../../../messages/data/models/mobile_message_model.dart';
-import '../../../../core/widgets/member_avatar.dart';
 
 class ClubMessageCard extends StatelessWidget {
   const ClubMessageCard({super.key, this.showMessageLabel = false});
@@ -20,7 +22,7 @@ class ClubMessageCard extends StatelessWidget {
             children: [
               for (final message in state.messages)
                 _MessageCard(
-                  onTap: () => showClubMessage(context, message),
+                  onTap: () => ClubMessagePage.open(context, message),
                   title: message.title,
                   content: message.content,
                   author: _messageAuthor(message),
@@ -63,33 +65,46 @@ String _messageAuthor(MobileMessageModel message) {
   return message.authorName.trim().isNotEmpty ? message.authorName : 'Le club';
 }
 
-void showClubMessage(BuildContext context, MobileMessageModel message) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                message.title,
-                style: Theme.of(context).textTheme.headlineSmall,
+class ClubMessagePage extends StatelessWidget {
+  const ClubMessagePage({super.key, required this.message});
+
+  final MobileMessageModel message;
+
+  static void open(BuildContext context, MobileMessageModel message) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ClubMessagePage(message: message),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PulseTheme.build(Theme.of(context).brightness);
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        appBar: const PulsePageHeader(title: 'Message du club'),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: PulseTheme.pagePadding,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: _MessageCard(
+                  title: message.title,
+                  content: message.content,
+                  author: _messageAuthor(message),
+                  avatarUrl: message.authorAvatarUrl,
+                  expanded: true,
+                ),
               ),
-              const SizedBox(height: 16),
-              Text(message.content),
-              const SizedBox(height: 20),
-              Text('— ${_messageAuthor(message)}'),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _MessageCard extends StatelessWidget {
@@ -99,6 +114,7 @@ class _MessageCard extends StatelessWidget {
   final String? avatarUrl;
   final VoidCallback? onTap;
   final bool showMessageLabel;
+  final bool expanded;
 
   const _MessageCard({
     required this.title,
@@ -107,6 +123,7 @@ class _MessageCard extends StatelessWidget {
     required this.avatarUrl,
     this.onTap,
     this.showMessageLabel = false,
+    this.expanded = false,
   });
 
   @override
@@ -146,16 +163,22 @@ class _MessageCard extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: showMessageLabel ? FontWeight.w700 : null,
-                ),
+                style: expanded
+                    ? theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      )
+                    : theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: showMessageLabel ? FontWeight.w700 : null,
+                      ),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: expanded ? 12 : 4),
               Text(
                 content,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                maxLines: expanded ? null : 3,
+                overflow: expanded ? null : TextOverflow.ellipsis,
+                style: expanded
+                    ? theme.textTheme.bodyLarge?.copyWith(height: 1.5)
+                    : TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
           ),

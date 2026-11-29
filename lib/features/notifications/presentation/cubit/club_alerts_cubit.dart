@@ -9,6 +9,7 @@ class ClubAlertsState {
     this.enabled = const {},
     this.alerts = const [],
     this.readKeys = const {},
+    this.dismissedKeys = const {},
     this.ready = false,
     this.loading = true,
     this.fetchFailed = false,
@@ -19,10 +20,13 @@ class ClubAlertsState {
   final Set<ClubAlertCategory> enabled;
   final List<ClubAlert> alerts;
   final Set<String> readKeys;
+  final Set<String> dismissedKeys;
   final bool ready, loading, fetchFailed, saving, storageFailed;
 
-  Iterable<ClubAlert> get visible =>
-      alerts.where((alert) => enabled.contains(alert.category));
+  Iterable<ClubAlert> get visible => alerts.where(
+    (alert) =>
+        enabled.contains(alert.category) && !dismissedKeys.contains(alert.key),
+  );
 
   int get unreadCount =>
       visible.where((alert) => !readKeys.contains(alert.key)).length;
@@ -31,6 +35,7 @@ class ClubAlertsState {
     Set<ClubAlertCategory>? enabled,
     List<ClubAlert>? alerts,
     Set<String>? readKeys,
+    Set<String>? dismissedKeys,
     bool? ready,
     bool? loading,
     bool? fetchFailed,
@@ -40,6 +45,7 @@ class ClubAlertsState {
     enabled: enabled ?? this.enabled,
     alerts: alerts ?? this.alerts,
     readKeys: readKeys ?? this.readKeys,
+    dismissedKeys: dismissedKeys ?? this.dismissedKeys,
     ready: ready ?? this.ready,
     loading: loading ?? this.loading,
     fetchFailed: fetchFailed ?? this.fetchFailed,
@@ -88,6 +94,10 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
               .where((entry) => entry.startsWith('read:'))
               .map((entry) => entry.substring(5))
               .toSet(),
+          dismissedKeys: saved
+              .where((entry) => entry.startsWith('dismissed:'))
+              .map((entry) => entry.substring('dismissed:'.length))
+              .toSet(),
           ready: true,
           storageFailed: false,
         ),
@@ -115,7 +125,10 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     ]);
     if (isClosed || request != _request) return;
 
-    final updated = {for (final alert in state.visible) alert.key: alert};
+    final updated = {
+      for (final alert in state.alerts)
+        if (state.enabled.contains(alert.category)) alert.key: alert,
+    };
     final readKeys = {...state.readKeys};
     var initialized = false;
     for (final (category, alerts) in results) {
@@ -180,6 +193,14 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     await _persist();
   }
 
+  Future<void> dismiss(Iterable<String> keys) async {
+    if (isClosed || !state.ready) return;
+    final dismissedKeys = {...state.dismissedKeys, ...keys};
+    if (dismissedKeys.length == state.dismissedKeys.length) return;
+    emit(state.copyWith(dismissedKeys: dismissedKeys));
+    await _persist();
+  }
+
   Future<void> retry() async {
     if (isClosed) return;
     if (!state.ready) return initialize();
@@ -193,6 +214,7 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
         if (!state.enabled.contains(category)) 'off:${category.name}',
       for (final category in _initialized) 'seen:${category.name}',
       for (final key in state.readKeys) 'read:$key',
+      for (final key in state.dismissedKeys) 'dismissed:$key',
     ];
     final write = _writeTail.then(
       (_) => _preferences.setStringList(_key, entries),

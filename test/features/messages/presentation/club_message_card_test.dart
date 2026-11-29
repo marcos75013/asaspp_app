@@ -45,13 +45,16 @@ void main() {
     expect(find.text('Deuxième message'), findsOneWidget);
     await tester.tap(find.text('Premier message'));
     await tester.pumpAndSettle();
+    expect(find.byType(ClubMessagePage), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Le bureau'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('Premier contenu complet'),
-      ),
-      findsOneWidget,
+      tester.widget<Text>(find.text('Premier contenu complet')).maxLines,
+      isNull,
     );
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deuxième message'), findsOneWidget);
     await cubit.close();
   });
 }

@@ -19,6 +19,7 @@ import 'package:asaspp_app/features/context/cubit/context_cubit.dart';
 import 'package:asaspp_app/features/context/cubit/context_state.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_context_model.dart';
 import 'package:asaspp_app/features/context/data/services/mobile_context_api_service.dart';
+import 'package:asaspp_app/features/home/presentation/pages/club_message_card.dart';
 import 'package:asaspp_app/features/user/presentation/pages/member_profile_page.dart';
 import 'package:asaspp_app/main_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -341,7 +342,8 @@ void main() {
       expect(find.text('Préparer la sortie'), findsOneWidget);
       await tester.tap(find.text('Préparer la sortie'));
       await tester.pumpAndSettle();
-      expect(find.text('— Le bureau'), findsOneWidget);
+      expect(find.byType(ClubMessagePage), findsOneWidget);
+      expect(find.text('Le bureau'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Galerie'));
@@ -565,6 +567,8 @@ void main() {
       await tester.tap(trainingPreference);
       await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(trainingPreference).value, isFalse);
+      await tester.tap(trainingPreference);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Espace administrateur'), 120);
@@ -590,15 +594,53 @@ void main() {
       await tester.tap(find.byTooltip('Notifications (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Tout marquer comme lu'), findsOneWidget);
+      final accents = <Color>{};
+      for (final icon in [
+        Icons.campaign_outlined,
+        Icons.event_outlined,
+        Icons.fitness_center_outlined,
+      ]) {
+        accents.add(tester.widget<Icon>(find.byIcon(icon).first).color!);
+      }
+      expect(accents, hasLength(3));
+      await _capture(tester, capture, 'alertes-${brightness.name}');
       await tester.tap(find.text('Nouvelle alerte du club'));
       await tester.pumpAndSettle();
+      expect(find.byType(ClubMessagePage), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('Le rendez-vous a été confirmé.'), findsOneWidget);
+      await _capture(tester, capture, 'message-${brightness.name}');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Tout marquer comme lu'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Nouvelle alerte du club'),
+          matching: find.byTooltip('Effacer l’alerte'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Nouvelle alerte du club'), findsNothing);
+      expect(find.text('Préparer la sortie'), findsOneWidget);
+      await tester.tap(find.text('Tout effacer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      expect(find.text('Préparer la sortie'), findsOneWidget);
+      await tester.tap(find.text('Tout effacer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Tout effacer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune alerte pour le moment.'), findsOneWidget);
+      expect(find.byTooltip('Effacer l’alerte'), findsNothing);
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Notifications'), findsOneWidget);
+      await tester.tap(find.byTooltip('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune alerte pour le moment.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

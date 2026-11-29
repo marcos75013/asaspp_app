@@ -13,7 +13,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/widgets/app_drawer.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../context/cubit/context_state.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
@@ -52,7 +51,6 @@ class HomePage extends StatelessWidget {
         return Theme(
           data: theme,
           child: Scaffold(
-            drawer: const AppDrawer(),
             appBar: PulsePageHeader(
               title: 'Accueil',
               associationName: association?.associationName ?? 'MultiAsso',
@@ -66,13 +64,6 @@ class HomePage extends StatelessWidget {
                       extra: mobileContext,
                     )
                   : null,
-              leading: Builder(
-                builder: (context) => PulseHeaderAction(
-                  tooltip: 'Ouvrir le menu',
-                  onPressed: Scaffold.of(context).openDrawer,
-                  icon: const Icon(Icons.menu),
-                ),
-              ),
               actions: const [ClubAlertsAction(), ProfileHeaderAction()],
             ),
             body: SafeArea(

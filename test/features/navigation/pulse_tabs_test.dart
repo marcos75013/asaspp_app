@@ -323,7 +323,13 @@ void main() {
 
       expect(find.bySemanticsLabel('Salut, Camille !'), findsOneWidget);
       expectClubHeader();
-      expect(find.byTooltip('Ouvrir le menu'), findsOneWidget);
+      expect(find.byTooltip('Ouvrir le menu'), findsNothing);
+      expect(
+        tester
+            .widgetList<Scaffold>(find.byType(Scaffold))
+            .every((s) => s.drawer == null),
+        isTrue,
+      );
       expect(find.byTooltip('Mon profil'), findsOneWidget);
       final profileButton = find.byWidgetPredicate(
         (widget) => widget is IconButton && widget.tooltip == 'Mon profil',

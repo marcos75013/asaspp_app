@@ -1,7 +1,7 @@
 import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/config/api_config.dart';
+import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/widgets/pulse_gradient_heading.dart';
@@ -24,6 +24,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
   late final AssociationAboutRepository _repository =
       widget.repository ?? AssociationAboutApiService(ApiClient(AuthStorage()));
   AssociationAbout? _about;
+  _DirectoryTab _tab = _DirectoryTab.bureau;
   bool _loading = true;
   String? _error;
 
@@ -206,29 +207,23 @@ class _AboutUsPageState extends State<AboutUsPage> {
                     ),
                     const SizedBox(height: 16),
                   ],
-                  for (final section in about.displaySections)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: _AboutCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              section.title,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                color: colors.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            for (final position in section.orderedPositions)
-                              _PositionTile(
-                                position: position,
-                                member: about.members[position.membershipId],
-                              ),
-                          ],
-                        ),
-                      ),
+                  Text('Organigramme', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  DefaultTabController(
+                    length: _DirectoryTab.values.length,
+                    initialIndex: _tab.index,
+                    child: TabBar(
+                      labelPadding: EdgeInsets.zero,
+                      onTap: (index) =>
+                          setState(() => _tab = _DirectoryTab.values[index]),
+                      tabs: [
+                        for (final tab in _DirectoryTab.values)
+                          Tab(text: tab.label),
+                      ],
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  ..._people(about),
                 ],
                 const SizedBox(height: 40),
               ],
@@ -238,73 +233,61 @@ class _AboutUsPageState extends State<AboutUsPage> {
       ),
     );
   }
+
+  Iterable<Widget> _people(AssociationAbout about) sync* {
+    final roles = <int, Set<String>>{};
+    if (_tab != _DirectoryTab.members) {
+      final sectionId = _tab == _DirectoryTab.bureau ? 'BUREAU' : 'ENCADREMENT';
+      for (final section in about.displaySections.where(
+        (s) => s.id == sectionId,
+      )) {
+        for (final position in section.orderedPositions) {
+          final id = position.membershipId;
+          if (id != null && about.members.containsKey(id)) {
+            roles.putIfAbsent(id, () => <String>{}).add(position.title);
+          }
+        }
+      }
+    }
+    final ids = _tab == _DirectoryTab.members ? about.members.keys : roles.keys;
+    if (ids.isEmpty) {
+      yield Text(_tab.emptyMessage);
+    }
+    for (final id in ids) {
+      final member = about.members[id]!;
+      final level = member.level;
+      yield Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: MemberAvatar(name: member.name, url: member.avatarUrl),
+            title: Text(member.name),
+            subtitle: Text(
+              [
+                if (_tab == _DirectoryTab.bureau)
+                  ...roles[id]!.where((role) => role.isNotEmpty),
+                if (level == null || level.isEmpty)
+                  'Niveau non renseigné'
+                else
+                  'Niveau · $level',
+              ].join('\n'),
+            ),
+          ),
+        ),
+      );
+    }
+  }
 }
 
-class _PositionTile extends StatelessWidget {
-  final OrganizationPosition position;
-  final OrganizationMember? member;
-  const _PositionTile({required this.position, this.member});
+enum _DirectoryTab {
+  bureau('Bureau', 'Aucun membre du bureau renseigné.'),
+  coaches('Moniteurs', 'Aucun moniteur renseigné.'),
+  members('Membres', 'Aucun membre renseigné.');
 
-  @override
-  Widget build(BuildContext context) {
-    final avatar = member?.avatarUrl;
-    final colors = PulseTheme.build(Theme.of(context).brightness).colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: (position.depth.clamp(0, 3) * 18).toDouble(),
-        bottom: 10,
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 23,
-              foregroundImage: avatar == null
-                  ? null
-                  : NetworkImage(const ApiConfig().resolveUrl(avatar)),
-              onForegroundImageError: avatar == null ? null : (error, stack) {},
-              child: member == null
-                  ? const Icon(Icons.person_outline)
-                  : Text(_initials(member!.name)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    position.title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  if (member != null)
-                    Text(
-                      member!.name,
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _initials(String name) => name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((part) => part.isNotEmpty)
-      .take(2)
-      .map((part) => part[0].toUpperCase())
-      .join();
+  final String label;
+  final String emptyMessage;
+  const _DirectoryTab(this.label, this.emptyMessage);
 }
 
 class _AboutCard extends StatelessWidget {

@@ -685,7 +685,10 @@ void main() {
       expect(find.text('Bureau'), findsOneWidget);
       expect(find.text('Camille Martin'), findsOneWidget);
       await _capture(tester, capture, 'presentation-${brightness.name}');
-      await tester.scrollUntilVisible(find.text('Alex Dupont'), 160);
+      await tester.ensureVisible(find.text('Moniteurs'));
+      await tester.tap(find.text('Moniteurs'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Alex Dupont'));
       expect(find.text('Moniteurs'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'organigramme-${brightness.name}');

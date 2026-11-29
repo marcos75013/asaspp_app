@@ -62,7 +62,8 @@ class OrganizationSection {
   final String title;
   final List<OrganizationPosition> positions;
 
-  const OrganizationSection(this.title, this.positions);
+  final String id;
+  const OrganizationSection(this.title, this.positions, {this.id = 'BUREAU'});
 
   factory OrganizationSection.fromJson(Map<String, dynamic> json) =>
       OrganizationSection(
@@ -75,6 +76,7 @@ class OrganizationSection {
               ),
             )
             .toList(),
+        id: json['id'] as String? ?? 'BUREAU',
       );
 
   List<OrganizationPosition> get orderedPositions => orderPositions(positions);
@@ -148,16 +150,19 @@ class OrganizationMember {
   final int id;
   final String name;
   final String? avatarUrl;
+  final String? level;
   const OrganizationMember({
     required this.id,
     required this.name,
     this.avatarUrl,
+    this.level,
   });
   factory OrganizationMember.fromJson(Map<String, dynamic> json) =>
       OrganizationMember(
         id: (json['id'] as num).toInt(),
         name: json['name'] as String? ?? '',
         avatarUrl: json['avatarUrl'] as String?,
+        level: (json['level'] as String?)?.trim(),
       );
 }
 

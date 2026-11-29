@@ -170,7 +170,7 @@ class MemberProfilePage extends StatelessWidget {
                           description: 'Gérer mon association',
                           tone: _ProfileTone.purple,
                           emphasized: true,
-                          onTap: () => context.go('/admin-home'),
+                          onTap: () => context.push('/admin-home'),
                         ),
                       ],
                       const SizedBox(height: 4),

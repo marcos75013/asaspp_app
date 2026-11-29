@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../data/admin_api.dart';
+import 'admin_page_frame.dart';
 
 class CreateAlbumForm extends StatefulWidget {
   final AdminApi? api;
@@ -71,11 +72,11 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
         );
       }
       albumId ??= await api.createAlbum({
-          'title': title.text.trim(),
-          'description': description.text.trim(),
-          'category': category.text.trim(),
-          'published': published,
-        });
+        'title': title.text.trim(),
+        'description': description.text.trim(),
+        'category': category.text.trim(),
+        'published': published,
+      });
       if (photos.isNotEmpty) {
         await api.client.dio.post<dynamic>(
           '/api/gallery/$albumId/photos',
@@ -101,21 +102,20 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Album photo')),
+  Widget build(BuildContext context) => AdminPageFrame(
     body: Form(
       key: form,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          if (error != null)
-            Text(error!, style: const TextStyle(color: Colors.red)),
+          const AdminFormTitle('Créer un', 'album'),
+          if (error != null) AdminFormError(error!),
           TextFormField(
             controller: title,
             enabled: albumId == null,
             decoration: const InputDecoration(
               labelText: 'Titre',
-              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.title),
             ),
             validator: (v) => v == null || v.trim().isEmpty
                 ? 'Le titre est obligatoire.'
@@ -125,19 +125,13 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
           TextFormField(
             controller: description,
             enabled: albumId == null,
-            decoration: const InputDecoration(
-              labelText: 'Description',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Description'),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: category,
             enabled: albumId == null,
-            decoration: const InputDecoration(
-              labelText: 'Catégorie',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Catégorie'),
           ),
           SwitchListTile(
             title: const Text('Visible par les membres'),
@@ -156,7 +150,7 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
             ),
           ),
           const SizedBox(height: 16),
-          ElevatedButton(
+          FilledButton(
             onPressed: saving ? null : save,
             child: Text(saving ? 'Enregistrement…' : 'Enregistrer'),
           ),

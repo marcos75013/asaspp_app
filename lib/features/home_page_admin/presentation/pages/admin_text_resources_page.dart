@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/admin_api.dart';
+import 'admin_page_frame.dart';
 
 class AdminTextResourcesPage extends StatefulWidget {
   final bool payments;
@@ -131,33 +132,32 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.payments ? 'Liens de paiement' : 'Messages association',
-      ),
-    ),
+  Widget build(BuildContext context) => AdminPageFrame(
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        if (error != null)
-          Text(error!, style: const TextStyle(color: Colors.red)),
+        AdminFormTitle(
+          widget.payments ? 'Liens de' : 'Messages du',
+          widget.payments ? 'paiement' : 'club',
+        ),
+        if (error != null) AdminFormError(error!),
         Form(
           key: key,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                editing == null ? 'Ajouter' : 'Modifier',
+                editing == null
+                    ? (widget.payments ? 'Ajouter un lien' : 'Nouveau message')
+                    : (widget.payments
+                          ? 'Modifier le lien'
+                          : 'Modifier le message'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: title,
-                decoration: const InputDecoration(
-                  labelText: 'Titre',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Titre'),
                 maxLength: 150,
                 validator: (v) => v == null || v.trim().isEmpty
                     ? 'Le titre est obligatoire.'
@@ -168,7 +168,6 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
                 controller: content,
                 decoration: InputDecoration(
                   labelText: widget.payments ? 'Lien de paiement' : 'Message',
-                  border: const OutlineInputBorder(),
                 ),
                 maxLines: widget.payments ? 1 : 5,
                 validator: (v) {
@@ -192,7 +191,6 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
                   controller: signature,
                   decoration: const InputDecoration(
                     labelText: 'Signature (facultatif)',
-                    border: OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -202,9 +200,11 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
                 value: published,
                 onChanged: (v) => setState(() => published = v),
               ),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  ElevatedButton(
+                  FilledButton(
                     onPressed: saving ? null : save,
                     child: Text(saving ? 'Enregistrement…' : 'Enregistrer'),
                   ),
@@ -231,6 +231,9 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
           ...items.map(
             (item) => Card(
               child: ListTile(
+                leading: Icon(
+                  widget.payments ? Icons.credit_card : Icons.campaign_outlined,
+                ),
                 title: Text(item['title'] as String? ?? ''),
                 subtitle: Text(
                   item['published'] == true ? 'Publié' : 'Brouillon',
@@ -247,6 +250,7 @@ class _AdminTextResourcesPageState extends State<AdminTextResourcesPage> {
                   });
                 },
                 trailing: IconButton(
+                  tooltip: 'Supprimer',
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => remove(item),
                 ),

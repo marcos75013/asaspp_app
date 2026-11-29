@@ -1,5 +1,7 @@
+import '../widgets/admin_access_guard.dart';
 import 'package:flutter/material.dart';
 import '../../data/admin_api.dart';
+import 'admin_page_frame.dart';
 import 'admin_event_list.dart';
 
 class AdminEventForm extends StatefulWidget {
@@ -205,41 +207,37 @@ class _AdminEventFormState extends State<AdminEventForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        editing
-            ? 'Modifier cette date'
-            : widget.training
-            ? 'Créer un entraînement'
-            : 'Créer un événement',
-      ),
-      actions: [
-        if (!editing)
-          IconButton(
-            tooltip: 'Modifier une date',
-            icon: const Icon(Icons.edit_calendar_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    AdminEventList(training: widget.training, api: api),
-              ),
-            ),
+  Widget build(BuildContext context) => AdminPageFrame(
+    actions: [
+      if (!editing)
+        IconButton(
+          tooltip: 'Modifier une date',
+          icon: const Icon(Icons.edit_calendar_outlined),
+          onPressed: () => AdminAccessGuard.openPage(
+            context,
+            AdminEventList(training: widget.training, api: api),
           ),
-      ],
-    ),
+        ),
+    ],
     body: Form(
       key: form,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          if (error != null)
-            Text(error!, style: const TextStyle(color: Colors.red)),
+          AdminFormTitle(
+            editing ? 'Modifier' : 'Créer',
+            editing
+                ? 'cette date'
+                : widget.training
+                ? 'un entraînement'
+                : 'un événement',
+          ),
+          if (error != null) AdminFormError(error!),
           TextFormField(
             controller: title,
             decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.title),
               labelText: 'Titre',
-              border: OutlineInputBorder(),
             ),
             validator: (v) => v == null || v.trim().isEmpty
                 ? 'Le titre est obligatoire.'
@@ -250,7 +248,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
             controller: location,
             decoration: const InputDecoration(
               labelText: 'Lieu',
-              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.place_outlined),
             ),
           ),
           if (!widget.training) ...[
@@ -262,7 +260,6 @@ class _AdminEventFormState extends State<AdminEventForm> {
                 initialValue: categoryId,
                 decoration: const InputDecoration(
                   labelText: 'Type d’événement',
-                  border: OutlineInputBorder(),
                 ),
                 items: categories
                     .map(
@@ -278,10 +275,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
             TextFormField(
               controller: description,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Description'),
             ),
           ],
           ListTile(
@@ -398,7 +392,7 @@ class _AdminEventFormState extends State<AdminEventForm> {
             value: attendance,
             onChanged: (v) => setState(() => attendance = v),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: saving ? null : save,
             child: Text(
               saving

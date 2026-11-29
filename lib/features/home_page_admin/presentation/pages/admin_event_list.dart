@@ -1,6 +1,8 @@
+import '../widgets/admin_access_guard.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/admin_api.dart';
+import 'admin_page_frame.dart';
 import 'admin_event_form.dart';
 
 class AdminEventList extends StatefulWidget {
@@ -32,10 +34,7 @@ class _AdminEventListState extends State<AdminEventList> {
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.training ? 'Entraînements' : 'Événements'),
-    ),
+  Widget build(BuildContext context) => AdminPageFrame(
     body: FutureBuilder(
       future: _result,
       builder: (context, snapshot) {
@@ -52,28 +51,42 @@ class _AdminEventListState extends State<AdminEventList> {
           );
         }
         return ListView(
+          padding: const EdgeInsets.all(20),
           children: [
+            AdminFormTitle(
+              'Les',
+              widget.training ? 'entraînements' : 'événements',
+            ),
             if (data.items.isEmpty)
               const ListTile(title: Text('Aucune date à modifier.')),
             for (final event in data.items)
-              ListTile(
-                title: Text(event['title'] as String),
-                subtitle: Text(
-                  _dateLabel(context, event['startDate'] as String?),
-                ),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AdminEventForm(
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(
+                    widget.training
+                        ? Icons.fitness_center
+                        : Icons.event_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: Text(event['title'] as String),
+                  subtitle: Text(
+                    _dateLabel(context, event['startDate'] as String?),
+                  ),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () async {
+                    await AdminAccessGuard.openPage(
+                      context,
+                      AdminEventForm(
                         training: widget.training,
                         api: widget.api,
                         occurrence: event,
                       ),
-                    ),
-                  );
-                  if (mounted) _reload(_page);
-                },
+                    );
+                    if (mounted) _reload(_page);
+                  },
+                ),
               ),
             if (_page > 0 || !data.last)
               Wrap(

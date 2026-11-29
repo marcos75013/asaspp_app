@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../data/admin_api.dart';
+import 'admin_page_frame.dart';
 
 class DocumentForm extends StatefulWidget {
   final AdminApi? api;
@@ -137,15 +138,14 @@ class _DocumentFormState extends State<DocumentForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Documents utiles')),
+  Widget build(BuildContext context) => AdminPageFrame(
     body: Form(
       key: form,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          if (error != null)
-            Text(error!, style: const TextStyle(color: Colors.red)),
+          const AdminFormTitle('Ajouter une', 'ressource'),
+          if (error != null) AdminFormError(error!),
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: false, label: Text('Fichier')),
@@ -154,26 +154,23 @@ class _DocumentFormState extends State<DocumentForm> {
             selected: {link},
             onSelectionChanged: (v) => setState(() => link = v.first),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           TextFormField(
             controller: title,
             decoration: const InputDecoration(
               labelText: 'Titre',
-              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.title),
             ),
             validator: (v) => v == null || v.trim().isEmpty
                 ? 'Le titre est obligatoire.'
                 : null,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           TextFormField(
             controller: description,
-            decoration: const InputDecoration(
-              labelText: 'Description',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Description'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (loading)
             const CircularProgressIndicator()
           else
@@ -192,14 +189,11 @@ class _DocumentFormState extends State<DocumentForm> {
                   .toList(),
               onChanged: (v) => setState(() => categoryId = v),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (link)
             TextFormField(
               controller: url,
-              decoration: const InputDecoration(
-                labelText: 'Lien',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: 'Lien'),
               validator: (v) {
                 final u = Uri.tryParse(v?.trim() ?? '');
                 return u == null ||
@@ -221,7 +215,7 @@ class _DocumentFormState extends State<DocumentForm> {
             value: published,
             onChanged: (v) => setState(() => published = v),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: saving ? null : save,
             child: Text(saving ? 'Enregistrement…' : 'Ajouter'),
           ),

@@ -136,8 +136,9 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/admin-home',
-      builder: (context, state) =>
-          const AdminAccessGuard(child: HomePageAdmin()),
+      builder: (context, state) => AdminAccessGuard(
+        builder: (_, club) => HomePageAdmin(association: club),
+      ),
     ),
   ],
 );

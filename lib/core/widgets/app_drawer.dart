@@ -60,9 +60,7 @@ class AppDrawer extends StatelessWidget {
               _DrawerItem(
                 icon: Icons.settings_input_svideo_sharp,
                 title: "ESPACE ADMIN",
-                onTap: () {
-                  context.go('/admin-home');
-                },
+                onTap: () => context.push('/admin-home'),
               ),
             const Divider(color: Colors.white24),
 

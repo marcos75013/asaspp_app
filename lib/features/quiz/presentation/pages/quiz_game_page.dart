@@ -360,8 +360,8 @@ class _QuizGamePageState extends State<QuizGamePage> {
                                     _ReviewCard(
                                       question: q,
                                       selectedIndex: _answers[q.index],
-                                      correctIndex: result
-                                          .correctChoiceByQuestion[q.index],
+                                      correction:
+                                          result.correctionsByQuestion[q.index],
                                     ),
                                 ],
                               ),
@@ -390,12 +390,12 @@ class _QuizGamePageState extends State<QuizGamePage> {
 class _ReviewCard extends StatelessWidget {
   final MemberQuizQuestion question;
   final int? selectedIndex;
-  final int? correctIndex;
+  final MemberQuizCorrection? correction;
 
   const _ReviewCard({
     required this.question,
     required this.selectedIndex,
-    required this.correctIndex,
+    required this.correction,
   });
 
   @override
@@ -407,6 +407,8 @@ class _ReviewCard extends StatelessWidget {
     final selected = question.choices
         .where((c) => c.index == selectedIndex)
         .firstOrNull;
+    final correctIndex = correction?.correctIndex;
+    final explanation = correction?.explanation;
     final correct = question.choices
         .where((c) => c.index == correctIndex)
         .firstOrNull;
@@ -469,6 +471,19 @@ class _ReviewCard extends StatelessWidget {
                   correct.text,
                   green,
                   Icons.check_circle_outline,
+                ),
+              if (correct != null &&
+                  explanation != null &&
+                  explanation.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 32, top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Explication', style: theme.textTheme.labelLarge),
+                      Text(explanation, style: theme.textTheme.bodyMedium),
+                    ],
+                  ),
                 ),
             ],
           ],

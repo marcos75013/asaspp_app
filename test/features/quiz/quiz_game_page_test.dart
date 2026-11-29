@@ -6,8 +6,11 @@ import 'package:asaspp_app/features/quiz/presentation/pages/quiz_game_page.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _explanation = 'Le texte renseigné par le club.';
+
 class _QuizApi extends MemberQuizApiService {
-  _QuizApi() : super(ApiClient(AuthStorage()));
+  final int explainedQuestion;
+  _QuizApi(this.explainedQuestion) : super(ApiClient(AuthStorage()));
   final submissions = <Map<int, int>>[];
   @override
   Future<MemberQuizResult> submit(
@@ -21,8 +24,14 @@ class _QuizApi extends MemberQuizApiService {
       'correctAnswers': 1,
       'totalQuestions': 2,
       'corrections': [
-        {'questionIndex': 8, 'correctChoiceIndex': 22},
-        {'questionIndex': 3, 'correctChoiceIndex': 22},
+        for (final index in [8, 3])
+          {
+            'questionIndex': index,
+            'correctChoiceIndex': 22,
+            'explanation': index == explainedQuestion
+                ? '  $_explanation  '
+                : '  ',
+          },
       ],
     });
   }
@@ -33,7 +42,8 @@ void main() {
     testWidgets(
       'Sélection, validation, résultat, revue et reprise en $brightness',
       (tester) async {
-        final api = _QuizApi();
+        final explainedQuestion = brightness == Brightness.dark ? 3 : 8;
+        final api = _QuizApi(explainedQuestion);
         final quiz = MemberQuiz(
           id: 7,
           title: 'Plongée — Niveau 2',
@@ -87,6 +97,24 @@ void main() {
         expect(find.text('Ta réponse est correcte'), findsOneWidget);
         expect(find.text('Ta réponse est incorrecte'), findsOneWidget);
         expect(find.text('Bonne réponse'), findsOneWidget);
+        expect(find.text('Explication'), findsOneWidget);
+        final explainedCard = find.widgetWithText(
+          Card,
+          'Question $explainedQuestion',
+        );
+        final note = find.descendant(
+          of: explainedCard,
+          matching: find.text(_explanation),
+        );
+        final correct = find.descendant(
+          of: explainedCard,
+          matching: find.text('Second choix'),
+        );
+        expect(note, findsOneWidget);
+        expect(
+          tester.getTopLeft(note).dy,
+          greaterThan(tester.getBottomLeft(correct).dy),
+        );
         final expectedGreen = brightness == Brightness.dark
             ? const Color(0xff78dca3)
             : const Color(0xff116239);

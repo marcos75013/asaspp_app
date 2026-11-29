@@ -447,10 +447,6 @@ class _ClubTab extends StatelessWidget {
                   description: 'Présentation, valeurs et organigramme',
                   accent: colors.primary,
                 ),
-                if (modules.contains('CLUB_COMMUNICATION')) ...[
-                  const PulseSectionTitle('À la une'),
-                  const ClubMessageCard(showMessageLabel: true),
-                ],
               ],
             );
           },

@@ -9,6 +9,7 @@ class NextEventModel {
   final String category;
   final String? categoryImageUrl;
   final DateTime startDate;
+  final DateTime? createdAt;
   final DateTime? endDate;
   final int goingCount;
   final DiveType diveType;
@@ -22,6 +23,7 @@ class NextEventModel {
     this.category = '',
     this.categoryImageUrl,
     required this.startDate,
+    this.createdAt,
     this.endDate,
     this.goingCount = 0,
     required this.diveType,
@@ -74,6 +76,7 @@ class NextEventModel {
       category: category,
       categoryImageUrl: categoryImageUrl,
       startDate: startDate,
+      createdAt: createdAt,
       endDate: endDate,
       goingCount: goingCount,
       diveType: diveType,
@@ -96,6 +99,7 @@ class NextEventModel {
       startDate:
           DateTime.tryParse(json['startDate'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
       endDate: DateTime.tryParse(json['endDate'] as String? ?? ''),
       goingCount: (json['goingCount'] as num?)?.toInt() ?? 0,
       diveType: _diveTypeFrom(category),

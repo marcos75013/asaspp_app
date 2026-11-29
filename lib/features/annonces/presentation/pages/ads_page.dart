@@ -7,6 +7,7 @@ import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/data/models/mobile_association_model.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../user/presentation/pages/member_profile_page.dart';
 import '../../data/services/ads_repository.dart';
 import '../../data/services/mobile_ads_api_service.dart';
@@ -61,7 +62,9 @@ class AdsPage extends StatelessWidget {
                 showBack: !asTab,
                 centered: !asTab,
                 onSwitch: onSwitch,
-                actions: asTab ? const [ProfileHeaderAction()] : null,
+                actions: asTab
+                    ? const [ClubAlertsAction(), ProfileHeaderAction()]
+                    : null,
               ),
               body: SafeArea(
                 bottom: false,

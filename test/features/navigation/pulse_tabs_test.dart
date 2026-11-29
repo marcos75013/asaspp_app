@@ -74,6 +74,7 @@ void main() {
       FlutterSecureStorage.setMockInitialValues({});
       final api = ApiClient(AuthStorage());
       Map<String, dynamic>? publishedAd;
+      var newClubMessage = false;
       api.dio.interceptors.add(
         InterceptorsWrapper(
           onRequest: (request, handler) {
@@ -148,6 +149,13 @@ void main() {
                 ],
               },
               '/api/mobile/messages' => [
+                if (newClubMessage)
+                  {
+                    'id': 8,
+                    'title': 'Nouvelle alerte du club',
+                    'content': 'Le rendez-vous a été confirmé.',
+                    'createdAt': '2026-11-29T12:00:00Z',
+                  },
                 {
                   'id': 7,
                   'title': 'Préparer la sortie',
@@ -536,16 +544,7 @@ void main() {
       expect(find.text('Administrateur'), findsOneWidget);
       expect(find.text('Mes associations'), findsOneWidget);
       expect(find.text('Apparence'), findsOneWidget);
-      final adminCard = find.ancestor(
-        of: find.text('Espace administrateur'),
-        matching: find.byType(Card),
-      );
-      expect(
-        tester.widget<Card>(adminCard).color,
-        brightness == Brightness.dark
-            ? const Color(0xFF33264B)
-            : const Color(0xFFF1E9FF),
-      );
+      expect(find.widgetWithText(ListTile, 'Notifications'), findsOneWidget);
       expect(navigationBar, findsNothing);
       expect(tester.takeException(), isNull);
       await _capture(tester, capture, 'profil-${brightness.name}');
@@ -556,10 +555,51 @@ void main() {
       }
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Notifications'));
+      await tester.pumpAndSettle();
+      final trainingPreference = find.widgetWithText(
+        SwitchListTile,
+        'Entraînements',
+      );
+      expect(tester.widget<SwitchListTile>(trainingPreference).value, isTrue);
+      await tester.tap(trainingPreference);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(trainingPreference).value, isFalse);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Espace administrateur'), 120);
+      final adminCard = find.ancestor(
+        of: find.text('Espace administrateur'),
+        matching: find.byType(Card),
+      );
+      expect(
+        tester.widget<Card>(adminCard).color,
+        brightness == Brightness.dark
+            ? const Color(0xFF33264B)
+            : const Color(0xFFF1E9FF),
+      );
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
       expectSelection(4, 'Annonces');
       expect(find.text('Publier une annonce'), findsOneWidget);
+
+      newClubMessage = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Notifications (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tout marquer comme lu'), findsOneWidget);
+      await tester.tap(find.text('Nouvelle alerte du club'));
+      await tester.pumpAndSettle();
+      expect(find.text('Le rendez-vous a été confirmé.'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Tout marquer comme lu'), findsNothing);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Notifications'), findsOneWidget);
+
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expectSelection(0, 'Accueil');

@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_drawer.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../context/cubit/context_state.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../user/presentation/pages/member_profile_page.dart';
 import '../cubit/home_cubit.dart';
 import '../widgets/next_events_carousel.dart';
@@ -65,7 +66,7 @@ class HomePage extends StatelessWidget {
                   icon: const Icon(Icons.menu),
                 ),
               ),
-              actions: const [ProfileHeaderAction()],
+              actions: const [ClubAlertsAction(), ProfileHeaderAction()],
             ),
             body: SafeArea(
               child: RefreshIndicator(

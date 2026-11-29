@@ -13,6 +13,9 @@ import '../../../context/cubit/context_cubit.dart';
 import '../../../context/data/models/association_role.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../../context/data/models/mobile_user_model.dart';
+import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
+import '../../../notifications/presentation/widgets/club_alerts_scope.dart';
 import 'user_profile_sheet.dart';
 
 class ProfileHeaderAction extends StatelessWidget {
@@ -23,6 +26,7 @@ class ProfileHeaderAction extends StatelessWidget {
     final cubit = context.watch<ContextCubit?>();
     final user = cubit?.state.context?.user;
     if (cubit == null || user == null) return const SizedBox.shrink();
+    final alerts = ClubAlertsScope.of(context);
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 16),
@@ -30,8 +34,11 @@ class ProfileHeaderAction extends StatelessWidget {
         tooltip: 'Mon profil',
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => BlocProvider.value(
-              value: cubit,
+            builder: (_) => MultiBlocProvider(
+              providers: [
+                BlocProvider.value(value: cubit),
+                if (alerts != null) BlocProvider.value(value: alerts),
+              ],
               child: const MemberProfilePage(),
             ),
           ),
@@ -54,6 +61,7 @@ class MemberProfilePage extends StatelessWidget {
     final cubit = context.watch<ContextCubit>();
     final profile = cubit.state.context;
     final association = profile?.currentAssociation;
+    final alerts = context.read<ClubAlertsCubit?>();
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final dark = theme.brightness == Brightness.dark;
     final canSwitch = profile != null && profile.associations.length > 1;
@@ -137,6 +145,23 @@ class MemberProfilePage extends StatelessWidget {
                           description: 'Clair · Sombre · Système',
                         ),
                       ),
+                      if (alerts != null) ...[
+                        const SizedBox(height: 8),
+                        _ProfileLink(
+                          icon: Icons.notifications_outlined,
+                          label: 'Notifications',
+                          description: 'Gérer mes alertes',
+                          tone: _ProfileTone.purple,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => BlocProvider.value(
+                                value: alerts,
+                                child: const ClubAlertPreferencesPage(),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                       if (association?.role == AssociationRole.admin) ...[
                         const PulseSectionTitle('Administration'),
                         _ProfileLink(

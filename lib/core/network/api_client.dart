@@ -43,7 +43,10 @@ class ApiClient {
                 options.path == '/api/mobile/profile' ||
                 options.path.startsWith('/api/mobile/profile/');
             if (associationId != null && !accountProfile) {
-              options.headers['X-Association-Id'] = associationId.toString();
+              options.headers.putIfAbsent(
+                'X-Association-Id',
+                associationId.toString,
+              );
             }
             handler.next(options);
           } catch (error) {

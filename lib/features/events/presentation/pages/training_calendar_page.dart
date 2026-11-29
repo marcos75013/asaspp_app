@@ -10,6 +10,7 @@ import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../home/data/models/next_event_model.dart';
 import '../../../home/data/services/mobile_event_api_service.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
 import '../../../user/presentation/pages/member_profile_page.dart';
 import 'training_detail_page.dart';
 
@@ -115,7 +116,7 @@ class _TrainingCalendarPageState extends State<TrainingCalendarPage> {
           logoUrl: association?.logoUrl,
           showBack: false,
           centered: false,
-          actions: const [ProfileHeaderAction()],
+          actions: const [ClubAlertsAction(), ProfileHeaderAction()],
           onSwitch:
               mobileContext != null && mobileContext.associations.length > 1
               ? () => context.go('/association-selection', extra: mobileContext)

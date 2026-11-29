@@ -1,0 +1,210 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../data/club_alert.dart';
+import '../../data/club_alert_api.dart';
+
+class ClubAlertsState {
+  const ClubAlertsState({
+    this.enabled = const {},
+    this.alerts = const [],
+    this.readKeys = const {},
+    this.ready = false,
+    this.loading = true,
+    this.fetchFailed = false,
+    this.saving = false,
+    this.storageFailed = false,
+  });
+
+  final Set<ClubAlertCategory> enabled;
+  final List<ClubAlert> alerts;
+  final Set<String> readKeys;
+  final bool ready, loading, fetchFailed, saving, storageFailed;
+
+  Iterable<ClubAlert> get visible =>
+      alerts.where((alert) => enabled.contains(alert.category));
+
+  int get unreadCount =>
+      visible.where((alert) => !readKeys.contains(alert.key)).length;
+
+  ClubAlertsState copyWith({
+    Set<ClubAlertCategory>? enabled,
+    List<ClubAlert>? alerts,
+    Set<String>? readKeys,
+    bool? ready,
+    bool? loading,
+    bool? fetchFailed,
+    bool? saving,
+    bool? storageFailed,
+  }) => ClubAlertsState(
+    enabled: enabled ?? this.enabled,
+    alerts: alerts ?? this.alerts,
+    readKeys: readKeys ?? this.readKeys,
+    ready: ready ?? this.ready,
+    loading: loading ?? this.loading,
+    fetchFailed: fetchFailed ?? this.fetchFailed,
+    saving: saving ?? this.saving,
+    storageFailed: storageFailed ?? this.storageFailed,
+  );
+}
+
+class ClubAlertsCubit extends Cubit<ClubAlertsState> {
+  ClubAlertsCubit({
+    required ClubAlertApi api,
+    required int memberId,
+    required List<String> modules,
+  }) : _api = api,
+       _key = 'pulse.alerts.v1.$memberId.${api.associationId}',
+       available = ClubAlertCategory.values
+           .where((category) => modules.contains(category.module))
+           .toList(growable: false),
+       super(const ClubAlertsState());
+
+  final ClubAlertApi _api;
+  final String _key;
+  final List<ClubAlertCategory> available;
+  final Set<ClubAlertCategory> _initialized = {};
+  late SharedPreferences _preferences;
+  Future<void> _writeTail = Future.value();
+  int _request = 0;
+
+  Future<void> initialize() async {
+    if (isClosed || state.ready) return;
+    try {
+      _preferences = await SharedPreferences.getInstance();
+      if (isClosed) return;
+      final saved = _preferences.getStringList(_key)?.toSet() ?? {};
+      _initialized.addAll(
+        ClubAlertCategory.values.where(
+          (category) => saved.contains('seen:${category.name}'),
+        ),
+      );
+      emit(
+        state.copyWith(
+          enabled: ClubAlertCategory.values
+              .where((category) => !saved.contains('off:${category.name}'))
+              .toSet(),
+          readKeys: saved
+              .where((entry) => entry.startsWith('read:'))
+              .map((entry) => entry.substring(5))
+              .toSet(),
+          ready: true,
+          storageFailed: false,
+        ),
+      );
+      await refresh();
+    } catch (_) {
+      if (!isClosed) {
+        emit(state.copyWith(loading: false, storageFailed: true));
+      }
+    }
+  }
+
+  Future<void> refresh() async {
+    if (isClosed || !state.ready) return;
+    final request = ++_request;
+    emit(state.copyWith(loading: true, fetchFailed: false));
+    final results = await Future.wait([
+      for (final category in available.where(state.enabled.contains))
+        _api
+            .fetch(category)
+            .then<(ClubAlertCategory, List<ClubAlert>?)>(
+              (alerts) => (category, alerts),
+              onError: (Object _) => (category, null),
+            ),
+    ]);
+    if (isClosed || request != _request) return;
+
+    final updated = {for (final alert in state.visible) alert.key: alert};
+    final readKeys = {...state.readKeys};
+    var initialized = false;
+    for (final (category, alerts) in results) {
+      if (alerts == null) continue;
+      updated.removeWhere((_, alert) => alert.category == category);
+      for (final alert in alerts) {
+        if (alert.id > 0) updated[alert.key] = alert;
+      }
+      // The first successful read is the starting point for new alerts.
+      if (_initialized.add(category)) {
+        readKeys.addAll(alerts.map((alert) => alert.key));
+        initialized = true;
+      }
+    }
+    final alerts = updated.values.toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    emit(
+      state.copyWith(
+        alerts: alerts,
+        readKeys: readKeys,
+        loading: false,
+        fetchFailed: results.any((result) => result.$2 == null),
+      ),
+    );
+    if (initialized) await _persist();
+  }
+
+  Future<void> setEnabled(ClubAlertCategory category, bool enabled) async {
+    if (isClosed ||
+        !state.ready ||
+        state.saving ||
+        !available.contains(category) ||
+        state.enabled.contains(category) == enabled) {
+      return;
+    }
+    final previousEnabled = state.enabled;
+    final previousInitialization = _initialized.contains(category);
+    final nextEnabled = {...previousEnabled};
+    if (enabled) {
+      nextEnabled.add(category);
+    } else {
+      nextEnabled.remove(category);
+      _initialized.remove(category);
+    }
+    ++_request;
+    emit(state.copyWith(enabled: nextEnabled, saving: true));
+    final saved = await _persist();
+    if (isClosed) return;
+    if (!saved) {
+      if (previousInitialization) _initialized.add(category);
+      emit(state.copyWith(enabled: previousEnabled));
+    }
+    emit(state.copyWith(saving: false));
+    await refresh();
+  }
+
+  Future<void> markRead(Iterable<String> keys) async {
+    if (isClosed || !state.ready) return;
+    final readKeys = {...state.readKeys, ...keys};
+    if (readKeys.length == state.readKeys.length) return;
+    emit(state.copyWith(readKeys: readKeys));
+    await _persist();
+  }
+
+  Future<void> retry() async {
+    if (isClosed) return;
+    if (!state.ready) return initialize();
+    if (state.storageFailed) await _persist();
+    if (!isClosed && state.fetchFailed) await refresh();
+  }
+
+  Future<bool> _persist() async {
+    final entries = [
+      for (final category in ClubAlertCategory.values)
+        if (!state.enabled.contains(category)) 'off:${category.name}',
+      for (final category in _initialized) 'seen:${category.name}',
+      for (final key in state.readKeys) 'read:$key',
+    ];
+    final write = _writeTail.then(
+      (_) => _preferences.setStringList(_key, entries),
+    );
+    _writeTail = write.then<void>((_) {}, onError: (Object _) {});
+    var saved = false;
+    try {
+      saved = await write;
+    } catch (_) {
+      // Keep the settings visible and report the storage error in the UI.
+    }
+    if (!isClosed) emit(state.copyWith(storageFailed: !saved));
+    return saved;
+  }
+}

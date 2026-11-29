@@ -20,7 +20,7 @@ class ClubMessageCard extends StatelessWidget {
             children: [
               for (final message in state.messages)
                 _MessageCard(
-                  onTap: () => _showFullMessage(context, message),
+                  onTap: () => showClubMessage(context, message),
                   title: message.title,
                   content: message.content,
                   author: _messageAuthor(message),
@@ -63,7 +63,7 @@ String _messageAuthor(MobileMessageModel message) {
   return message.authorName.trim().isNotEmpty ? message.authorName : 'Le club';
 }
 
-void _showFullMessage(BuildContext context, MobileMessageModel message) {
+void showClubMessage(BuildContext context, MobileMessageModel message) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

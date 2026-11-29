@@ -21,6 +21,8 @@ import 'features/home/data/services/mobile_event_api_service.dart';
 import 'features/home/presentation/cubit/home_cubit.dart';
 import 'features/messages/data/services/mobile_message_api_service.dart';
 import 'features/messages/presentation/cubit/message_cubit.dart';
+import 'features/notifications/presentation/pages/club_alerts_pages.dart';
+import 'features/notifications/presentation/widgets/club_alerts_scope.dart';
 import 'features/context/cubit/context_cubit.dart';
 import 'features/context/cubit/context_state.dart';
 
@@ -41,13 +43,14 @@ class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
 
   late final List<Widget> _pages;
+  late final ApiClient _apiClient;
 
   @override
   void initState() {
     super.initState();
 
     final authStorage = AuthStorage();
-    final apiClient = widget.apiClient ?? ApiClient(authStorage);
+    final apiClient = _apiClient = widget.apiClient ?? ApiClient(authStorage);
 
     _pages = [
       MultiBlocProvider(
@@ -81,8 +84,9 @@ class _MainScaffoldState extends State<MainScaffold> {
   Widget build(BuildContext context) {
     return BlocBuilder<ContextCubit, ContextState>(
       builder: (context, state) {
-        final association = state.context?.currentAssociation;
-        return PopScope<Object?>(
+        final profile = state.context;
+        final association = profile?.currentAssociation;
+        final shell = PopScope<Object?>(
           canPop: _currentIndex == 0,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop && _currentIndex != 0) {
@@ -97,6 +101,12 @@ class _MainScaffoldState extends State<MainScaffold> {
               onSelected: (index) => setState(() => _currentIndex = index),
             ),
           ),
+        );
+        return ClubAlertsScope(
+          client: _apiClient,
+          memberId: profile?.user.id,
+          association: association,
+          child: shell,
         );
       },
     );
@@ -125,7 +135,7 @@ class _TabSection extends StatelessWidget {
           logoUrl: association?.logoUrl,
           showBack: false,
           centered: false,
-          actions: const [ProfileHeaderAction()],
+          actions: const [ClubAlertsAction(), ProfileHeaderAction()],
           onSwitch:
               mobileContext != null && mobileContext.associations.length > 1
               ? () => context.go('/association-selection', extra: mobileContext)

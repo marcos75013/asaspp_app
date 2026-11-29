@@ -1,3 +1,4 @@
+import 'features/feedback/presentation/recipe_feedback_card.dart';
 import 'features/notifications/data/club_push_target.dart';
 import 'features/forum/presentation/forum_page.dart';
 import 'features/forum/data/forum_repository.dart';
@@ -76,7 +77,7 @@ class _MainScaffoldState extends State<MainScaffold> {
       ),
       TrainingCalendarPage(apiClient: apiClient),
       _ClubTab(apiClient: apiClient),
-      const _ServicesTab(),
+      _ServicesTab(apiClient: apiClient),
       _AdsTab(apiClient: apiClient),
     ];
   }
@@ -552,7 +553,9 @@ class _ClubTab extends StatelessWidget {
 }
 
 class _ServicesTab extends StatelessWidget {
-  const _ServicesTab();
+  const _ServicesTab({required this.apiClient});
+
+  final ApiClient apiClient;
 
   @override
   Widget build(BuildContext context) {
@@ -572,6 +575,11 @@ class _ServicesTab extends StatelessWidget {
         ],
         const PulseSectionTitle('Vie pratique'),
         const PulseServiceTile(service: PulseService.payments),
+        if (association != null)
+          RecipeFeedbackCard(
+            key: ValueKey(association.associationId),
+            client: apiClient,
+          ),
       ],
     );
   }

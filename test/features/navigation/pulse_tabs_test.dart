@@ -219,6 +219,7 @@ void main() {
       FlutterSecureStorage.setMockInitialValues({});
       final api = ApiClient(AuthStorage());
       Map<String, dynamic>? publishedAd;
+      Map<String, dynamic>? sentFeedback;
       var newClubMessage = false;
       api.dio.interceptors.add(
         InterceptorsWrapper(
@@ -235,7 +236,16 @@ void main() {
               );
               return;
             }
+            if (request.method == 'POST' &&
+                request.path == '/api/mobile/feedback') {
+              sentFeedback = request.data as Map<String, dynamic>;
+              handler.resolve(
+                Response(requestOptions: request, statusCode: 204),
+              );
+              return;
+            }
             final Object? data = switch (request.path) {
+              '/api/mobile/feedback' => {'enabled': true},
               '/api/marketplace' => [
                 if (publishedAd != null) publishedAd!,
                 {
@@ -539,6 +549,25 @@ void main() {
       expectClubHeader();
       expect(find.bySemanticsLabel('À toi de jouer.'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      final feedback = find.text('Donner ton avis');
+      await tester.ensureVisible(feedback);
+      await tester.tap(feedback);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Envoyer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Écris un message avant de l’envoyer.'), findsOneWidget);
+      final dialog = find.byType(AlertDialog);
+      await tester.enterText(
+        find.descendant(of: dialog, matching: find.byType(TextFormField)),
+        'Le bouton retour reste bloqué.',
+      );
+      await tester.tap(find.text('Envoyer'));
+      await tester.pumpAndSettle();
+      expect(sentFeedback, {
+        'kind': 'BUG',
+        'message': 'Le bouton retour reste bloqué.',
+      });
+      expect(find.text('Merci, ton retour a été envoyé.'), findsOneWidget);
       await _capture(tester, capture, 'services-${brightness.name}');
       final navigationBar = find.byType(PulseNavigationBar);
       Finder tab(String label) =>

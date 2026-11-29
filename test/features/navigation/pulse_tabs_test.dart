@@ -401,7 +401,7 @@ void main() {
           matching: find.byType(Image),
         );
         final logo = tester.widget<Image>(logoFinder);
-        expect(tester.getSize(logoFinder), const Size.square(52));
+        expect(tester.getSize(logoFinder), const Size.square(64));
         expect(
           (logo.image as NetworkImage).url,
           const ApiConfig().resolveUrl('/association-test/logo.png'),

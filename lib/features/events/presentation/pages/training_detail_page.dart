@@ -332,6 +332,8 @@ class _ParticipantTile extends StatelessWidget {
         .trim();
     final sport = (person['position'] as String? ?? person['level'] as String?)
         ?.trim();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final displayName = name.isEmpty ? 'Membre' : name;
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -340,8 +342,30 @@ class _ParticipantTile extends StatelessWidget {
         url: person['avatarUrl'] as String?,
         name: name,
       ),
-      title: Text(
-        sport == null || sport.isEmpty ? displayName : '$displayName · $sport',
+      title: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(displayName),
+          if (sport != null && sport.isNotEmpty)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                child: Text(
+                  sport,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

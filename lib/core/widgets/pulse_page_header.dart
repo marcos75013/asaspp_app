@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'pulse_association_header.dart';
 
@@ -51,6 +52,14 @@ class PulsePageHeader extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       centerTitle: centered,
       backgroundColor: theme.scaffoldBackgroundColor,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      shadowColor: Colors.transparent,
+      systemOverlayStyle:
+          (theme.brightness == Brightness.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: theme.scaffoldBackgroundColor),
       surfaceTintColor: Colors.transparent,
       leadingWidth: 64,
       titleSpacing: leadingAction == null ? 16 : 8,

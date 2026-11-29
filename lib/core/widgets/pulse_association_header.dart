@@ -29,7 +29,7 @@ class PulseAssociationHeader extends StatelessWidget {
       children: [
         ExcludeSemantics(
           child: SizedBox.square(
-            dimension: 52,
+            dimension: 64,
             child: logo == null || logo.isEmpty
                 ? fallback
                 : Image.network(
@@ -76,7 +76,7 @@ class PulseAssociationHeader extends StatelessWidget {
         onTap: onSwitch,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: content,
         ),
       ),

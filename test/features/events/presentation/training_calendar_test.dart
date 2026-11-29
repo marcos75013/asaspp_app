@@ -157,7 +157,14 @@ void main() {
       await tester.tap(find.text('2 présent(s) · Voir les participants'));
       await tester.pumpAndSettle();
       expect(find.text('Présents (1)'), findsOneWidget);
-      expect(find.text('Alice Martin · Niveau 2'), findsOneWidget);
+      expect(find.text('Alice Martin'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Alice Martin'),
+          matching: find.text('Niveau 2'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Sans réponse (1)'), findsOneWidget);
       expect(find.text('Benoît Durand'), findsOneWidget);
       expect(find.text('Absents'), findsOneWidget);

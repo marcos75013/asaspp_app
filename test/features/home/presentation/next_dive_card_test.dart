@@ -1,3 +1,4 @@
+import 'package:asaspp_app/features/events/presentation/pages/event_discussion_page.dart';
 import 'package:asaspp_app/core/theme/pulse_theme.dart';
 import 'package:asaspp_app/features/home/data/models/next_event_model.dart';
 import 'package:asaspp_app/features/home/data/services/mobile_event_repository.dart';
@@ -45,6 +46,7 @@ void main() {
       message: 'Stage N2 et N3',
       category: 'Stage',
       goingCount: 2,
+      capacity: 12,
     );
 
     await tester.pumpWidget(
@@ -69,6 +71,26 @@ void main() {
     final dateText = tester.widget<Text>(find.text(event.date));
     expect(dateText.style?.color, Colors.white);
     expect(find.text(event.time), findsOneWidget);
+    await tester.tap(find.text(event.title));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Stage N2 et N3'), findsOneWidget);
+    expect(find.text('Capacité · 12 places'), findsOneWidget);
+    expect(find.text('Discussion de l’événement'), findsOneWidget);
+    expect(find.text('Participants'), findsOneWidget);
+    await tester.tap(find.text('Discussion de l’événement'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      tester
+          .widget<EventDiscussionPage>(find.byType(EventDiscussionPage))
+          .eventId,
+      event.id,
+    );
+    await tester.pageBack();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Participants'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -54,6 +54,24 @@ class _NextDiveCardState extends State<NextDiveCard>
     super.dispose();
   }
 
+  void _openEvent() {
+    final association = context
+        .read<ContextCubit?>()
+        ?.state
+        .context
+        ?.currentAssociation;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TrainingDetailPage(
+          training: widget.event,
+          isEvent: true,
+          association: association,
+          apiClient: ApiClient(AuthStorage()),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
@@ -69,131 +87,130 @@ class _NextDiveCardState extends State<NextDiveCard>
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+              child: Material(
+                child: InkWell(
+                  onTap: _openEvent,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
 
-                  color: colors.surface,
-                  border: Border.all(
-                    color: widget.highlighted
-                        ? colors.primary
-                        : colors.outlineVariant,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _banner(event),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            event.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 4,
-                            children: [
-                              if (event.site.trim().isNotEmpty)
-                                _InfoLine(
-                                  icon: Icons.location_on_outlined,
-                                  text: event.site,
-                                ),
-                              _InfoLine(
-                                icon: Icons.access_time,
-                                text: event.time,
-                              ),
-                            ],
-                          ),
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              foregroundColor: _eventAccent(theme),
-                            ),
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => TrainingDetailPage(
-                                  training: event,
-                                  apiClient: ApiClient(AuthStorage()),
-                                  isEvent: true,
-                                  association: context
-                                      .read<ContextCubit?>()
-                                      ?.state
-                                      .context
-                                      ?.currentAssociation,
-                                ),
-                              ),
-                            ),
-                            icon: const Icon(Icons.group_outlined, size: 18),
-                            label: Text('${event.goingCount} participant(s)'),
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _MiniActionButton(
-                                  label: 'Je viens',
-                                  icon: Icons.check,
-                                  selectedColor: PulseTheme.attendancePresent,
-                                  selected:
-                                      event.participation ==
-                                      ParticipationStatus.going,
-                                  onTap: () => context
-                                      .read<HomeCubit>()
-                                      .setParticipation(
-                                        event.id,
-                                        ParticipationStatus.going,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _MiniActionButton(
-                                  label: 'Peut-être',
-                                  icon: Icons.help_outline,
-                                  selectedColor: PulseTheme.attendanceMaybe,
-                                  selected:
-                                      event.participation ==
-                                      ParticipationStatus.maybe,
-                                  onTap: () => context
-                                      .read<HomeCubit>()
-                                      .setParticipation(
-                                        event.id,
-                                        ParticipationStatus.maybe,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _MiniActionButton(
-                                  label: 'Non',
-                                  icon: Icons.close,
-                                  selectedColor: PulseTheme.attendanceAbsent,
-                                  selected:
-                                      event.participation ==
-                                      ParticipationStatus.notGoing,
-                                  onTap: () => context
-                                      .read<HomeCubit>()
-                                      .setParticipation(
-                                        event.id,
-                                        ParticipationStatus.notGoing,
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                      color: colors.surface,
+                      border: Border.all(
+                        color: widget.highlighted
+                            ? colors.primary
+                            : colors.outlineVariant,
                       ),
                     ),
-                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _banner(event),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                event.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 4,
+                                children: [
+                                  if (event.site.trim().isNotEmpty)
+                                    _InfoLine(
+                                      icon: Icons.location_on_outlined,
+                                      text: event.site,
+                                    ),
+                                  _InfoLine(
+                                    icon: Icons.access_time,
+                                    text: event.time,
+                                  ),
+                                ],
+                              ),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  foregroundColor: _eventAccent(theme),
+                                ),
+                                onPressed: _openEvent,
+                                icon: const Icon(
+                                  Icons.group_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  '${event.goingCount} participant(s)',
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _MiniActionButton(
+                                      label: 'Je viens',
+                                      icon: Icons.check,
+                                      selectedColor:
+                                          PulseTheme.attendancePresent,
+                                      selected:
+                                          event.participation ==
+                                          ParticipationStatus.going,
+                                      onTap: () => context
+                                          .read<HomeCubit>()
+                                          .setParticipation(
+                                            event.id,
+                                            ParticipationStatus.going,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _MiniActionButton(
+                                      label: 'Peut-être',
+                                      icon: Icons.help_outline,
+                                      selectedColor: PulseTheme.attendanceMaybe,
+                                      selected:
+                                          event.participation ==
+                                          ParticipationStatus.maybe,
+                                      onTap: () => context
+                                          .read<HomeCubit>()
+                                          .setParticipation(
+                                            event.id,
+                                            ParticipationStatus.maybe,
+                                          ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _MiniActionButton(
+                                      label: 'Non',
+                                      icon: Icons.close,
+                                      selectedColor:
+                                          PulseTheme.attendanceAbsent,
+                                      selected:
+                                          event.participation ==
+                                          ParticipationStatus.notGoing,
+                                      onTap: () => context
+                                          .read<HomeCubit>()
+                                          .setParticipation(
+                                            event.id,
+                                            ParticipationStatus.notGoing,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -255,6 +272,7 @@ class _NextDiveCardState extends State<NextDiveCard>
                         ),
                       ),
                     ),
+                    const Icon(Icons.chevron_right, color: Colors.white),
                   ],
                 ),
                 Text(

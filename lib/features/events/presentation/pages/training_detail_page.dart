@@ -58,9 +58,32 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
     }
   }
 
+  void _openDiscussion() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventDiscussionPage(
+          eventId: widget.training.id,
+          title: widget.training.title,
+          apiClient: widget.apiClient,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = widget.training;
+    final frequency = switch (e.recurrenceFrequency) {
+      'WEEKLY' =>
+        e.recurrenceInterval > 1
+            ? 'Toutes les ${e.recurrenceInterval} semaines'
+            : 'Chaque semaine',
+      'MONTHLY' =>
+        e.recurrenceInterval > 1
+            ? 'Tous les ${e.recurrenceInterval} mois'
+            : 'Chaque mois',
+      _ => null,
+    };
     final participants = _participants;
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final colors = theme.colorScheme;
@@ -90,15 +113,7 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
               child: PulseHeaderAction(
                 tooltip: 'Discussion',
                 icon: const Icon(Icons.forum_outlined),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => EventDiscussionPage(
-                      eventId: e.id,
-                      title: e.title,
-                      apiClient: widget.apiClient,
-                    ),
-                  ),
-                ),
+                onPressed: _openDiscussion,
               ),
             ),
           ],
@@ -107,6 +122,29 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
           padding: const EdgeInsets.all(16),
           children: [
             _OccurrenceBanner(event: e),
+            if (widget.isEvent && e.category.trim().isNotEmpty)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event_outlined),
+                title: Text(e.category),
+              ),
+            if (widget.isEvent && frequency != null)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.repeat),
+                title: Text(frequency),
+                subtitle: e.recurrenceUntil == null
+                    ? null
+                    : Text(
+                        'Jusqu’au ${MaterialLocalizations.of(context).formatShortDate(e.recurrenceUntil!)}',
+                      ),
+              ),
+            if (widget.isEvent && e.capacity != null)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.groups_outlined),
+                title: Text('Capacité · ${e.capacity} places'),
+              ),
             if (e.site.trim().isNotEmpty)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -128,6 +166,14 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
                 ),
               ),
             const SizedBox(height: 24),
+            if (widget.isEvent) ...[
+              OutlinedButton.icon(
+                icon: const Icon(Icons.forum_outlined),
+                label: const Text('Discussion de l’événement'),
+                onPressed: _openDiscussion,
+              ),
+              const SizedBox(height: 16),
+            ],
             Text('Participants', style: theme.textTheme.titleLarge),
             if (_error != null)
               ListTile(

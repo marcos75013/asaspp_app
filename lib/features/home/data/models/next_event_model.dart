@@ -12,6 +12,10 @@ class NextEventModel {
   final DateTime? createdAt;
   final DateTime? endDate;
   final int goingCount;
+  final int? capacity;
+  final String? recurrenceFrequency;
+  final int recurrenceInterval;
+  final DateTime? recurrenceUntil;
   final DiveType diveType;
   final String message;
   final ParticipationStatus participation;
@@ -26,6 +30,10 @@ class NextEventModel {
     this.createdAt,
     this.endDate,
     this.goingCount = 0,
+    this.capacity,
+    this.recurrenceFrequency,
+    this.recurrenceInterval = 1,
+    this.recurrenceUntil,
     required this.diveType,
     required this.message,
     this.participation = ParticipationStatus.none,
@@ -79,6 +87,10 @@ class NextEventModel {
       createdAt: createdAt,
       endDate: endDate,
       goingCount: goingCount,
+      capacity: capacity,
+      recurrenceFrequency: recurrenceFrequency,
+      recurrenceInterval: recurrenceInterval,
+      recurrenceUntil: recurrenceUntil,
       diveType: diveType,
       message: message,
       participation: participation ?? this.participation,
@@ -101,6 +113,12 @@ class NextEventModel {
           DateTime.fromMillisecondsSinceEpoch(0),
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? ''),
       endDate: DateTime.tryParse(json['endDate'] as String? ?? ''),
+      recurrenceFrequency: json['recurrenceFrequency'] as String?,
+      recurrenceInterval: (json['recurrenceInterval'] as num?)?.toInt() ?? 1,
+      recurrenceUntil: DateTime.tryParse(
+        json['recurrenceUntil'] as String? ?? '',
+      ),
+      capacity: (json['capacity'] as num?)?.toInt(),
       goingCount: (json['goingCount'] as num?)?.toInt() ?? 0,
       diveType: _diveTypeFrom(category),
       message: json['description'] as String? ?? '',

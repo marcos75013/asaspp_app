@@ -23,7 +23,12 @@ class _AsasppAppState extends State<AsasppApp> {
   @override
   void initState() {
     super.initState();
-    _appearance.restore(() => mounted).catchError((Object _) {});
+    final binding = WidgetsBinding.instance;
+    binding.deferFirstFrame();
+    _appearance
+        .restore(() => mounted)
+        .catchError((Object _) {})
+        .whenComplete(binding.allowFirstFrame);
   }
 
   @override

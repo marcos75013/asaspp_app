@@ -119,8 +119,12 @@ void main() {
       ),
     );
     expect(find.text('Paiements'), findsNothing);
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Chargement…'), findsNothing);
     unawaited(cubit.loadContext());
     await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('Chargement…'), findsOneWidget);
     expect(find.byType(PulseNavigationBar), findsNothing);
     expect(find.text('Paiements'), findsNothing);
     pending.complete();

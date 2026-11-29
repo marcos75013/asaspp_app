@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -35,13 +37,29 @@ class ClubAlertsScope extends StatefulWidget {
 
 class _ClubAlertsScopeState extends State<ClubAlertsScope> {
   ClubAlertsCubit? _alerts;
+  Timer? _timer;
   late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _loadClub();
-    _lifecycle = AppLifecycleListener(onResume: () => _alerts?.refresh());
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        _schedulePolling(state);
+        if (state == AppLifecycleState.resumed) _alerts?.refresh();
+      },
+    );
+  }
+
+  void _schedulePolling(AppLifecycleState? state) {
+    _timer?.cancel();
+    if (_alerts != null && state == AppLifecycleState.resumed) {
+      _timer = Timer.periodic(
+        const Duration(seconds: 15),
+        (_) => _alerts?.pollForumReplies(),
+      );
+    }
   }
 
   @override
@@ -51,6 +69,7 @@ class _ClubAlertsScopeState extends State<ClubAlertsScope> {
   }
 
   void _loadClub() {
+    _timer?.cancel();
     _alerts?.close();
     final association = widget.association;
     final memberId = widget.memberId;
@@ -67,10 +86,12 @@ class _ClubAlertsScopeState extends State<ClubAlertsScope> {
       association: association,
       modules: association.modules,
     )..initialize();
+    _schedulePolling(WidgetsBinding.instance.lifecycleState);
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _lifecycle.dispose();
     _alerts?.close();
     super.dispose();

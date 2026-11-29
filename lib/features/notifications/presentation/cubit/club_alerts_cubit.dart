@@ -116,12 +116,36 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
     }
   }
 
-  Future<void> refresh() async {
+  bool _polling = false;
+
+  Future<void> pollForumReplies() async {
+    if (isClosed ||
+        !state.ready ||
+        state.loading ||
+        state.saving ||
+        _polling ||
+        !state.enabled.contains(ClubAlertCategory.forumReplies)) {
+      return;
+    }
+    _polling = true;
+    try {
+      await _refresh([ClubAlertCategory.forumReplies], background: true);
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> refresh() => _refresh(available.where(state.enabled.contains));
+
+  Future<void> _refresh(
+    Iterable<ClubAlertCategory> categories, {
+    bool background = false,
+  }) async {
     if (isClosed || !state.ready) return;
     final request = ++_request;
-    emit(state.copyWith(loading: true, fetchFailed: false));
+    if (!background) emit(state.copyWith(loading: true, fetchFailed: false));
     final results = await Future.wait([
-      for (final category in available.where(state.enabled.contains))
+      for (final category in categories)
         _api
             .fetch(category)
             .then<(ClubAlertCategory, List<ClubAlert>?)>(
@@ -156,7 +180,9 @@ class ClubAlertsCubit extends Cubit<ClubAlertsState> {
         alerts: alerts,
         readKeys: readKeys,
         loading: false,
-        fetchFailed: results.any((result) => result.$2 == null),
+        fetchFailed: background
+            ? state.fetchFailed
+            : results.any((result) => result.$2 == null),
       ),
     );
     if (initialized) await _persist();

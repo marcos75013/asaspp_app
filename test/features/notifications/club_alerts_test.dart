@@ -76,12 +76,19 @@ void main() {
       'title': 'Nouveau sujet',
       'createdAt': '2026-11-29T12:00:00Z',
     });
-    await cubit.refresh();
+    final requestsBefore = feeds.requestedClubs.length;
+    await cubit.pollForumReplies();
+    expect(feeds.requestedClubs.length, requestsBefore + 1);
     final alert = cubit.state.visible.whereType<ForumReplyAlert>().single;
     expect(alert.topicId, 14);
     expect(cubit.state.unreadCount, 1);
     await cubit.markRead([alert.key]);
+    await cubit.pollForumReplies();
     expect(cubit.state.unreadCount, 0);
+    await cubit.setEnabled(ClubAlertCategory.forumReplies, false);
+    final requestsWhenDisabled = feeds.requestedClubs.length;
+    await cubit.pollForumReplies();
+    expect(feeds.requestedClubs.length, requestsWhenDisabled);
   });
   test(
     'tracks new published items and persists choices per member and club',

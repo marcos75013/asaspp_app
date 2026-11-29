@@ -1,4 +1,6 @@
 import 'package:asaspp_app/core/network/api_client.dart';
+import 'package:asaspp_app/core/widgets/member_avatar.dart';
+import 'package:asaspp_app/core/widgets/pulse_chat.dart';
 import 'package:asaspp_app/core/storage/auth_storage.dart';
 import 'package:asaspp_app/features/events/presentation/pages/event_discussion_page.dart';
 import 'package:dio/dio.dart';
@@ -21,7 +23,8 @@ void main() {
         final calls = <RequestOptions>[];
         Map<String, dynamic> message(int id, bool canDelete) => {
           'id': id,
-          'author': 'Camille',
+          'author': id == 6 ? 'Camille' : 'Alex',
+          if (id != 6) 'authorAvatarUrl': '/profile-images/alex',
           'body': 'Message $id',
           'own': id == 7 || id == 8,
           'canDelete': canDelete,
@@ -55,9 +58,33 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        void expectAvatar(int id, String name, String? url) {
+          final bubble = find.ancestor(
+            of: find.text('Message $id'),
+            matching: find.byType(PulseChatBubble),
+          );
+          final avatar = find.descendant(
+            of: bubble,
+            matching: find.byType(MemberAvatar),
+          );
+          expect(tester.widget<MemberAvatar>(avatar).url, url);
+          expect(
+            tester.getCenter(avatar).dx,
+            lessThan(
+              tester
+                  .getCenter(
+                    find.descendant(of: bubble, matching: find.text(name)),
+                  )
+                  .dx,
+            ),
+          );
+        }
+
+        expectAvatar(7, 'Alex', '/profile-images/alex');
         expect(find.text('Message 7'), findsOneWidget);
         await tester.tap(find.text('Messages précédents'));
         await tester.pumpAndSettle();
+        expectAvatar(6, 'Camille', null);
         expect(find.text('Message 6'), findsOneWidget);
         expect(
           tester.getCenter(find.text('Message 7')).dx,
@@ -78,6 +105,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.byTooltip('Publier'));
         await tester.pumpAndSettle();
+        expectAvatar(8, 'Alex', '/profile-images/alex');
         expect(find.text('Message 8'), findsOneWidget);
         expect(calls.map((request) => request.method), [
           'GET',

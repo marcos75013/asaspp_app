@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../../core/widgets/pulse_chat.dart';
+import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/pulse_theme.dart';
 
@@ -261,6 +262,8 @@ class _EventDiscussionPageState extends State<EventDiscussionPage> {
                                 );
                               }
                               final msg = _messages[index];
+                              final author =
+                                  msg['author'] as String? ?? 'Membre';
                               final date = _localDate(msg);
                               final older = index + 1 < _messages.length
                                   ? _localDate(_messages[index + 1])
@@ -272,8 +275,12 @@ class _EventDiscussionPageState extends State<EventDiscussionPage> {
                                     PulseChatDay(date: date),
                                   PulseChatBubble(
                                     own: msg['own'] == true,
-                                    author:
-                                        msg['author'] as String? ?? 'Membre',
+                                    author: author,
+                                    authorAvatar: MemberAvatar(
+                                      name: author,
+                                      url: msg['authorAvatarUrl'] as String?,
+                                      radius: 15,
+                                    ),
                                     body: msg['body'] as String,
                                     date: date,
                                     action: msg['canDelete'] == true

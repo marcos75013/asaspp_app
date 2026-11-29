@@ -1,0 +1,91 @@
+import 'package:asaspp_app/core/network/api_client.dart';
+import 'package:asaspp_app/core/storage/auth_storage.dart';
+import 'package:asaspp_app/features/quiz/data/member_quiz.dart';
+import 'package:asaspp_app/features/quiz/data/member_quiz_api_service.dart';
+import 'package:asaspp_app/features/quiz/presentation/pages/quiz_game_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _QuizApi extends MemberQuizApiService {
+  _QuizApi() : super(ApiClient(AuthStorage()));
+  final submissions = <Map<int, int>>[];
+  @override
+  Future<MemberQuizResult> submit(
+    MemberQuiz quiz,
+    Map<int, int> answers,
+  ) async {
+    submissions.add(Map.of(answers));
+    return const MemberQuizResult(
+      score: 50,
+      passed: false,
+      correctAnswers: 1,
+      totalQuestions: 2,
+    );
+  }
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'Sélection, validation, résultat, revue et reprise en $brightness',
+      (tester) async {
+        final api = _QuizApi();
+        final quiz = MemberQuiz(
+          id: 7,
+          title: 'Plongée — Niveau 2',
+          description: '',
+          passingScore: 70,
+          questions: [
+            for (final index in [3, 8])
+              MemberQuizQuestion(
+                index: index,
+                text: 'Question $index',
+                choices: const [
+                  MemberQuizChoice(index: 12, text: 'Premier choix'),
+                  MemberQuizChoice(index: 22, text: 'Second choix'),
+                ],
+              ),
+          ],
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: QuizGamePage(quiz: quiz, api: api),
+          ),
+        );
+        final validate = find.widgetWithText(
+          FilledButton,
+          'Valider ma réponse',
+        );
+        expect(tester.widget<FilledButton>(validate).onPressed, isNull);
+        await tester.tap(find.text('Premier choix'));
+        await tester.tap(find.text('Second choix'));
+        await tester.pump();
+        await tester.tap(validate);
+        await tester.pumpAndSettle();
+        expect(find.text('Question 8'), findsOneWidget);
+        expect(tester.widget<FilledButton>(validate).onPressed, isNull);
+        await tester.tap(find.text('Premier choix'));
+        await tester.pump();
+        await tester.tap(validate);
+        await tester.pumpAndSettle();
+        expect(api.submissions, [
+          {3: 22, 8: 12},
+        ]);
+        expect(find.text('50%'), findsOneWidget);
+        final review = find.text('Revoir mes réponses');
+        await tester.ensureVisible(review);
+        await tester.tap(review);
+        await tester.pumpAndSettle();
+        expect(find.text('Second choix'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Rejouer'));
+        await tester.tap(find.text('Rejouer'));
+        await tester.pumpAndSettle();
+        expect(find.text('Question 3'), findsOneWidget);
+        expect(tester.widget<FilledButton>(validate).onPressed, isNull);
+      },
+    );
+  }
+}

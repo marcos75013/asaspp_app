@@ -1,3 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../context/cubit/context_cubit.dart';
+import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../../core/widgets/pulse_section_title.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +14,8 @@ import '../../data/member_quiz.dart';
 import '../../data/member_quiz_api_service.dart';
 
 class QuizPage extends StatefulWidget {
-  const QuizPage({super.key});
+  const QuizPage({super.key, this.alerts});
+  final ClubAlertsCubit? alerts;
 
   @override
   State<QuizPage> createState() => _QuizPageState();
@@ -30,154 +38,186 @@ class _QuizPageState extends State<QuizPage> {
   @override
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
-    final colors = theme.colorScheme;
+    final club = context
+        .watch<ContextCubit?>()
+        ?.state
+        .context
+        ?.currentAssociation;
     return Theme(
       data: theme,
       child: Scaffold(
-        extendBodyBehindAppBar: true,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    /// ⬅️ Flèche retour + titre centré
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: IconButton(
-                            icon: Icon(
-                              Icons.arrow_back_ios,
-                              color: colors.onSurface,
-                            ),
-                            onPressed: () {
-                              if (context.canPop()) {
-                                context.pop();
-                              } else {
-                                context.go('/home');
-                              }
-                            },
-                          ),
-                        ),
-                        Text(
-                          "Choisis un quiz",
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ],
+        appBar: PulsePageHeader(
+          title: 'Quiz',
+          associationName: club?.associationName,
+          logoUrl: club?.logoUrl,
+          leading: PulseHeaderAction(
+            tooltip: 'Retour',
+            icon: const BackButtonIcon(),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
+          actions: [ClubAlertsAction(alerts: widget.alerts)],
+        ),
+        body: SafeArea(
+          child: FutureBuilder<List<MemberQuiz>>(
+            future: _quizzes,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: TextButton(
+                    onPressed: _reload,
+                    child: const Text(
+                      'Impossible de charger les quiz. Réessayer.',
                     ),
-
-                    const SizedBox(height: 60),
-
-                    Expanded(
-                      child: FutureBuilder<List<MemberQuiz>>(
-                        future: _quizzes,
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData && !snapshot.hasError) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          if (snapshot.hasError) {
-                            return Center(
-                              child: TextButton(
-                                onPressed: _reload,
-                                child: const Text(
-                                  'Impossible de charger les quiz. Réessayer.',
-                                ),
-                              ),
-                            );
-                          }
-                          final quizzes = snapshot.data ?? const <MemberQuiz>[];
-                          if (quizzes.isEmpty) {
-                            return const Center(
-                              child: Text('Aucun quiz publié pour le moment.'),
-                            );
-                          }
-                          return RefreshIndicator(
-                            onRefresh: () async {
-                              _reload();
-                              await _quizzes;
-                            },
-                            child: ListView.separated(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              itemCount: quizzes.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 24),
-                              itemBuilder: (context, index) =>
-                                  _animatedQuizCard(
-                                    context,
-                                    quizzes[index],
-                                    [
-                                      Colors.green,
-                                      Colors.orange,
-                                      Colors.redAccent,
-                                    ][index % 3],
-                                  ),
-                            ),
-                          );
-                        },
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final quizzes = [...snapshot.data!];
+              final numbered = quizzes.every((q) => q.levelNumber != null);
+              if (numbered) {
+                quizzes.sort(
+                  (a, b) => a.levelNumber!.compareTo(b.levelNumber!),
+                );
+              }
+              final diving =
+                  quizzes.isNotEmpty &&
+                  quizzes.every(
+                    (q) => q.title.toLowerCase().contains('plongée'),
+                  );
+              final dark = theme.brightness == Brightness.dark;
+              final accents = PulseTheme.headingGradient(
+                theme.brightness,
+              ).colors;
+              return RefreshIndicator(
+                onRefresh: () async {
+                  _reload();
+                  try {
+                    await _quizzes;
+                  } catch (_) {
+                    /* FutureBuilder displays the failure. */
+                  }
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: PulseTheme.pagePadding,
+                  children: [
+                    Text(
+                      'LEARN & PLAY',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: accents.last,
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    PulseGradientHeading(
+                      prefix: 'Prêt à',
+                      accent: diving ? 'plonger ?' : 'jouer ?',
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Choisis ton niveau et relève le défi.',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: const BoxDecoration(
+                        gradient: PulseTheme.gradient,
+                        borderRadius: PulseTheme.cardRadius,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            diving
+                                ? '🏆 Le défi du plongeur'
+                                : '🏆 Le défi du club',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Apprends en t’amusant, à ton rythme.',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PulseSectionTitle(
+                      numbered && quizzes.isNotEmpty
+                          ? 'Choisis ton niveau'
+                          : 'Choisis un quiz',
+                    ),
+                    if (quizzes.isEmpty)
+                      const Text('Aucun quiz publié pour le moment.'),
+                    for (final (index, quiz) in quizzes.indexed)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        clipBehavior: Clip.antiAlias,
+                        color: Color.alphaBlend(
+                          accents[index % 3].withValues(
+                            alpha: dark ? .18 : .09,
+                          ),
+                          theme.colorScheme.surface,
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          leading: Container(
+                            alignment: Alignment.center,
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              (quiz.levelNumber ?? index + 1)
+                                  .toString()
+                                  .padLeft(2, '0'),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: accents[index % 3],
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            diving && quiz.levelNumber != null
+                                ? 'Niveau ${quiz.levelNumber}'
+                                : quiz.title,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(
+                            quiz.description.trim().isEmpty
+                                ? '${quiz.questions.length} questions'
+                                : quiz.description,
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/quiz/game', extra: quiz),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ),
-          ],
+              );
+            },
+          ),
         ),
       ),
-    );
-  }
-
-  Widget _animatedQuizCard(BuildContext context, MemberQuiz quiz, Color color) {
-    return TweenAnimationBuilder(
-      duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutBack,
-      tween: Tween(begin: 0.8, end: 1.0),
-      builder: (context, double scale, child) {
-        return Transform.scale(
-          scale: scale,
-          child: GestureDetector(
-            onTap: () => context.push('/quiz/game', extra: quiz),
-            child: Container(
-              height: 110,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color.withValues(alpha: 0.85),
-                    color.withValues(alpha: 0.55),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.4),
-                    blurRadius: 25,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text(
-                  quiz.title,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

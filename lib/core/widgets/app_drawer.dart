@@ -1,3 +1,4 @@
+import '../../features/notifications/presentation/widgets/club_alerts_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -106,7 +107,7 @@ class AppDrawer extends StatelessWidget {
                 icon: Icons.quiz,
                 title: "Quiz",
                 onTap: () {
-                  context.push('/quiz');
+                  context.push('/quiz', extra: ClubAlertsScope.of(context));
                 },
               ),
 

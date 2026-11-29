@@ -1,3 +1,4 @@
+import '../../features/notifications/presentation/cubit/club_alerts_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
@@ -97,7 +98,14 @@ final GoRouter appRouter = GoRouter(
         return AdDetailPage(ad: ad);
       },
     ),
-    GoRoute(path: '/quiz', builder: (context, state) => const QuizPage()),
+    GoRoute(
+      path: '/quiz',
+      builder: (context, state) => QuizPage(
+        alerts: state.extra is ClubAlertsCubit
+            ? state.extra as ClubAlertsCubit
+            : null,
+      ),
+    ),
     GoRoute(
       path: '/quiz/game',
       builder: (context, state) {

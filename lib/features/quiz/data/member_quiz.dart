@@ -13,6 +13,14 @@ class MemberQuiz {
     required this.questions,
   });
 
+  int? get levelNumber {
+    final match = RegExp(
+      r'\bniveau\s+(\d+)\s*$',
+      caseSensitive: false,
+    ).firstMatch(title);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
   factory MemberQuiz.fromJson(Map<String, dynamic> json) => MemberQuiz(
     id: (json['id'] as num?)?.toInt() ?? 0,
     title: json['title'] as String? ?? '',

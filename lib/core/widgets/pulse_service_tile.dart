@@ -1,3 +1,4 @@
+import '../../features/notifications/presentation/widgets/club_alerts_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -73,7 +74,10 @@ class PulseServiceTile extends StatelessWidget {
       ),
       child: Icon(service.icon, color: accent, size: 22),
     );
-    void open() => context.push(service.route);
+    void open() => context.push(
+      service.route,
+      extra: service == PulseService.quiz ? ClubAlertsScope.of(context) : null,
+    );
     return Card(
       margin: compact ? EdgeInsets.zero : const EdgeInsets.only(bottom: 10),
       color: compact

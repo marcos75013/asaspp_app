@@ -14,11 +14,12 @@ import '../cubit/club_alerts_cubit.dart';
 import '../widgets/club_alerts_scope.dart';
 
 class ClubAlertsAction extends StatelessWidget {
-  const ClubAlertsAction({super.key});
+  const ClubAlertsAction({super.key, this.alerts});
+  final ClubAlertsCubit? alerts;
 
   @override
   Widget build(BuildContext context) {
-    final cubit = ClubAlertsScope.of(context);
+    final cubit = alerts ?? ClubAlertsScope.of(context);
     if (cubit == null || cubit.available.isEmpty) {
       return const SizedBox.shrink();
     }

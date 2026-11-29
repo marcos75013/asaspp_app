@@ -4,179 +4,387 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/theme/pulse_theme.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../data/member_quiz.dart';
 import '../../data/member_quiz_api_service.dart';
 
 class QuizGamePage extends StatefulWidget {
   final MemberQuiz quiz;
-  const QuizGamePage({super.key, required this.quiz});
+  final MemberQuizApiService? api;
+  const QuizGamePage({super.key, required this.quiz, this.api});
 
   @override
   State<QuizGamePage> createState() => _QuizGamePageState();
 }
 
-class _QuizGamePageState extends State<QuizGamePage>
-    with SingleTickerProviderStateMixin {
-  late final MemberQuizApiService _api = MemberQuizApiService(
-    ApiClient(AuthStorage()),
-  );
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 400),
-  )..forward();
+class _QuizGamePageState extends State<QuizGamePage> {
+  late final _api =
+      widget.api ?? MemberQuizApiService(ApiClient(AuthStorage()));
   final Map<int, int> _answers = {};
   int _currentIndex = 0;
-  int? _selectedIndex;
+  int? _selected;
   bool _submitting = false;
   String? _error;
+  MemberQuizResult? _result;
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _selectAnswer(int index) {
-    if (_selectedIndex != null || _submitting) return;
-    final question = widget.quiz.questions[_currentIndex];
-    _answers[question.index] = question.choices[index].index;
-    setState(() {
-      _selectedIndex = index;
-      _error = null;
-    });
-    Future.delayed(const Duration(milliseconds: 450), () {
-      if (!mounted) return;
-      if (_currentIndex < widget.quiz.questions.length - 1) {
-        _controller.reset();
-        setState(() {
-          _currentIndex++;
-          _selectedIndex = null;
-        });
-        _controller.forward();
-      } else {
-        _submit();
-      }
-    });
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) return;
+  Future<void> _validate() async {
+    if (_selected == null || _submitting) return;
+    final questions = widget.quiz.questions;
+    _answers[questions[_currentIndex].index] = _selected!;
+    if (_currentIndex + 1 < questions.length) {
+      setState(() {
+        _currentIndex++;
+        _selected = null;
+      });
+      return;
+    }
     setState(() {
       _submitting = true;
       _error = null;
     });
     try {
       final result = await _api.submit(widget.quiz, _answers);
-      if (!mounted) return;
-      final theme = PulseTheme.build(Theme.of(context).brightness);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => Theme(
-          data: theme,
-          child: AlertDialog(
-            icon: Icon(
-              result.passed
-                  ? Icons.emoji_events_outlined
-                  : Icons.fact_check_outlined,
-            ),
-            title: Text(result.passed ? 'Bravo !' : 'Quiz terminé'),
-            content: Text(
-              'Score : ${result.correctAnswers} / ${result.totalQuestions} (${result.score} %)',
-              textAlign: TextAlign.center,
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Retour'),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (mounted) _back();
+      if (mounted) setState(() => _result = result);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Résultat non enregistré. Réessayer.');
+        setState(
+          () => _error =
+              'Résultat non enregistré. Réessaie de valider ta réponse.',
+        );
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
-  void _back() {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/quiz');
-    }
-  }
+  void _restart() => setState(() {
+    _answers.clear();
+    _result = null;
+    _currentIndex = 0;
+    _selected = null;
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
-    final colors = theme.colorScheme;
     final questions = widget.quiz.questions;
-    final question = questions.isEmpty ? null : questions[_currentIndex];
+    final colors = theme.colorScheme;
+    final accents = PulseTheme.headingGradient(theme.brightness).colors;
+    final result = _result;
+    final level = widget.quiz.levelNumber;
+    final label = level == null ? widget.quiz.title : 'Niveau $level';
+    final gradient = LinearGradient(
+      colors: [accents.first, PulseTheme.blue, PulseTheme.purple],
+    );
     return Theme(
       data: theme,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.quiz.title),
-          leading: BackButton(onPressed: _back),
+          toolbarHeight: 44,
+          backgroundColor: theme.scaffoldBackgroundColor,
+          leading: BackButton(
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/quiz');
+              }
+            },
+          ),
         ),
         body: SafeArea(
-          child: question == null
-              ? const Center(
-                  child: Text('Ce quiz ne contient aucune question.'),
-                )
-              : ListView(
-                  padding: PulseTheme.pagePadding,
+          child: ListView(
+            padding: PulseTheme.pagePadding,
+            children: [
+              if (questions.isEmpty)
+                const Text('Ce quiz ne contient aucune question.')
+              else if (result == null) ...[
+                Row(
                   children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accents.last.withValues(alpha: .16),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          label.toUpperCase(),
+                          style: TextStyle(
+                            color: accents.last,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Spacer(),
                     Text(
                       'Question ${_currentIndex + 1} sur ${questions.length}',
                     ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
-                      value: (_currentIndex + 1) / questions.length,
-                      borderRadius: BorderRadius.circular(8),
-                      minHeight: 8,
-                    ),
-                    const SizedBox(height: 24),
-                    FadeTransition(
-                      opacity: _controller,
-                      child: Text(
-                        question.text,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    for (
-                      var index = 0;
-                      index < question.choices.length;
-                      index++
-                    )
-                      Card(
-                        clipBehavior: Clip.antiAlias,
-                        color: index == _selectedIndex
-                            ? colors.primaryContainer
-                            : colors.surface,
-                        child: ListTile(
-                          selected: index == _selectedIndex,
-                          title: Text(question.choices[index].text),
-                          trailing: index == _selectedIndex
-                              ? const Icon(Icons.check_circle_outline)
-                              : null,
-                          onTap: _selectedIndex == null && !_submitting
-                              ? () => _selectAnswer(index)
-                              : null,
-                        ),
-                      ),
-                    if (_error != null)
-                      TextButton(onPressed: _submit, child: Text(_error!)),
-                    if (_submitting)
-                      const Center(child: CircularProgressIndicator()),
                   ],
                 ),
+                const SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: ColoredBox(
+                    color: colors.outlineVariant,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: (_currentIndex + 1) / questions.length,
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(gradient: gradient),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  questions[_currentIndex].text,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                for (final (i, choice)
+                    in questions[_currentIndex].choices.indexed)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    clipBehavior: Clip.antiAlias,
+                    color: choice.index == _selected
+                        ? Color.alphaBlend(
+                            accents.first.withValues(alpha: .17),
+                            colors.surface,
+                          )
+                        : colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: choice.index == _selected
+                            ? accents.first
+                            : colors.outlineVariant,
+                      ),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      selected: choice.index == _selected,
+                      selectedColor: accents.first,
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          i < 26 ? String.fromCharCode(65 + i) : '${i + 1}',
+                        ),
+                      ),
+                      title: Text(
+                        choice.text,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      onTap: _submitting
+                          ? null
+                          : () => setState(() {
+                              _selected = choice.index;
+                              _error = null;
+                            }),
+                    ),
+                  ),
+                if (_error != null)
+                  Text(_error!, style: TextStyle(color: colors.error)),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: const Color(0xff00c9a7),
+                    foregroundColor: const Color(0xff092c28),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _selected == null || _submitting
+                      ? null
+                      : _validate,
+                  child: Text(
+                    _submitting ? 'Enregistrement…' : 'Valider ma réponse',
+                  ),
+                ),
+              ] else ...[
+                const Center(child: Text('🏆', style: TextStyle(fontSize: 48))),
+                const PulseGradientHeading(
+                  prefix: 'Bien',
+                  accent: 'joué !',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Tu as terminé le quiz $label.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Center(
+                  child: SizedBox.square(
+                    dimension: 150,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: 1,
+                          color: colors.outlineVariant,
+                          strokeWidth: 10,
+                        ),
+                        ShaderMask(
+                          shaderCallback: (bounds) => SweepGradient(
+                            startAngle: -1.57,
+                            endAngle: 4.71,
+                            colors: [
+                              accents.first,
+                              PulseTheme.blue,
+                              PulseTheme.purple,
+                              accents.first,
+                            ],
+                          ).createShader(bounds),
+                          child: CircularProgressIndicator(
+                            value: (result.score / 100).clamp(0, 1),
+                            color: Colors.white,
+                            strokeWidth: 10,
+                          ),
+                        ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${result.score}%',
+                              style: theme.textTheme.headlineLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const Text('Score final'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 26),
+                Row(
+                  children: [
+                    for (final stat in [
+                      (result.correctAnswers, 'Bonnes'),
+                      (
+                        result.totalQuestions - result.correctAnswers,
+                        'Erreurs',
+                      ),
+                      (result.totalQuestions, 'Questions'),
+                    ])
+                      Expanded(
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: Column(
+                              children: [
+                                Text(
+                                  '${stat.$1}',
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(
+                                        color: accents.first,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                ),
+                                Text(stat.$2, textAlign: TextAlign.center),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                Card(
+                  color: Color.alphaBlend(
+                    accents.last.withValues(alpha: .16),
+                    colors.surface,
+                  ),
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.emoji_events_outlined,
+                      color: accents.last,
+                    ),
+                    title: Text(
+                      result.passed
+                          ? 'Un pas de plus !'
+                          : 'Continue à progresser.',
+                    ),
+                    subtitle: Text(
+                      result.passed
+                          ? 'Objectif atteint.'
+                          : 'Objectif : ${widget.quiz.passingScore} %',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: PulseTheme.gradient,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Theme(
+                          data: theme,
+                          child: Scaffold(
+                            appBar: AppBar(title: const Text('Mes réponses')),
+                            body: SafeArea(
+                              child: ListView(
+                                padding: PulseTheme.pagePadding,
+                                children: [
+                                  for (final q in questions)
+                                    Card(
+                                      child: ListTile(
+                                        title: Text(q.text),
+                                        subtitle: Text(
+                                          q.choices
+                                              .firstWhere(
+                                                (choice) =>
+                                                    choice.index ==
+                                                    _answers[q.index],
+                                              )
+                                              .text,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: const Text('Revoir mes réponses'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: _restart,
+                  child: const Text('Rejouer'),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

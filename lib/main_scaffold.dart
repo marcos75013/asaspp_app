@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/navigation/android_back.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/auth_storage.dart';
 import 'core/theme/pulse_theme.dart';
@@ -48,6 +49,7 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
   ClubPushTarget? _scheduledTarget;
+  VoidCallback? _stopWatchingAndroidBack;
 
   late final List<Widget> _pages;
   late final ApiClient _apiClient;
@@ -55,6 +57,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void initState() {
     super.initState();
+    _stopWatchingAndroidBack = watchAndroidBack(_handleAndroidBack);
 
     final authStorage = AuthStorage();
     final apiClient = _apiClient = widget.apiClient ?? ApiClient(authStorage);
@@ -80,6 +83,32 @@ class _MainScaffoldState extends State<MainScaffold> {
       _ServicesTab(apiClient: apiClient),
       _AdsTab(apiClient: apiClient),
     ];
+  }
+
+  @override
+  void dispose() {
+    _stopWatchingAndroidBack?.call();
+    super.dispose();
+  }
+
+  bool _handleAndroidBack() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.maybePop();
+      return true;
+    }
+    if (_currentIndex != 0) {
+      setState(() => _currentIndex = 0);
+      return true;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      const SnackBar(
+        content: Text('Appuie de nouveau sur Retour pour quitter.'),
+      ),
+    );
+    return false;
   }
 
   @override

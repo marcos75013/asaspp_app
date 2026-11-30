@@ -1,3 +1,5 @@
+import '../../features/association_selection/presentation/pages/association_welcome_page.dart';
+import '../../features/context/data/models/mobile_association_model.dart';
 import '../../features/notifications/data/club_push_target.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +46,8 @@ final GoRouter appRouter = GoRouter(
       if (parseClubPushTarget(state.uri) == null) return link.toString();
     }
     return switch (state.matchedLocation) {
+      '/association-welcome' when state.extra is! MobileAssociationModel =>
+        '/splash',
       '/association-selection' when state.extra is! MobileContextModel =>
         '/splash',
       '/covoiturage/create' || '/covoiturage/join'
@@ -72,6 +76,12 @@ final GoRouter appRouter = GoRouter(
           child: MainScaffold(pushTarget: parseClubPushTarget(state.uri)),
         );
       },
+    ),
+    GoRoute(
+      path: '/association-welcome',
+      builder: (_, state) => AssociationWelcomePage(
+        association: state.extra! as MobileAssociationModel,
+      ),
     ),
     GoRoute(
       path: '/association-selection',

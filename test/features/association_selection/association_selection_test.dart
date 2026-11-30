@@ -1,3 +1,12 @@
+import 'package:asaspp_app/features/association_selection/presentation/pages/association_welcome_page.dart';
+import 'package:asaspp_app/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:asaspp_app/features/auth/presentation/data/models/mobile_auth_api_service.dart';
+import 'package:asaspp_app/features/auth/presentation/data/models/mobile_login_request.dart';
+import 'package:asaspp_app/features/auth/presentation/data/models/mobile_login_response.dart';
+import 'package:asaspp_app/features/auth/presentation/widgets/login_form.dart';
+import 'package:asaspp_app/features/context/data/models/mobile_association_model.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:asaspp_app/core/network/api_client.dart';
 import 'package:asaspp_app/core/storage/auth_storage.dart';
 import 'package:asaspp_app/features/association_selection/presentation/pages/association_selection_page.dart';
@@ -18,7 +27,80 @@ class _ContextApi extends MobileContextApiService {
   Future<MobileContextModel> getContext() async => fixture;
 }
 
+class _AuthApi extends MobileAuthApiService {
+  _AuthApi() : super(ApiClient(AuthStorage()));
+
+  @override
+  Future<MobileLoginResponse> login(MobileLoginRequest request) async =>
+      const MobileLoginResponse(
+        token: 'test-session',
+        platformRole: 'NONE',
+        associations: [],
+      );
+}
+
 void main() {
+  testWidgets('single club login opens the animated club screen before home', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    final fixture = MobileContextModel.fromJson({
+      'user': {'id': 42},
+      'associations': [
+        {'id': 8, 'name': 'Club Unique', 'logoUrl': '/club-unique.png'},
+      ],
+    });
+    final auth = AuthCubit(
+      authApiService: _AuthApi(),
+      contextApiService: _ContextApi(fixture),
+      authStorage: AuthStorage(),
+    );
+    addTearDown(auth.close);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => BlocProvider.value(
+            value: auth,
+            child: const Scaffold(
+              body: SingleChildScrollView(child: LoginForm()),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/association-welcome',
+          builder: (_, state) => AssociationWelcomePage(
+            association: state.extra! as MobileAssociationModel,
+          ),
+        ),
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Accueil du club')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await auth.login(email: 'member@example.test', password: 'test');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(AssociationWelcomePage), findsOneWidget);
+    expect(find.text('Club Unique'), findsOneWidget);
+    expect(find.text('Accueil du club'), findsNothing);
+    final image = tester.widget<Image>(
+      find.descendant(
+        of: find.byType(AssociationWelcomePage),
+        matching: find.byType(Image),
+      ),
+    );
+    expect((image.image as NetworkImage).url, endsWith('/club-unique.png'));
+    expect(await AuthStorage().getActiveAssociationId(), 8);
+    await tester.pumpAndSettle();
+    expect(find.text('Accueil du club'), findsOneWidget);
+  });
+
   testWidgets(
     'switching club persists the id and reloads its identity and permissions',
     (tester) async {

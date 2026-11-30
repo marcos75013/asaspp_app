@@ -30,7 +30,12 @@ class _LoginFormState extends State<LoginForm> {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.authenticated) {
-          context.go('/home');
+          final association = state.mobileContext?.associations.firstOrNull;
+          if (association == null) {
+            context.go('/home');
+          } else {
+            context.go('/association-welcome', extra: association);
+          }
         } else if (state.status == AuthStatus.selectAssociation &&
             state.mobileContext != null) {
           context.go('/association-selection', extra: state.mobileContext);

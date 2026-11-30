@@ -35,6 +35,7 @@ void main() {
           {
             'id': 2,
             'name': 'Club B',
+            'logoUrl': '/club-b.png',
             'role': 'MEMBER',
             'modules': ['DOCUMENT_LIBRARY'],
           },
@@ -66,6 +67,14 @@ void main() {
       await tester.tap(find.text('Club B'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continuer'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Accueil du club'), findsNothing);
+      expect(find.text('Club A'), findsNothing);
+      expect(find.text('Club B'), findsOneWidget);
+      final logo = tester.widget<Image>(find.byType(Image));
+      expect((logo.image as NetworkImage).url, endsWith('/club-b.png'));
+      expect(await AuthStorage().getActiveAssociationId(), 2);
       await tester.pumpAndSettle();
       expect(find.text('Accueil du club'), findsOneWidget);
       expect(await AuthStorage().getActiveAssociationId(), 2);

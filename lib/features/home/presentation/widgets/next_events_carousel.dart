@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../cubit/home_cubit.dart';
 import '../cubit/home_state.dart';
 import '../pages/next_dive_card.dart';
-import '../../../carpool/presentation/carpool_route_args.dart';
-import '../../../context/cubit/context_cubit.dart';
 
 class NextEventsCarousel extends StatefulWidget {
   const NextEventsCarousel({super.key});
@@ -61,16 +58,6 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
 
         final currentIndex = _currentIndex.clamp(0, events.length - 1);
         final currentEvent = events[currentIndex];
-        final association = context
-            .watch<ContextCubit>()
-            .state
-            .context
-            ?.currentAssociation;
-        final routeArgs = CarpoolRouteArgs(
-          event: currentEvent,
-          association: association,
-        );
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -101,40 +88,6 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
                     ),
             ),
             const SizedBox(height: 12),
-            if (association?.modules.contains('CARPOOLING') == true)
-              Center(
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.88,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            context.push(
-                              '/covoiturage/create',
-                              extra: routeArgs,
-                            );
-                          },
-                          label: const Text('Proposer un trajet'),
-                          style: _carpoolButtonStyle(),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => context.push(
-                            '/covoiturage/join',
-                            extra: routeArgs,
-                          ),
-                          label: const Text('Voir les trajets'),
-                          style: _carpoolButtonStyle(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
             if (events.length > 1)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -156,15 +109,6 @@ class _NextEventsCarouselState extends State<NextEventsCarousel> {
           ],
         );
       },
-    );
-  }
-
-  ButtonStyle _carpoolButtonStyle() {
-    return OutlinedButton.styleFrom(
-      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-      foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 }

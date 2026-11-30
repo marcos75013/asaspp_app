@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../carpool/presentation/carpool_route_args.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../../home/data/models/next_event_model.dart';
 import 'event_discussion_page.dart';
@@ -75,6 +77,10 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
   @override
   Widget build(BuildContext context) {
     final e = widget.training;
+    final showCarpool =
+        widget.isEvent &&
+        widget.association?.modules.contains('CARPOOLING') == true &&
+        !e.startDate.isBefore(DateTime.now());
     final frequency = switch (e.recurrenceFrequency) {
       'WEEKLY' =>
         e.recurrenceInterval > 1
@@ -174,6 +180,15 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
                 label: const Text('Discussion de l’événement'),
                 onPressed: _openDiscussion,
               ),
+              if (showCarpool) ...[
+                const SizedBox(height: 8),
+                _EventCarpoolActions(
+                  args: CarpoolRouteArgs(
+                    event: e,
+                    association: widget.association,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
             ],
             Text('Participants', style: theme.textTheme.titleLarge),
@@ -251,6 +266,44 @@ class _TrainingDetailPageState extends State<TrainingDetailPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EventCarpoolActions extends StatelessWidget {
+  const _EventCarpoolActions({required this.args});
+
+  final CarpoolRouteArgs args;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final style = OutlinedButton.styleFrom(
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            style: style,
+            onPressed: () => context.push('/covoiturage/create', extra: args),
+            child: const Text(
+              'Proposer un trajet',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton(
+            style: style,
+            onPressed: () => context.push('/covoiturage/join', extra: args),
+            child: const Text('Voir les trajets', textAlign: TextAlign.center),
+          ),
+        ),
+      ],
     );
   }
 }

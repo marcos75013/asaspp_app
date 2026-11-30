@@ -294,7 +294,8 @@ void main() {
                   },
                 ],
               },
-              '/api/mobile/trainings/51/participants' => <dynamic>[],
+              '/api/mobile/trainings/51/participants' ||
+              '/api/mobile/events/42/participants' => <dynamic>[],
               '/api/mobile/events' => {
                 'content': [
                   {
@@ -448,6 +449,8 @@ void main() {
       expect(tester.getSize(profileAvatar), const Size.square(36));
       expect(tester.takeException(), isNull);
       expect(find.text('Sortie en mer'), findsOneWidget);
+      expect(find.text('Proposer un trajet'), findsNothing);
+      expect(find.text('Voir les trajets'), findsNothing);
       void expectSelection(int tab, String label) {
         final bar = tester.getRect(find.byType(CircleNavBar));
         final circleFinder = find.byType(AssociationNavigationIcon);
@@ -531,6 +534,12 @@ void main() {
       expectSelection(1, 'Agenda');
       expectClubHeader();
       expect(find.bySemanticsLabel('Ton agenda'), findsOneWidget);
+      await tester.tap(find.text('Sortie en mer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Proposer un trajet'), findsOneWidget);
+      expect(find.text('Voir les trajets'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Séance piscine'));
       await tester.pumpAndSettle();
       expect(find.text('Participants'), findsOneWidget);

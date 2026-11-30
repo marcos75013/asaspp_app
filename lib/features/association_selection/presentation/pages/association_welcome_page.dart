@@ -10,14 +10,25 @@ class AssociationWelcomePage extends StatelessWidget {
 
   final MobileAssociationModel association;
 
+  static final _appearance = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: CurveTween(curve: Curves.easeOutCubic),
+      weight: 850,
+    ),
+    TweenSequenceItem(tween: ConstantTween(1.0), weight: 2000),
+  ]);
+
   @override
   Widget build(BuildContext context) {
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final logo = association.logoUrl?.trim();
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final logoSize = (MediaQuery.sizeOf(context).shortestSide * 0.8)
+        .clamp(0.0, 420.0)
+        .toDouble();
     final fallback = Icon(
       Icons.groups_outlined,
-      size: 68,
+      size: logoSize / 2,
       color: theme.colorScheme.primary,
     );
     return Scaffold(
@@ -29,26 +40,27 @@ class AssociationWelcomePage extends StatelessWidget {
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
               duration: reduceMotion
-                  ? const Duration(milliseconds: 350)
-                  : const Duration(milliseconds: 850),
-              curve: Curves.easeOutCubic,
+                  ? const Duration(milliseconds: 2350)
+                  : const Duration(milliseconds: 2850),
               onEnd: () => context.go('/home'),
-              builder: (context, progress, child) => reduceMotion
-                  ? child!
-                  : Opacity(
-                      opacity: progress,
-                      child: Transform.scale(
-                        scale: 0.85 + 0.15 * progress,
-                        child: child,
-                      ),
-                    ),
+              builder: (context, progress, child) {
+                if (reduceMotion) return child!;
+                final visibility = _appearance.transform(progress);
+                return Opacity(
+                  opacity: visibility,
+                  child: Transform.scale(
+                    scale: 0.85 + 0.15 * visibility,
+                    child: child,
+                  ),
+                );
+              },
               child: Semantics(
                 liveRegion: true,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox.square(
-                      dimension: 132,
+                      dimension: logoSize,
                       child: logo == null || logo.isEmpty
                           ? fallback
                           : Image.network(

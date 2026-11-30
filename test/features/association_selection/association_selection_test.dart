@@ -97,6 +97,14 @@ void main() {
     );
     expect((image.image as NetworkImage).url, endsWith('/club-unique.png'));
     expect(await AuthStorage().getActiveAssociationId(), 8);
+    final splashLogo = find.descendant(
+      of: find.byType(AssociationWelcomePage),
+      matching: find.byType(Image),
+    );
+    expect(tester.getSize(splashLogo).width, greaterThan(300));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(AssociationWelcomePage), findsOneWidget);
+    expect(find.text('Accueil du club'), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('Accueil du club'), findsOneWidget);
   });

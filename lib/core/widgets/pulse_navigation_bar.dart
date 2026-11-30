@@ -50,6 +50,7 @@ class PulseNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
     final brightness = Theme.of(context).brightness;
     final theme = PulseTheme.build(brightness);
     final dark = brightness == Brightness.dark;
@@ -62,6 +63,10 @@ class PulseNavigationBar extends StatelessWidget {
       color: surface,
       child: SafeArea(
         top: false,
+        // Safari can report a zero inset even with rounded screen corners.
+        minimum: platform == TargetPlatform.iOS
+            ? const EdgeInsets.fromLTRB(10, 0, 10, 20)
+            : EdgeInsets.zero,
         child: ColoredBox(
           color: theme.scaffoldBackgroundColor,
           child: Padding(

@@ -99,7 +99,19 @@ class _LoginFormState extends State<LoginForm> {
                 }),
               ),
             ),
-            const SizedBox(height: 24),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: state.status == AuthStatus.loading
+                    ? null
+                    : () => context.push(
+                        '/forgot-password',
+                        extra: _emailController.text.trim(),
+                      ),
+                child: const Text('Mot de passe oublié ?'),
+              ),
+            ),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: FilledButton(

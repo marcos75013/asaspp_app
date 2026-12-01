@@ -32,6 +32,62 @@ void main() {
     expect(find.text('Se connecter'), findsOneWidget);
     expect(find.text('0'), findsNothing);
   });
+  testWidgets('forgotten password reuses the login email and validates it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const AsasppApp());
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Adresse e-mail'),
+      'membre@example.test',
+    );
+    await tester.tap(find.text('Mot de passe oublié ?'));
+    await tester.pumpAndSettle();
+    expect(find.text('membre@example.test'), findsWidgets);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Adresse e-mail'),
+      'adresse-incomplete',
+    );
+    await tester.tap(find.text('Envoyer le lien'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saisis une adresse e-mail valide.'), findsOneWidget);
+    await tester.tap(find.text('Retour à la connexion'));
+    await tester.pumpAndSettle();
+    expect(find.text('Se connecter'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a reset link opens without a session and mismatches are rejected',
+    (tester) async {
+      await tester.pumpWidget(const AsasppApp());
+      await tester.pumpAndSettle();
+      sessionExpired.value = true;
+      appRouter.go('/reset-password?token=${'a' * 43}');
+      await tester.pumpAndSettle();
+      expect(find.text('Changer mon mot de passe'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nouveau mot de passe'),
+        'synthetic-password-one',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Confirmer le mot de passe'),
+        'synthetic-password-two',
+      );
+      await tester.tap(find.text('Changer mon mot de passe'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Les mots de passe doivent être identiques.'),
+        findsOneWidget,
+      );
+
+      appRouter.go('/reset-password');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Demander un nouveau lien'));
+      await tester.pumpAndSettle();
+      expect(find.text('Envoyer le lien'), findsOneWidget);
+    },
+  );
+
   testWidgets('a closed session redirects protected navigation to login', (
     tester,
   ) async {

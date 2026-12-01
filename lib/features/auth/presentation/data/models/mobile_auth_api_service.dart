@@ -9,6 +9,17 @@ class MobileAuthApiService {
 
   Future<void> logout() => _apiClient.logout();
 
+  Future<void> requestPasswordReset(String email) => _apiClient.dio.post<void>(
+    '/api/mobile/auth/password-reset/request',
+    data: {'email': email},
+  );
+
+  Future<void> resetPassword(String token, String password) =>
+      _apiClient.dio.post<void>(
+        '/api/mobile/auth/password-reset/confirm',
+        data: {'token': token, 'password': password},
+      );
+
   Future<MobileLoginResponse> login(MobileLoginRequest request) async {
     final response = await _apiClient.dio.post(
       '/api/mobile/auth/token',

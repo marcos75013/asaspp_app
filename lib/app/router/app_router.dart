@@ -26,6 +26,7 @@ import '../../main_scaffold.dart';
 import '../../features/annonces/presentation/pages/ad_detail_page.dart';
 import '../../features/quiz/presentation/pages/quiz_page.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
+import '../../features/auth/presentation/pages/password_reset_page.dart';
 
 // Preserve a notification across a sign-in in the same app window.
 Uri? _pendingPushLink;
@@ -34,7 +35,12 @@ final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
   refreshListenable: sessionExpired,
   redirect: (context, state) {
-    if (sessionExpired.value && state.matchedLocation != '/login') {
+    if (sessionExpired.value &&
+        !const {
+          '/login',
+          '/forgot-password',
+          '/reset-password',
+        }.contains(state.matchedLocation)) {
       if (parseClubPushTarget(state.uri) != null) {
         _pendingPushLink = state.uri;
       }
@@ -133,6 +139,17 @@ final GoRouter appRouter = GoRouter(
       },
     ),
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (_, state) => PasswordResetPage(
+        initialEmail: state.extra is String ? state.extra! as String : '',
+      ),
+    ),
+    GoRoute(
+      path: '/reset-password',
+      builder: (_, state) =>
+          PasswordResetPage(token: state.uri.queryParameters['token'] ?? ''),
+    ),
     GoRoute(
       path: '/documents',
       builder: (context, state) => DocumentsLibraryPage(

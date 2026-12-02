@@ -23,6 +23,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> login({
     required String email,
     required String password,
+    int? preferredAssociationId,
   }) async {
     emit(state.copyWith(status: AuthStatus.loading, errorMessage: null));
 
@@ -46,10 +47,16 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      if (mobileContext.associations.length == 1) {
-        await _authStorage.saveActiveAssociationId(
-          mobileContext.associations.first.associationId,
-        );
+      final requestedAssociation = mobileContext.associations
+          .where((association) => association.associationId == preferredAssociationId)
+          .firstOrNull;
+      final activeAssociation = requestedAssociation ??
+          (mobileContext.associations.length == 1
+              ? mobileContext.associations.first
+              : null);
+
+      if (activeAssociation != null) {
+        await _authStorage.saveActiveAssociationId(activeAssociation.associationId);
 
         emit(state.copyWith(
           status: AuthStatus.authenticated,

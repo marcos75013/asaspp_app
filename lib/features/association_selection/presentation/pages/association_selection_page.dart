@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/storage/auth_storage.dart';
 import '../../../../core/network/api_client.dart';
@@ -7,7 +8,6 @@ import '../../../../core/widgets/pulse_association_header.dart';
 import '../../../context/data/models/association_role.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../../context/data/models/mobile_context_model.dart';
-import 'association_welcome_page.dart';
 
 class AssociationSelectionPage extends StatefulWidget {
   final MobileContextModel mobileContext;
@@ -23,7 +23,6 @@ class _AssociationSelectionPageState extends State<AssociationSelectionPage> {
   final AuthStorage _authStorage = AuthStorage();
 
   MobileAssociationModel? _selectedAssociation;
-  MobileAssociationModel? _openingAssociation;
   bool _loading = false;
   String? _error;
 
@@ -46,8 +45,10 @@ class _AssociationSelectionPageState extends State<AssociationSelectionPage> {
           association.associationId) {
         await ApiClient(_authStorage).releaseTalkPush();
       }
+      if (!mounted) return;
       await _authStorage.saveActiveAssociationId(association.associationId);
-      if (mounted) setState(() => _openingAssociation = association);
+      // Replace the stack so the old club's home and profile are disposed.
+      if (mounted) context.go('/association-welcome', extra: association);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -61,9 +62,6 @@ class _AssociationSelectionPageState extends State<AssociationSelectionPage> {
   Widget build(BuildContext context) {
     final associations = widget.mobileContext.associations;
     final theme = PulseTheme.build(Theme.of(context).brightness);
-    if (_openingAssociation case final opening?) {
-      return AssociationWelcomePage(association: opening);
-    }
     final colors = theme.colorScheme;
     return Theme(
       data: theme,

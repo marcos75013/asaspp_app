@@ -5,6 +5,8 @@ import 'package:asaspp_app/features/auth/presentation/data/models/mobile_login_r
 import 'package:asaspp_app/features/auth/presentation/data/models/mobile_login_response.dart';
 import 'package:asaspp_app/features/auth/presentation/widgets/login_form.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_association_model.dart';
+import 'package:asaspp_app/main_scaffold.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:asaspp_app/core/network/api_client.dart';
@@ -109,89 +111,153 @@ void main() {
     expect(find.text('Accueil du club'), findsOneWidget);
   });
 
-  testWidgets(
-    'switching club persists the id and reloads its identity and permissions',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({'active_association_id': 1});
-      final fixture = MobileContextModel.fromJson({
-        'user': {'id': 42},
-        'associations': [
-          {
-            'id': 1,
-            'name': 'Club A',
-            'role': 'ADMIN',
-            'modules': ['QUIZ'],
-          },
-          {
-            'id': 2,
-            'name': 'Club B',
-            'logoUrl': '/club-b.png',
-            'role': 'MEMBER',
-            'modules': ['DOCUMENT_LIBRARY'],
-          },
-        ],
-        'activeAssociation': {'id': 1, 'name': 'Club A', 'role': 'ADMIN'},
-      });
-      final router = GoRouter(
-        initialLocation: '/select',
-        routes: [
-          GoRoute(
-            path: '/select',
-            builder: (_, _) => AssociationSelectionPage(mobileContext: fixture),
+  testWidgets('switching from the profile reloads the home and its events', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'active_association_id': 1});
+    FlutterSecureStorage.setMockInitialValues({});
+    final fixture = MobileContextModel.fromJson({
+      'user': {'id': 42, 'firstName': 'Camille'},
+      'associations': [
+        {
+          'id': 1,
+          'name': 'Club A',
+          'role': 'ADMIN',
+          'modules': ['QUIZ', 'EVENTS'],
+        },
+        {
+          'id': 2,
+          'name': 'Club B',
+          'logoUrl': '/club-b.png',
+          'role': 'MEMBER',
+          'modules': ['DOCUMENT_LIBRARY', 'EVENTS'],
+        },
+      ],
+      'activeAssociation': {'id': 1, 'name': 'Club A', 'role': 'ADMIN'},
+    });
+    final storage = AuthStorage();
+    final apiClient = ApiClient(storage);
+    final eventRequests = <String>[];
+    apiClient.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          final club = request.headers['X-Association-Id'] as String?;
+          final events = request.path == '/api/mobile/events';
+          if (events && club != null && eventRequests.lastOrNull != club) {
+            eventRequests.add(club);
+          }
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              data: events
+                  ? {
+                      'content': [
+                        {
+                          'id': club == '1' ? 100 : 200,
+                          'title': club == '1'
+                              ? 'Rendez-vous A'
+                              : 'Rendez-vous B',
+                          'startDate': '2099-06-08T09:00:00',
+                        },
+                      ],
+                    }
+                  : <dynamic>[],
+            ),
+          );
+        },
+      ),
+    );
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => BlocProvider(
+            create: (_) => ContextCubit(
+              contextApiService: _ContextApi(fixture),
+              authStorage: storage,
+            )..loadContext(),
+            child: MainScaffold(apiClient: apiClient),
           ),
-          GoRoute(
-            path: '/home',
-            builder: (_, _) => const Scaffold(body: Text('Accueil du club')),
+        ),
+        GoRoute(
+          path: '/association-selection',
+          builder: (_, state) => AssociationSelectionPage(
+            mobileContext: state.extra! as MobileContextModel,
           ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<ListTile>(find.widgetWithText(ListTile, 'Club A'))
-            .selected,
-        isTrue,
-      );
-      await tester.tap(find.text('Club B'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Continuer'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Accueil du club'), findsNothing);
-      expect(find.text('Club A'), findsNothing);
-      expect(find.text('Club B'), findsOneWidget);
-      final logo = tester.widget<Image>(find.byType(Image));
-      expect((logo.image as NetworkImage).url, endsWith('/club-b.png'));
-      expect(await AuthStorage().getActiveAssociationId(), 2);
-      await tester.pumpAndSettle();
-      expect(find.text('Accueil du club'), findsOneWidget);
-      expect(await AuthStorage().getActiveAssociationId(), 2);
+        ),
+        GoRoute(
+          path: '/association-welcome',
+          builder: (_, state) => AssociationWelcomePage(
+            association: state.extra! as MobileAssociationModel,
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(find.text('Club A'), findsOneWidget);
+    expect(find.text('Rendez-vous A'), findsOneWidget);
+    expect(eventRequests, ['1']);
 
-      final updated = MobileContextModel.fromJson({
-        'user': {'id': 42},
-        'associations': [
-          {
-            'id': 2,
-            'name': 'Club B',
-            'logoUrl': '/club-b.png',
-            'role': 'MEMBER',
-            'modules': ['DOCUMENT_LIBRARY'],
-          },
-        ],
-      });
-      final cubit = ContextCubit(
-        contextApiService: _ContextApi(updated),
-        authStorage: AuthStorage(),
-      );
-      addTearDown(cubit.close);
-      await cubit.loadContext();
-      final association = cubit.state.context?.currentAssociation;
-      expect(association?.associationId, 2);
-      expect(association?.logoUrl, '/club-b.png');
-      expect(association?.role, AssociationRole.member);
-      expect(association?.modules, ['DOCUMENT_LIBRARY']);
-    },
-  );
+    Future<void> openAssociations() async {
+      await tester.tap(find.byTooltip('Mon profil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mes associations'));
+      await tester.pumpAndSettle();
+    }
+
+    await openAssociations();
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Club A')).selected,
+      isTrue,
+    );
+    await tester.tap(find.text('Club B'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final splash = find.byType(AssociationWelcomePage);
+    expect(
+      find.descendant(of: splash, matching: find.text('Club B')),
+      findsOneWidget,
+    );
+    final logo = tester.widget<Image>(
+      find.descendant(of: splash, matching: find.byType(Image)),
+    );
+    expect((logo.image as NetworkImage).url, endsWith('/club-b.png'));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(await storage.getActiveAssociationId(), 2);
+    expect(find.text('Club B'), findsOneWidget);
+    expect(find.text('Rendez-vous B'), findsOneWidget);
+    expect(find.text('Rendez-vous A'), findsNothing);
+    final homeContext = tester.element(find.byType(MainScaffold));
+    final association = homeContext
+        .read<ContextCubit>()
+        .state
+        .context
+        ?.currentAssociation;
+    expect(association?.role, AssociationRole.member);
+    expect(association?.modules, ['DOCUMENT_LIBRARY', 'EVENTS']);
+
+    await openAssociations();
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Club B')).selected,
+      isTrue,
+    );
+    await tester.tap(find.text('Club A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(await storage.getActiveAssociationId(), 1);
+    expect(find.text('Club A'), findsOneWidget);
+    expect(find.text('Rendez-vous A'), findsOneWidget);
+    expect(find.text('Rendez-vous B'), findsNothing);
+    expect(eventRequests, ['1', '2', '1']);
+  });
 }

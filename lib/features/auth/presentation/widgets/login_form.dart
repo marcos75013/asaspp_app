@@ -15,6 +15,7 @@ class _LoginFormState extends State<LoginForm> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _showPassword = false;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +114,7 @@ class _LoginFormState extends State<LoginForm> {
                     controller: _passwordController,
                     hint: "Mot de passe",
                     icon: Icons.lock_outline,
-                    obscure: true,
+                    isPassword: true,
                   ),
 
                   const SizedBox(height: 30),
@@ -139,6 +140,9 @@ class _LoginFormState extends State<LoginForm> {
                             _emailController.text.trim(),
                             password:
                             _passwordController.text.trim(),
+                            preferredAssociationId: int.tryParse(
+                              GoRouterState.of(context).uri.queryParameters['associationId'] ?? '',
+                            ),
                           );
                         }
                       },
@@ -174,11 +178,11 @@ class _LoginFormState extends State<LoginForm> {
     required TextEditingController controller,
     required String hint,
     required IconData icon,
-    bool obscure = false,
+    bool isPassword = false,
   }) {
     return TextFormField(
       controller: controller,
-      obscureText: obscure,
+      obscureText: isPassword && !_showPassword,
       style: const TextStyle(color: Colors.black87),
       validator: (value) =>
       value == null || value.isEmpty ? "Champ requis" : null,
@@ -186,6 +190,13 @@ class _LoginFormState extends State<LoginForm> {
         filled: true,
         fillColor: Colors.white.withOpacity(0.7),
         prefixIcon: Icon(icon, color: Colors.blueGrey),
+        suffixIcon: isPassword
+            ? IconButton(
+                tooltip: _showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe',
+                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              )
+            : null,
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.black45),
         border: OutlineInputBorder(

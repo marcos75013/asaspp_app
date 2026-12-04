@@ -18,6 +18,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: CreateAlbumForm(api: api)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Sortie');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Enregistrer'),
       140,
@@ -28,6 +30,7 @@ void main() {
           )
           .first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(api.body?['title'], 'Sortie');

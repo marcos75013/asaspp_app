@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image/image.dart' as img;
-import 'package:intl/intl.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/auth_storage.dart';
@@ -47,9 +46,7 @@ class MobileProfileApiService {
         'phone': phone.trim(),
         'currentPassword': currentPassword,
         if (shareBirthday != null) ...{
-          'birthDate': birthDate == null
-              ? null
-              : DateFormat('yyyy-MM-dd', 'en').format(birthDate),
+          'birthDate': birthDate?.toIso8601String().split('T').first,
           'shareBirthday': shareBirthday,
         },
       },

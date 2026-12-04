@@ -141,6 +141,32 @@ void main() {
     },
   );
 
+  test('profile edit writes the birth date and sharing preference', () async {
+    final storage = AuthStorage();
+    final adapter = RecordingAdapter();
+    final client = ApiClient(storage)..dio.httpClientAdapter = adapter;
+    final profile = MobileProfileApiService(client);
+
+    await profile.updateProfile(
+      email: 'new@example.test',
+      phone: '',
+      birthDate: DateTime(1995, 4, 7),
+      shareBirthday: true,
+    );
+    final saved = jsonDecode(adapter.bodies.single) as Map<String, dynamic>;
+    expect(saved['birthDate'], '1995-04-07');
+    expect(saved['shareBirthday'], isTrue);
+
+    await profile.updateProfile(
+      email: 'new@example.test',
+      phone: '',
+      shareBirthday: false,
+    );
+    final cleared = jsonDecode(adapter.bodies.last) as Map<String, dynamic>;
+    expect(cleared, containsPair('birthDate', null));
+    expect(cleared['shareBirthday'], isFalse);
+  });
+
   test('401 expires session while 403 preserves it', () async {
     final adapter = RecordingAdapter()..statusCode = 403;
     final storage = AuthStorage();

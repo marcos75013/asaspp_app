@@ -14,6 +14,7 @@ import 'dive_profile_page.dart';
 import 'buoyancy_page.dart';
 import 'lung_ballast_page.dart';
 import 'orientation_page.dart';
+import 'physics_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -139,6 +140,21 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.science_outlined),
+                  title: const Text('Les lois physiques'),
+                  subtitle: const Text(
+                    'Quatre expériences interactives · Tous niveaux',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PhysicsPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.explore_outlined),

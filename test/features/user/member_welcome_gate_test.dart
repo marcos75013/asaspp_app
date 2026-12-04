@@ -31,6 +31,9 @@ class _Profiles extends MobileProfileApiService {
 
   int deferred = 0;
   int birthdayChecks = 0;
+  List<({String name, String? avatarUrl})> greetings = [
+    (name: 'Camille', avatarUrl: null),
+  ];
   String? savedPhone;
   DateTime? savedBirthDate;
   bool? savedConsent;
@@ -59,7 +62,7 @@ class _Profiles extends MobileProfileApiService {
   Future<List<({String name, String? avatarUrl})>>
   claimBirthdayGreetings() async {
     birthdayChecks++;
-    return [(name: 'Camille', avatarUrl: null)];
+    return greetings;
   }
 }
 
@@ -76,20 +79,30 @@ MobileUserModel _member({bool pending = false, DateTime? birthDate}) =>
 Future<_Profiles> _mount(
   WidgetTester tester,
   MobileUserModel member,
-  ThemeData theme,
-) async {
-  await tester.binding.setSurfaceSize(const Size(390, 844));
+  ThemeData theme, {
+  Size screen = const Size(390, 844),
+  bool reducedMotion = false,
+  List<({String name, String? avatarUrl})>? greetings,
+}) async {
+  await tester.binding.setSurfaceSize(screen);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final client = ApiClient(AuthStorage());
   final cubit = _MemberContext(client, member);
   addTearDown(cubit.close);
   final profiles = _Profiles(client);
+  if (greetings != null) profiles.greetings = greetings;
 
   await tester.pumpWidget(
     BlocProvider<ContextCubit>.value(
       value: cubit,
       child: MaterialApp(
         theme: theme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(disableAnimations: reducedMotion),
+          child: child!,
+        ),
         home: BlocBuilder<ContextCubit, ContextState>(
           builder: (_, state) => MemberWelcomeGate(
             user: state.context!.user,
@@ -106,6 +119,33 @@ Future<_Profiles> _mount(
 }
 
 void main() {
+  testWidgets('affiche plusieurs anniversaires sur un petit écran', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      _member(),
+      ThemeData.light(),
+      screen: const Size(320, 568),
+      reducedMotion: true,
+      greetings: [
+        (name: 'Camille', avatarUrl: null),
+        (name: 'Sacha', avatarUrl: null),
+      ],
+    );
+    expect(find.text('Camille'), findsOneWidget);
+    expect(find.text('Sacha'), findsOneWidget);
+    expect(
+      find.text('Tout le club vous souhaite une très belle journée !'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Continuer'));
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Accueil du club'), findsOneWidget);
+  });
+
   testWidgets('diffère la saisie et ne rejoue pas le souhait dans la journée', (
     tester,
   ) async {
@@ -116,13 +156,13 @@ void main() {
     );
     expect(find.text('Complète ton profil'), findsOneWidget);
     expect(find.text('Choisir une photo'), findsOneWidget);
-    expect(find.text('Joyeux anniversaire !'), findsNothing);
+    expect(find.bySemanticsLabel('Joyeux anniversaire !'), findsNothing);
 
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
     expect(service.deferred, 1);
     expect(find.text('Complète ton profil'), findsNothing);
-    expect(find.text('Joyeux anniversaire !'), findsOneWidget);
+    expect(find.bySemanticsLabel('Joyeux anniversaire !'), findsOneWidget);
     expect(find.text('Camille'), findsOneWidget);
 
     await tester.tap(find.text('Continuer'));
@@ -131,7 +171,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(service.birthdayChecks, 1);
-    expect(find.text('Joyeux anniversaire !'), findsNothing);
+    expect(find.bySemanticsLabel('Joyeux anniversaire !'), findsNothing);
   });
 
   testWidgets('enregistre le téléphone, la date et le choix de partage', (

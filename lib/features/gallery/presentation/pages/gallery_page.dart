@@ -235,8 +235,11 @@ class _GalleryPageState extends State<GalleryPage> {
                               childAspectRatio: 1.35,
                             ),
                         itemCount: galleries.length - 1,
-                        itemBuilder: (context, index) =>
-                            buildGalleryCard(galleries[index + 1], 1.35),
+                        itemBuilder: (context, index) => buildGalleryCard(
+                          galleries[index + 1],
+                          1.35,
+                          useThumbnail: true,
+                        ),
                       ),
                     ),
                   ],
@@ -374,19 +377,23 @@ class _GalleryPageState extends State<GalleryPage> {
     );
   }
 
-  Widget buildGalleryCard(GalleryModel gallery, double aspectRatio) =>
-      AlbumCover(
-        album: gallery,
-        aspectRatio: aspectRatio,
-        showPhotoCount: true,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => GalleryDetailPage(
-              gallery: gallery,
-              association: widget.association,
-              alerts: widget.alerts,
-            ),
-          ),
+  Widget buildGalleryCard(
+    GalleryModel gallery,
+    double aspectRatio, {
+    bool useThumbnail = false,
+  }) => AlbumCover(
+    album: gallery,
+    aspectRatio: aspectRatio,
+    showPhotoCount: true,
+    useThumbnail: useThumbnail,
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GalleryDetailPage(
+          gallery: gallery,
+          association: widget.association,
+          alerts: widget.alerts,
         ),
-      );
+      ),
+    ),
+  );
 }

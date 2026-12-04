@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/pulse_theme.dart';
+import '../../data/models/gallery_image_url.dart';
 import '../../data/models/gallery_model.dart';
 
 class AlbumCover extends StatelessWidget {
@@ -11,17 +12,23 @@ class AlbumCover extends StatelessWidget {
     required this.aspectRatio,
     this.onTap,
     this.showPhotoCount = false,
+    this.useThumbnail = false,
   });
 
   final GalleryModel album;
   final double aspectRatio;
   final VoidCallback? onTap;
   final bool showPhotoCount;
+  final bool useThumbnail;
 
   @override
   Widget build(BuildContext context) {
     final date = DateFormat('dd/MM/yyyy').format(album.date);
     final photoCount = album.photos.length;
+    final original = album.coverImage;
+    final cover = useThumbnail
+        ? original.galleryThumbnail
+        : original.galleryPreview;
     return AspectRatio(
       aspectRatio: aspectRatio,
       child: Material(
@@ -30,7 +37,7 @@ class AlbumCover extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            GalleryImage(url: album.coverImage),
+            GalleryImage(url: cover ?? original),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -102,6 +109,10 @@ class GalleryImage extends StatelessWidget {
     if (url.trim().isEmpty) return fallback;
     return Image.network(
       url,
+      frameBuilder: (context, child, frame, synchronous) =>
+          synchronous || frame != null
+          ? child
+          : ColoredBox(color: Theme.of(context).colorScheme.surface),
       fit: BoxFit.cover,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => fallback,

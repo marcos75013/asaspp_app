@@ -9,6 +9,7 @@ import '../../../../core/widgets/member_avatar.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../../../user/data/profile_updates.dart';
+import '../../data/models/gallery_image_url.dart';
 import '../../data/models/gallery_model.dart';
 import '../../data/models/photo_discussion.dart';
 import '../../data/services/photo_interactions_api_service.dart';
@@ -42,6 +43,7 @@ class GalleryDetailPage extends StatelessWidget {
           actions: [ClubAlertsAction(alerts: alerts)],
         ),
         body: CustomScrollView(
+          cacheExtent: 0,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
@@ -93,7 +95,11 @@ class GalleryDetailPage extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      GalleryImage(url: gallery.photos[index]),
+                      GalleryImage(
+                        url:
+                            gallery.photos[index].galleryThumbnail ??
+                            gallery.photos[index],
+                      ),
                       Material(
                         type: MaterialType.transparency,
                         child: InkWell(
@@ -337,9 +343,14 @@ class _AlbumPhotoViewerState extends State<_AlbumPhotoViewer> {
                   color: theme.scaffoldBackgroundColor,
                 ),
                 itemCount: widget.gallery.photos.length,
+                loadingBuilder: (_, _) =>
+                    const Center(child: Text('Chargement de la photo…')),
                 builder: (context, index) {
+                  final original = widget.gallery.photos[index];
                   return PhotoViewGalleryPageOptions(
-                    imageProvider: NetworkImage(widget.gallery.photos[index]),
+                    imageProvider: NetworkImage(
+                      original.galleryPreview ?? original,
+                    ),
                     errorBuilder: (_, _, _) => const Center(
                       child: Text('Impossible d’afficher cette photo.'),
                     ),

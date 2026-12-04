@@ -1,3 +1,5 @@
+import '../../gallery/data/models/gallery_image_url.dart';
+
 class AdminAlbum {
   const AdminAlbum({
     required this.id,
@@ -49,28 +51,6 @@ class AdminAlbumPhoto {
   final String url;
   final String name;
 
-  String? get thumbnailUrl => _variantUrl('thumb');
-  String? get previewUrl => _variantUrl('preview');
-
-  String? _variantUrl(String variant) {
-    final original = Uri.tryParse(url);
-    final segments = original?.pathSegments;
-    if (original == null ||
-        segments == null ||
-        segments.length != 5 ||
-        segments[0] != 'uploads' ||
-        segments[1] != 'gallery') {
-      return null;
-    }
-    return original
-        .replace(
-          pathSegments: [
-            'uploads',
-            'gallery-preview',
-            ...segments.skip(2),
-            variant,
-          ],
-        )
-        .toString();
-  }
+  String? get thumbnailUrl => url.galleryThumbnail;
+  String? get previewUrl => url.galleryPreview;
 }

@@ -32,6 +32,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:photo_view/photo_view_gallery.dart';
 
 class _DemoContext extends ContextCubit {
   _DemoContext({bool marketplace = true, String role = 'ADMIN'})
@@ -274,8 +276,8 @@ void main() {
                   'title': 'Sortie en fosse',
                   'outingDate': '2026-11-26',
                   'photos': [
-                    {'url': 'https://example.test/photo-1.jpg', 'position': 0},
-                    {'url': 'https://example.test/photo-2.jpg', 'position': 1},
+                    {'url': '/uploads/gallery/1/19/photo-1.jpg', 'position': 0},
+                    {'url': '/uploads/gallery/1/19/photo-2.jpg', 'position': 1},
                   ],
                 },
                 {
@@ -623,10 +625,40 @@ void main() {
       expect(find.text('Les meilleurs moments'), findsOneWidget);
       expectClubHeader(withBell: true);
       expect(find.text('2 photos'), findsOneWidget);
+      final imageUrls = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((image) => image.image)
+          .whereType<NetworkImage>()
+          .map((image) => Uri.parse(image.url).path)
+          .where((path) => path.startsWith('/uploads/gallery'))
+          .toList();
+      expect(
+        imageUrls,
+        unorderedEquals([
+          '/uploads/gallery-preview/1/19/photo-1.jpg/preview',
+          '/uploads/gallery-preview/1/19/photo-1.jpg/thumb',
+          '/uploads/gallery-preview/1/19/photo-2.jpg/thumb',
+        ]),
+      );
       await _capture(tester, capture, 'album-${brightness.name}');
       await tester.tap(find.bySemanticsLabel('Ouvrir la photo 2'));
       await tester.pumpAndSettle();
       expect(find.text('2 / 2'), findsOneWidget);
+      final fullScreen = find.byType(PhotoView);
+      String currentPhoto() =>
+          (tester.widget<PhotoView>(fullScreen).imageProvider as NetworkImage)
+              .url;
+      expect(
+        currentPhoto(),
+        endsWith('/gallery-preview/1/19/photo-2.jpg/preview'),
+      );
+      await tester.drag(find.byType(PhotoViewGallery), const Offset(310, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(
+        currentPhoto(),
+        endsWith('/gallery-preview/1/19/photo-1.jpg/preview'),
+      );
       expect(tester.takeException(), isNull);
       await tester.pageBack();
       await tester.pumpAndSettle();

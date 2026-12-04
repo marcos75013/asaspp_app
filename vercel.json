@@ -4,7 +4,8 @@
   "outputDirectory": "build/web",
   "git": {
     "deploymentEnabled": {
-      "codex/academy-m00-local": false
+      "codex/academy-m00-local": false,
+      "codex/academy-m01-home": false
     }
   }
 }

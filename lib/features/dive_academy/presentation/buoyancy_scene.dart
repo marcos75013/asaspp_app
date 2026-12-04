@@ -7,10 +7,12 @@ class BuoyancyScene extends StatelessWidget {
     required this.depth,
     required this.volume,
     required this.reducedMotion,
+    this.lungFraction,
   });
   final double depth;
   final double volume;
   final bool reducedMotion;
+  final double? lungFraction;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -37,7 +39,9 @@ class BuoyancyScene extends StatelessWidget {
                     left: (bounds.maxWidth - width) / 2 + 12,
                     width: width,
                     height: 85,
-                    child: CustomPaint(painter: _DiverPainter(volume)),
+                    child: CustomPaint(
+                      painter: _DiverPainter(volume, lungFraction),
+                    ),
                   ),
                 ],
               );
@@ -90,8 +94,9 @@ class _WaterPainter extends CustomPainter {
 }
 
 class _DiverPainter extends CustomPainter {
-  const _DiverPainter(this.volume);
+  const _DiverPainter(this.volume, this.lungFraction);
   final double volume;
+  final double? lungFraction;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
@@ -165,6 +170,26 @@ class _DiverPainter extends CustomPainter {
       ),
       Paint()..color = const Color(0xff102b40),
     );
+    if (lungFraction != null) {
+      final lungs = Paint()..color = const Color(0xffffd184);
+      final radius = 4 + lungFraction! * 3;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(137, 38),
+          width: 23,
+          height: radius * 2,
+        ),
+        lungs,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(137, 50),
+          width: 23,
+          height: radius * 2,
+        ),
+        lungs,
+      );
+    }
     final hose = Paint()
       ..color = const Color(0xffb7e5df)
       ..strokeWidth = 3
@@ -182,5 +207,5 @@ class _DiverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DiverPainter oldDelegate) =>
-      volume != oldDelegate.volume;
+      volume != oldDelegate.volume || lungFraction != oldDelegate.lungFraction;
 }

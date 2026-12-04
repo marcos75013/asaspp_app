@@ -12,6 +12,7 @@ import 'gas_consumption_page.dart';
 import 'instrument_page.dart';
 import 'dive_profile_page.dart';
 import 'buoyancy_page.dart';
+import 'lung_ballast_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -248,6 +249,21 @@ class _AcademyHome extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => BuoyancyPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.air),
+                  title: const Text('Poumon ballast'),
+                  subtitle: const Text(
+                    'Observe une respiration normale · N1–N2',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LungBallastPage(clubId: clubId),
                     ),
                   ),
                 ),

@@ -176,6 +176,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
       MobileProfileApiService(ApiClient(AuthStorage()));
   PreparedAvatar? _preview;
   bool _busy = false;
+  String _busyLabel = 'Traitement de la photo…';
   String? _error;
 
   @override
@@ -196,13 +197,14 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
   }
 
   Future<void> _choose() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
     try {
       final image = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (image == null) return;
+      setState(() {
+        _busy = true;
+        _busyLabel = 'Préparation de la photo…';
+        _error = null;
+      });
       final preview = await AvatarPreparer().prepare(image);
       if (mounted) setState(() => _preview = preview);
     } catch (error) {
@@ -223,6 +225,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
     if (preview == null) return;
     setState(() {
       _busy = true;
+      _busyLabel = 'Enregistrement de la photo…';
       _error = null;
     });
     try {
@@ -243,6 +246,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
   Future<void> _delete() async {
     setState(() {
       _busy = true;
+      _busyLabel = 'Suppression de la photo…';
       _error = null;
     });
     try {
@@ -279,7 +283,29 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
                 backgroundImage: MemoryImage(_preview!.bytes),
               ),
             const SizedBox(height: 12),
-            if (_busy) const CircularProgressIndicator(),
+            if (_busy)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 8,
+                ),
+                child: Column(
+                  children: [
+                    LinearProgressIndicator(
+                      minHeight: 3,
+                      backgroundColor: Colors.blueGrey.shade100,
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      _busyLabel,
+                      style: const TextStyle(
+                        color: Colors.black54,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (_error != null)
               Text(
                 _error!,

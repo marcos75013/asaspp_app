@@ -17,6 +17,7 @@ void main() {
     final api = FakeAlbum();
     await tester.pumpWidget(MaterialApp(home: CreateAlbumForm(api: api)));
     await tester.pumpAndSettle();
+    expect(find.textContaining('50 photos maximum'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, 'Sortie');
     await tester.ensureVisible(find.text('Enregistrer'));
     await tester.tap(find.text('Enregistrer'));

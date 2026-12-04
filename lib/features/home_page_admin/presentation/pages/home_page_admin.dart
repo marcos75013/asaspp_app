@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:asaspp_app/features/home_page_admin/presentation/pages/chinese_profile_form.dart';
-import 'package:asaspp_app/features/home_page_admin/presentation/pages/create_album_form.dart';
+import 'package:asaspp_app/features/home_page_admin/presentation/pages/album_management_page.dart';
 import 'package:asaspp_app/features/home_page_admin/presentation/pages/create_event_form.dart';
 import 'package:asaspp_app/features/home_page_admin/presentation/pages/create_training_form.dart';
 import 'package:asaspp_app/features/home_page_admin/presentation/pages/payment_link_form.dart';
@@ -266,7 +266,9 @@ class _AdminCardState extends State<_AdminCard> {
 
                     color: Colors.white.withValues(alpha: 0.15),
 
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
 
                     boxShadow: [
                       BoxShadow(
@@ -443,9 +445,9 @@ final List<AdminCardModel> adminCards = [
     page: const ChineseProfileForm(),
   ),
   AdminCardModel(
-    title: "Album photo",
+    title: "Gérer les albums photos",
     icon: Icons.photo_library,
     image: "https://images.unsplash.com/photo-1492724441997-5dc865305da7?w=600",
-    page: const CreateAlbumForm(),
+    page: const AlbumManagementPage(),
   ),
 ];

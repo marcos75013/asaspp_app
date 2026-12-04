@@ -10,6 +10,7 @@ import 'equipment_page.dart';
 import 'risk_classification_page.dart';
 import 'gas_consumption_page.dart';
 import 'instrument_page.dart';
+import 'dive_profile_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -220,6 +221,19 @@ class _AcademyHome extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => GasConsumptionPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.show_chart),
+                  title: const Text('Profil de plongée'),
+                  subtitle: const Text('Déplace les points du profil fictif'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DiveProfilePage(clubId: clubId),
                     ),
                   ),
                 ),

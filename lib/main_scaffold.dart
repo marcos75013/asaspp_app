@@ -8,6 +8,8 @@ import 'core/widgets/pulse_navigation_bar.dart';
 import 'core/widgets/pulse_page_header.dart';
 import 'core/widgets/pulse_section_title.dart';
 import 'core/widgets/pulse_service_tile.dart';
+import 'features/user/data/services/mobile_profile_api_service.dart';
+import 'features/user/presentation/pages/member_welcome_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -53,6 +55,7 @@ class _MainScaffoldState extends State<MainScaffold> {
 
   late final List<Widget> _pages;
   late final ApiClient _apiClient;
+  late final _memberProfile = MobileProfileApiService(_apiClient);
 
   @override
   void initState() {
@@ -214,7 +217,12 @@ class _MainScaffoldState extends State<MainScaffold> {
                   }
                 });
               }
-              return shell;
+              return MemberWelcomeGate(
+                user: profile.user,
+                service: _memberProfile,
+                enabled: target == null && association != null,
+                child: shell,
+              );
             },
           ),
         );

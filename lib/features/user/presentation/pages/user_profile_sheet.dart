@@ -15,6 +15,34 @@ import '../../../context/cubit/context_state.dart';
 import '../../data/profile_updates.dart';
 import '../../data/services/mobile_profile_api_service.dart';
 
+Future<void> showMemberOnboarding(
+  BuildContext context,
+  MobileUserModel user,
+  MobileProfileApiService service,
+) {
+  final cubit = context.read<ContextCubit>();
+  final theme = PulseTheme.build(Theme.of(context).brightness);
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => Theme(
+      data: theme,
+      child: BlocProvider.value(
+        value: cubit,
+        child: _EditProfileDialog(
+          user: user,
+          profileService: service,
+          onboarding: true,
+        ),
+      ),
+    ),
+  );
+}
+
+String _birthDateLabel(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')}/'
+    '${date.month.toString().padLeft(2, '0')}/${date.year}';
+
 class UserProfileSheet extends StatelessWidget {
   final MobileUserModel user;
   final MobileAssociationModel? association;
@@ -93,6 +121,14 @@ class UserProfileSheet extends StatelessWidget {
                       colors,
                     ),
                     _profileTile(
+                      Icons.cake_outlined,
+                      'Date de naissance',
+                      user.birthDate == null
+                          ? 'Non renseignée'
+                          : _birthDateLabel(user.birthDate!),
+                      colors,
+                    ),
+                    _profileTile(
                       Icons.groups_outlined,
                       'Association active',
                       association?.associationName ?? 'Non renseignée',
@@ -164,7 +200,12 @@ class UserProfileSheet extends StatelessWidget {
 class _ProfileAvatarControls extends StatefulWidget {
   final MobileUserModel user;
   final MobileProfileApiService? profileService;
-  const _ProfileAvatarControls({required this.user, this.profileService});
+  final ValueChanged<bool>? onUploadBusy;
+  const _ProfileAvatarControls({
+    required this.user,
+    this.profileService,
+    this.onUploadBusy,
+  });
 
   @override
   State<_ProfileAvatarControls> createState() => _ProfileAvatarControlsState();
@@ -182,7 +223,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
   @override
   void initState() {
     super.initState();
-    _refresh();
+    if (widget.onUploadBusy == null) _refresh();
   }
 
   Future<void> _refresh() async {
@@ -197,6 +238,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
   }
 
   Future<void> _choose() async {
+    widget.onUploadBusy?.call(true);
     setState(() {
       _busy = true;
       _error = null;
@@ -206,7 +248,9 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
       if (image == null || !mounted) return;
       setState(() => _progress = 'Préparation de la photo…');
       final preview = await AvatarPreparer().prepare(image);
-      if (mounted) setState(() => _preview = preview);
+      if (!mounted) return;
+      setState(() => _preview = preview);
+      if (widget.onUploadBusy != null) await _save();
     } catch (error) {
       if (mounted) {
         setState(
@@ -221,6 +265,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
           _busy = false;
           _progress = null;
         });
+        widget.onUploadBusy?.call(false);
       }
     }
   }
@@ -318,7 +363,11 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
                 if (_preview != null)
                   TextButton(
                     onPressed: _busy ? null : _save,
-                    child: const Text('Enregistrer'),
+                    child: Text(
+                      widget.onUploadBusy == null
+                          ? 'Enregistrer'
+                          : 'Enregistrer la photo',
+                    ),
                   ),
                 if (user.avatarUrl != null)
                   TextButton(
@@ -337,7 +386,12 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
 class _EditProfileDialog extends StatefulWidget {
   final MobileUserModel user;
   final MobileProfileApiService? profileService;
-  const _EditProfileDialog({required this.user, this.profileService});
+  final bool onboarding;
+  const _EditProfileDialog({
+    required this.user,
+    this.profileService,
+    this.onboarding = false,
+  });
   @override
   State<_EditProfileDialog> createState() => _EditProfileDialogState();
 }
@@ -347,7 +401,13 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   late final _email = TextEditingController(text: widget.user.email);
   late final _phone = TextEditingController(text: widget.user.phone ?? '');
   final _password = TextEditingController();
+  late DateTime? _birthDate = widget.user.birthDate;
+  late bool _shareBirthday = widget.user.shareBirthday;
+  late final _service =
+      widget.profileService ??
+      MobileProfileApiService(ApiClient(AuthStorage()));
   bool _busy = false;
+  bool _avatarBusy = false;
   String? _error;
   bool get _emailChanged => _email.text.trim() != widget.user.email;
 
@@ -366,14 +426,13 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       _error = null;
     });
     try {
-      final user =
-          await (widget.profileService ??
-                  MobileProfileApiService(ApiClient(AuthStorage())))
-              .updateProfile(
-                email: _email.text,
-                phone: _phone.text,
-                currentPassword: _emailChanged ? _password.text : null,
-              );
+      final user = await _service.updateProfile(
+        email: _email.text,
+        phone: _phone.text,
+        currentPassword: _emailChanged ? _password.text : null,
+        birthDate: _birthDate,
+        shareBirthday: _shareBirthday,
+      );
       if (!mounted) return;
       context.read<ContextCubit>().updateUser(user);
       notifyProfileUpdated();
@@ -394,71 +453,176 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
     }
   }
 
+  Future<void> _chooseBirthDate() async {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final chosen = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(now.year - 30, now.month, now.day),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      helpText: 'Date de naissance',
+    );
+    if (chosen != null && mounted) setState(() => _birthDate = chosen);
+  }
+
+  Future<void> _later() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final user = await _service.deferSetup();
+      if (!mounted) return;
+      context.read<ContextCubit>().updateUser(user);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tu peux compléter ton profil dans Profil → Mes informations.',
+          ),
+        ),
+      );
+      Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Impossible d’enregistrer ce choix. Réessaie.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Modifier mon profil'),
-    content: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'E-mail',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (_) => setState(() {}),
-              validator: (value) =>
-                  RegExp(
-                    r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                  ).hasMatch(value?.trim() ?? '')
-                  ? null
-                  : 'Saisis une adresse e-mail valide.',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              maxLength: 40,
-              decoration: const InputDecoration(
-                labelText: 'Téléphone',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            if (_emailChanged)
-              TextFormField(
-                controller: _password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Mot de passe actuel',
-                  border: OutlineInputBorder(),
-                  helperText: 'Requis pour modifier ton e-mail de connexion.',
+  Widget build(BuildContext context) => PopScope(
+    canPop: !widget.onboarding && !_busy,
+    child: AlertDialog(
+      title: Text(
+        widget.onboarding ? 'Complète ton profil' : 'Modifier mon profil',
+      ),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.onboarding) ...[
+                const Text(
+                  'Ajoute une photo, ton téléphone et ta date de naissance. '
+                  'Tu peux aussi le faire plus tard dans Profil → Mes informations.',
                 ),
-                validator: (value) => (value == null || value.isEmpty)
-                    ? 'Saisis ton mot de passe actuel.'
-                    : null,
+                const SizedBox(height: 12),
+                _ProfileAvatarControls(
+                  user: widget.user,
+                  profileService: _service,
+                  onUploadBusy: (busy) => setState(() => _avatarBusy = busy),
+                ),
+              ],
+              if (!widget.onboarding)
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'E-mail',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  validator: (value) =>
+                      RegExp(
+                        r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                      ).hasMatch(value?.trim() ?? '')
+                      ? null
+                      : 'Saisis une adresse e-mail valide.',
+                ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                maxLength: 40,
+                decoration: const InputDecoration(
+                  labelText: 'Téléphone',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            if (_error != null)
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Date de naissance'),
+                subtitle: Text(
+                  _birthDate == null
+                      ? 'Facultative'
+                      : _birthDateLabel(_birthDate!),
+                ),
+                leading: const Icon(Icons.cake_outlined),
+                onTap: _busy ? null : _chooseBirthDate,
+                trailing: _birthDate == null
+                    ? const Icon(Icons.chevron_right)
+                    : IconButton(
+                        tooltip: 'Effacer la date de naissance',
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                _birthDate = null;
+                                _shareBirthday = false;
+                              }),
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _shareBirthday,
+                title: const Text('Célébrer mon anniversaire'),
+                subtitle: const Text(
+                  'Le jour J, montre mon prénom et ma photo aux membres de mes clubs.',
+                ),
+                onChanged: _busy || _birthDate == null
+                    ? null
+                    : (value) => setState(() => _shareBirthday = value),
+              ),
               Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                'Ton téléphone et ta date de naissance sont visibles par les administrateurs de tes associations.',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-          ],
+              if (_emailChanged)
+                TextFormField(
+                  controller: _password,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Mot de passe actuel',
+                    border: OutlineInputBorder(),
+                    helperText: 'Requis pour modifier ton e-mail de connexion.',
+                  ),
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Saisis ton mot de passe actuel.'
+                      : null,
+                ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+            ],
+          ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: _busy || _avatarBusy
+              ? null
+              : widget.onboarding
+              ? _later
+              : () => Navigator.pop(context),
+          child: Text(widget.onboarding ? 'Plus tard' : 'Annuler'),
+        ),
+        FilledButton(
+          onPressed: _busy || _avatarBusy ? null : _save,
+          child: Text(
+            _busy
+                ? 'Enregistrement…'
+                : widget.onboarding
+                ? 'Continuer'
+                : 'Enregistrer',
+          ),
+        ),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const Text('Annuler'),
-      ),
-      FilledButton(
-        onPressed: _busy ? null : _save,
-        child: Text(_busy ? 'Enregistrement…' : 'Enregistrer'),
-      ),
-    ],
   );
 }

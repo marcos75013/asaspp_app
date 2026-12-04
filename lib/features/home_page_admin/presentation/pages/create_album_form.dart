@@ -392,19 +392,22 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
                     if (_saved.isNotEmpty)
                       const Padding(
                         padding: EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'Ouvre l’aperçu d’une photo en touchant son icône.',
-                        ),
+                        child: Text('Photos de l’album'),
                       ),
                   ],
                 ),
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverList.builder(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 144,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                ),
                 itemCount: _saved.length,
-                itemBuilder: (_, index) => _photoRow(_saved[index]),
+                itemBuilder: (_, index) => _photoTile(_saved[index]),
               ),
             ),
             if (_albumId != null)
@@ -424,62 +427,127 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
     ),
   );
 
-  Widget _photoRow(AdminAlbumPhoto photo) => Card(
-    key: ValueKey(photo.id),
-    child: ListTile(
-      leading: IconButton(
-        tooltip: 'Voir la photo ${photo.name}',
-        onPressed: () => _previewPhoto(photo),
-        icon: const Icon(Icons.image_outlined),
-      ),
-      title: Text(photo.name, overflow: TextOverflow.ellipsis),
-      subtitle: _cover == photo.id || (_cover == null && photo == _saved.first)
-          ? const Text('Couverture')
-          : null,
-      trailing: PopupMenuButton<String>(
-        enabled: !_busy,
-        tooltip: 'Gérer ${photo.name}',
-        onSelected: (action) =>
-            action == 'cover' ? _setCover(photo) : _deletePhoto(photo),
-        itemBuilder: (_) => [
-          if (photo.id != _cover)
-            const PopupMenuItem(
-              value: 'cover',
-              child: Text('Définir en couverture'),
+  Widget _photoTile(AdminAlbumPhoto photo) {
+    final colors = Theme.of(context).colorScheme;
+    final thumbnail = photo.thumbnailUrl;
+    final isCover =
+        _cover == photo.id || (_cover == null && photo == _saved.first);
+    const placeholder = Center(child: Icon(Icons.image_outlined));
+    return Card(
+      key: ValueKey(photo.id),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (thumbnail == null)
+            placeholder
+          else
+            Image.network(
+              const ApiConfig().resolveUrl(thumbnail),
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+              frameBuilder: (_, child, frame, synchronous) =>
+                  synchronous || frame != null ? child : placeholder,
+              errorBuilder: (_, _, _) => placeholder,
             ),
-          const PopupMenuItem(
-            value: 'delete',
-            child: Text('Supprimer la photo'),
+          Material(
+            type: MaterialType.transparency,
+            child: Tooltip(
+              message: 'Voir la photo ${photo.name}',
+              child: InkWell(onTap: () => _previewPhoto(photo)),
+            ),
+          ),
+          if (isCover)
+            PositionedDirectional(
+              start: 5,
+              end: 5,
+              bottom: 5,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: colors.surface,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    child: Text(
+                      'Couverture',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          PositionedDirectional(
+            top: 0,
+            end: 0,
+            child: Material(
+              color: colors.surface,
+              borderRadius: const BorderRadiusDirectional.only(
+                bottomStart: Radius.circular(14),
+              ),
+              child: PopupMenuButton<String>(
+                enabled: !_busy,
+                tooltip: 'Gérer ${photo.name}',
+                onSelected: (action) =>
+                    action == 'cover' ? _setCover(photo) : _deletePhoto(photo),
+                itemBuilder: (_) => [
+                  if (photo.id != _cover)
+                    const PopupMenuItem(
+                      value: 'cover',
+                      child: Text('Définir en couverture'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Supprimer la photo'),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
-  Future<void> _previewPhoto(AdminAlbumPhoto photo) => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: Text(photo.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      content: SizedBox(
-        width: 540,
-        height: 320,
-        child: Image.network(
-          const ApiConfig().resolveUrl(photo.url),
-          fit: BoxFit.contain,
-          cacheWidth: 1080,
-          webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-
-          errorBuilder: (_, _, _) =>
-              const Center(child: Text('Impossible d’afficher cette photo.')),
+  Future<void> _previewPhoto(AdminAlbumPhoto photo) {
+    final preview = photo.previewUrl;
+    const unavailable = Center(
+      child: Text('Impossible d’afficher cette photo.'),
+    );
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Aperçu de la photo'),
+        content: SizedBox(
+          width: 540,
+          height: MediaQuery.sizeOf(context).height * 0.52,
+          child: preview == null
+              ? unavailable
+              : Image.network(
+                  const ApiConfig().resolveUrl(preview),
+                  fit: BoxFit.contain,
+                  frameBuilder: (_, child, frame, synchronous) =>
+                      synchronous || frame != null
+                      ? child
+                      : const Center(child: Text('Chargement de la photo…')),
+                  errorBuilder: (_, _, _) => unavailable,
+                ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
-        ),
-      ],
-    ),
-  );
+    );
+  }
 }

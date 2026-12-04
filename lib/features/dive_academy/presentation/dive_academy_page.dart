@@ -7,6 +7,7 @@ import 'palanquee_page.dart';
 import 'diving_signs_page.dart';
 import 'briefing_page.dart';
 import 'equipment_page.dart';
+import 'risk_classification_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -191,6 +192,22 @@ class _AcademyHome extends StatelessWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.rule_folder_outlined),
+                  title: const Text('Classe les risques'),
+                  subtitle: const Text(
+                    'Repère les facteurs de risque et décide avec l’équipe',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RiskClassificationPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
             ],
             const SizedBox(height: 24),
             Semantics(

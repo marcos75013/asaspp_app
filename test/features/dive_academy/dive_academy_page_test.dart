@@ -25,7 +25,7 @@ void main() {
         await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
         expect(find.text('Thèmes à explorer'), findsOneWidget);
         final topic = find.text('Préparation et matériel');
-        await tester.scrollUntilVisible(topic, 100);
+        await tester.scrollUntilVisible(topic.hitTestable(), 100);
         await tester.tap(topic);
         await tester.pumpAndSettle();
         expect(find.textContaining('découverte du matériel'), findsOneWidget);

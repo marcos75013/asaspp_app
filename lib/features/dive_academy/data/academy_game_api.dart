@@ -19,6 +19,29 @@ class AcademyGameApi {
     return Options(headers: {'X-Association-Id': clubId.toString()});
   }
 
+  static const _signs = '$root/games/signes-de-plongee';
+
+  Future<Json> signsBoard() async {
+    final response = await client.dio.get<Json>(
+      '$_signs/board',
+      options: await _options(),
+    );
+    final board = response.data!;
+    if (board['schemaVersion'] != 1) {
+      throw const FormatException('Version de jeu incompatible');
+    }
+    return board;
+  }
+
+  Future<Json> checkSigns(int version, Map<String, String> links) async {
+    final response = await client.dio.post<Json>(
+      '$_signs/check',
+      data: {'contentVersion': version, 'links': links},
+      options: await _options(),
+    );
+    return response.data!;
+  }
+
   Future<Json> resume() async {
     final catalogue = await client.dio.get<List<dynamic>>(
       '$root/catalogue',

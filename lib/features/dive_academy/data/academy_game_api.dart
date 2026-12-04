@@ -90,6 +90,37 @@ class AcademyGameApi {
     return response.data!;
   }
 
+  static const _risks = '$root/games/risques-de-plongee';
+
+  Future<Json> riskBoard() async {
+    final response = await client.dio.get<Json>(
+      '$_risks/board',
+      options: await _options(),
+    );
+    final board = response.data!;
+    if (board['schemaVersion'] != 1) {
+      throw const FormatException('Version de jeu incompatible');
+    }
+    return board;
+  }
+
+  Future<Json> checkRisks(
+    int version,
+    Map<String, String> classification,
+    Map<String, String> decisions,
+  ) async {
+    final response = await client.dio.post<Json>(
+      '$_risks/check',
+      options: await _options(),
+      data: {
+        'contentVersion': version,
+        'classification': classification,
+        'decisions': decisions,
+      },
+    );
+    return response.data!;
+  }
+
   Future<Json> resume() async {
     final catalogue = await client.dio.get<List<dynamic>>(
       '$root/catalogue',

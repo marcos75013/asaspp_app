@@ -15,7 +15,8 @@
       "codex/academy-m08-instruments": false,
       "codex/academy-m09-profile": false,
       "codex/academy-m10-buoyancy": false,
-      "codex/academy-m11-lung-ballast": false
+      "codex/academy-m11-lung-ballast": false,
+      "codex/academy-m12-orientation": false
     }
   }
 }

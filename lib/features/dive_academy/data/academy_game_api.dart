@@ -69,6 +69,27 @@ class AcademyGameApi {
     return response.data!;
   }
 
+  Future<Json> equipmentBoard(String game) async {
+    final response = await client.dio.get<Json>(
+      '$root/games/$game/board',
+      options: await _options(),
+    );
+    final board = response.data!;
+    if (board['schemaVersion'] != 1) {
+      throw const FormatException('Version de jeu incompatible');
+    }
+    return board;
+  }
+
+  Future<Json> checkEquipment(String game, int version, Json answers) async {
+    final response = await client.dio.post<Json>(
+      '$root/games/$game/check',
+      options: await _options(),
+      data: {'contentVersion': version, ...answers},
+    );
+    return response.data!;
+  }
+
   Future<Json> resume() async {
     final catalogue = await client.dio.get<List<dynamic>>(
       '$root/catalogue',

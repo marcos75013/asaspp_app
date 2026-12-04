@@ -18,7 +18,16 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: CreateAlbumForm(api: api)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'Sortie');
-    await tester.ensureVisible(find.text('Enregistrer'));
+    await tester.scrollUntilVisible(
+      find.text('Enregistrer'),
+      140,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(api.body?['title'], 'Sortie');

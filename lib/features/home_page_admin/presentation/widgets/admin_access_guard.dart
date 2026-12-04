@@ -144,7 +144,14 @@ class _AdminAccessGuardState extends State<AdminAccessGuard>
             ),
           ),
         if (_loading)
-          const Scaffold(body: Center(child: CircularProgressIndicator()))
+          Scaffold(
+            body: Center(
+              child: Semantics(
+                liveRegion: true,
+                child: const Text('Vérification des droits administrateur…'),
+              ),
+            ),
+          )
         else if (club == null)
           Scaffold(
             body: Center(

@@ -1,9 +1,14 @@
+import 'package:dio/dio.dart';
+
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/auth_storage.dart';
+import 'admin_album.dart';
 
 class AdminApi {
   final ApiClient client;
-  AdminApi({ApiClient? client}) : client = client ?? ApiClient(AuthStorage());
+  final int? associationId;
+  AdminApi({ApiClient? client, this.associationId})
+    : client = client ?? ApiClient(AuthStorage());
   Future<List<Map<String, dynamic>>> list(String path) async {
     final response = await client.dio.get<List<dynamic>>(
       path,
@@ -32,8 +37,61 @@ class AdminApi {
     final response = await client.dio.post<Map<String, dynamic>>(
       '/api/gallery',
       queryParameters: fields,
+      options: _albumOptions,
     );
     return (response.data!['id'] as num).toInt();
+  }
+
+  Options? get _albumOptions => associationId == null
+      ? null
+      : Options(headers: {'X-Association-Id': associationId.toString()});
+
+  Future<List<AdminAlbum>> listAlbums() async {
+    final response = await client.dio.get<List<dynamic>>(
+      '/api/gallery',
+      queryParameters: {'includeDrafts': true},
+      options: _albumOptions,
+    );
+    return [
+      for (final json in response.data ?? const [])
+        AdminAlbum.fromJson(json as Map<String, dynamic>),
+    ];
+  }
+
+  Future<void> updateAlbum(int id, Map<String, dynamic> fields) async {
+    await client.dio.put<void>(
+      '/api/gallery/$id',
+      queryParameters: fields,
+      options: _albumOptions,
+    );
+  }
+
+  Future<AdminAlbum> addAlbumPhotos(int id, List<MultipartFile> photos) async {
+    final response = await client.dio.post<Map<String, dynamic>>(
+      '/api/gallery/$id/photos',
+      data: FormData.fromMap({'files': photos}),
+      options: _albumOptions,
+    );
+    return AdminAlbum.fromJson(response.data!);
+  }
+
+  Future<AdminAlbum> setAlbumCover(int id, int photoId) async {
+    final response = await client.dio.patch<Map<String, dynamic>>(
+      '/api/gallery/$id/cover/$photoId',
+      options: _albumOptions,
+    );
+    return AdminAlbum.fromJson(response.data!);
+  }
+
+  Future<void> deleteAlbumPhoto(int id, int photoId) async {
+    await client.dio.delete<void>(
+      '/api/gallery/$id/photos/$photoId',
+      options: _albumOptions,
+    );
+  }
+
+  Future<void> deleteAlbum(int id) async {
+    await client.dio.delete<void>('/api/gallery/$id', options: _albumOptions);
   }
 
   Future<Map<String, dynamic>> createMember(Map<String, dynamic> fields) async {

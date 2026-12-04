@@ -5,6 +5,8 @@ import '../../../../core/theme/pulse_theme.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import '../../../context/data/models/mobile_association_model.dart';
 import '../widgets/admin_access_guard.dart';
+import '../../data/admin_api.dart';
+import 'album_management_page.dart';
 import 'create_album_form.dart';
 import 'create_event_form.dart';
 import 'create_training_form.dart';
@@ -21,26 +23,36 @@ class HomePageAdmin extends StatelessWidget {
     final theme = PulseTheme.build(Theme.of(context).brightness);
     final dark = theme.brightness == Brightness.dark;
     final accent = Color(dark ? 0xffd8b8ff : 0xff6934b6);
-    const groups = [
+    final albumApi = AdminApi(associationId: association.associationId);
+    final groups = [
       (
         'Agenda',
         [
-          (Icons.event_outlined, 'Créer un événement', CreateEventForm()),
+          (Icons.event_outlined, 'Créer un événement', const CreateEventForm()),
           (
             Icons.fitness_center_outlined,
             'Créer un entraînement',
-            CreateTrainingForm(),
+            const CreateTrainingForm(),
           ),
         ],
       ),
       (
         'Vie du club',
         [
-          (Icons.campaign_outlined, 'Publier un message', WriteMessageForm()),
+          (
+            Icons.campaign_outlined,
+            'Publier un message',
+            const WriteMessageForm(),
+          ),
           (
             Icons.photo_library_outlined,
             'Créer un album photo',
-            CreateAlbumForm(),
+            CreateAlbumForm(api: albumApi),
+          ),
+          (
+            Icons.photo_album_outlined,
+            'Gérer les albums photo',
+            AlbumManagementPage(api: albumApi),
           ),
         ],
       ),
@@ -50,12 +62,12 @@ class HomePageAdmin extends StatelessWidget {
           (
             Icons.credit_card_rounded,
             'Ajouter un lien de paiement',
-            PaymentLinkForm(),
+            const PaymentLinkForm(),
           ),
           (
             Icons.folder_open_rounded,
             'Ajouter un fichier ou un lien',
-            DocumentForm(),
+            const DocumentForm(),
           ),
         ],
       ),

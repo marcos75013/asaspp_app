@@ -1,160 +1,425 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../../../../core/config/api_config.dart';
+import '../../data/admin_album.dart';
 import '../../data/admin_api.dart';
 import 'admin_page_frame.dart';
 
+typedef _SelectedPhoto = ({XFile file, int size, String type});
+
 class CreateAlbumForm extends StatefulWidget {
+  const CreateAlbumForm({super.key, this.api, this.album, this.pickPhotos});
+
   final AdminApi? api;
-  const CreateAlbumForm({super.key, this.api});
+  final AdminAlbum? album;
+  final Future<List<XFile>> Function()? pickPhotos;
+
   @override
   State<CreateAlbumForm> createState() => _CreateAlbumFormState();
 }
 
 class _CreateAlbumFormState extends State<CreateAlbumForm> {
-  late final api = widget.api ?? AdminApi();
-  final title = TextEditingController(),
-      description = TextEditingController(),
-      category = TextEditingController();
-  final form = GlobalKey<FormState>();
-  List<XFile> photos = [];
-  bool saving = false, published = true;
-  String? error;
-  int? albumId;
+  static const _selectionLimit = 50;
+  static const _albumLimit = 100;
+  static const _maxPhotoBytes = 10 * 1024 * 1024;
+  static const _batchBytes = 19 * 1024 * 1024;
+
+  late final _api = widget.api ?? AdminApi();
+  late final _title = TextEditingController(text: widget.album?.title);
+  late final _description = TextEditingController(
+    text: widget.album?.description,
+  );
+  late final _category = TextEditingController(text: widget.album?.category);
+  late bool _published = widget.album?.published ?? true;
+  late DateTime? _date = DateTime.tryParse(widget.album?.outingDate ?? '');
+  late int? _albumId = widget.album?.id;
+  late int? _cover = widget.album?.coverPhotoId;
+  late List<AdminAlbumPhoto> _saved = widget.album?.photos ?? [];
+  List<_SelectedPhoto> _pending = [];
+  final _form = GlobalKey<FormState>();
+  bool _busy = false;
+  String? _progress;
+  String? _error;
+
+  int get _available => (_albumLimit - _saved.length).clamp(0, _selectionLimit);
+
   @override
   void dispose() {
-    title.dispose();
-    description.dispose();
-    category.dispose();
+    _title.dispose();
+    _description.dispose();
+    _category.dispose();
     super.dispose();
   }
 
-  Future<void> choose() async {
-    final result = await ImagePicker().pickMultiImage();
-    if (mounted) setState(() => photos = result);
+  String? _photoType(XFile file) {
+    final mime = file.mimeType;
+    if (const {'image/jpeg', 'image/png', 'image/webp'}.contains(mime)) {
+      return mime;
+    }
+    return switch (file.name.toLowerCase().split('.').last) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => null,
+    };
   }
 
-  Future<void> save() async {
-    if (!form.currentState!.validate() || saving) return;
+  Future<void>
+  _choose() => _run(null, 'Impossible de choisir les photos.', () async {
+    final selection =
+        await (widget.pickPhotos?.call() ??
+            ImagePicker().pickMultiImage(
+              limit: _available > 1 ? _available : null,
+            ));
+    if (!mounted || selection.isEmpty) return;
+    if (selection.length > _available) {
+      setState(
+        () => _error = 'Choisis au maximum $_available photos pour cet envoi.',
+      );
+      return;
+    }
+    setState(() => _progress = 'Vérification des photos…');
+    final pending = <_SelectedPhoto>[];
+    for (final file in selection) {
+      final size = await file.length();
+      final type = _photoType(file);
+      if (type == null || size == 0 || size > _maxPhotoBytes) {
+        if (mounted) {
+          setState(
+            () => _error =
+                'Choisis des photos JPG, PNG ou WebP de 10 Mio maximum chacune.',
+          );
+        }
+        return;
+      }
+      pending.add((file: file, size: size, type: type));
+    }
+    if (mounted) setState(() => _pending = pending);
+  });
+
+  Iterable<List<_SelectedPhoto>> _batches() sync* {
+    var batch = <_SelectedPhoto>[];
+    var bytes = 0;
+    for (final photo in _pending) {
+      if (bytes + photo.size > _batchBytes) {
+        yield batch;
+        batch = [];
+        bytes = 0;
+      }
+      batch.add(photo);
+      bytes += photo.size;
+    }
+    if (batch.isNotEmpty) yield batch;
+  }
+
+  void _applyAlbum(AdminAlbum album) {
+    _saved = album.photos;
+    _cover = album.coverPhotoId;
+  }
+
+  Future<void> _save() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    await _run(
+      'Enregistrement…',
+      'Enregistrement incomplet. Vérifie les photos restantes et réessaie.',
+      () async {
+        final date = _date;
+        final fields = <String, dynamic>{
+          'title': _title.text.trim(),
+          'description': _description.text.trim(),
+          'category': _category.text.trim(),
+          'published': _published,
+          if (date != null)
+            'outingDate': date.toIso8601String().split('T').first,
+        };
+        final creating = _albumId == null;
+        final hasUploads = _pending.isNotEmpty;
+        final id = _albumId ??= await _api.createAlbum({
+          ...fields,
+          if (hasUploads) 'published': false,
+        });
+        final batches = _batches().toList();
+        final total = _pending.length;
+        for (final batch in batches) {
+          if (!mounted) return;
+          setState(
+            () => _progress =
+                'Envoi des photos · ${total - _pending.length}/$total',
+          );
+          final album = await _api.addAlbumPhotos(id, [
+            for (final photo in batch)
+              MultipartFile.fromStream(
+                () => photo.file.openRead(),
+                photo.size,
+                filename: photo.file.name,
+                contentType: DioMediaType.parse(photo.type),
+              ),
+          ]);
+          if (!mounted) return;
+          setState(() {
+            _applyAlbum(album);
+            _pending = _pending.sublist(batch.length);
+          });
+        }
+        if (!creating || (hasUploads && _published)) {
+          await _api.updateAlbum(id, fields);
+        }
+        if (mounted) _finish('Album enregistré.');
+      },
+    );
+  }
+
+  Future<bool> _confirm(String title, String detail) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(detail),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Supprimer'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _deletePhoto(AdminAlbumPhoto photo) async {
+    if (!await _confirm('Supprimer cette photo ?', photo.name) || !mounted) {
+      return;
+    }
+    await _run(
+      'Suppression…',
+      'Impossible de supprimer cette photo.',
+      () async {
+        await _api.deleteAlbumPhoto(_albumId!, photo.id);
+        if (mounted) {
+          setState(() {
+            _saved = _saved.where((item) => item.id != photo.id).toList();
+            if (_cover == photo.id) _cover = null;
+          });
+        }
+      },
+    );
+  }
+
+  Future<void> _setCover(AdminAlbumPhoto photo) => _run(
+    'Mise à jour de la couverture…',
+    'Impossible de changer la couverture.',
+    () async {
+      final album = await _api.setAlbumCover(_albumId!, photo.id);
+      if (mounted) setState(() => _applyAlbum(album));
+    },
+  );
+
+  Future<void> _deleteAlbum() async {
+    if (!await _confirm(
+          'Supprimer cet album ?',
+          'Toutes les photos de cet album seront supprimées.',
+        ) ||
+        !mounted) {
+      return;
+    }
+    await _run('Suppression…', 'Impossible de supprimer cet album.', () async {
+      await _api.deleteAlbum(_albumId!);
+      if (mounted) _finish('Album supprimé.');
+    });
+  }
+
+  Future<void> _run(
+    String? progress,
+    String failure,
+    Future<void> Function() task,
+  ) async {
+    if (_busy) return;
     setState(() {
-      saving = true;
-      error = null;
+      _busy = true;
+      _error = null;
+      _progress = progress;
     });
     try {
-      final files = <MultipartFile>[];
-      for (final photo in photos) {
-        final suffix = photo.name.toLowerCase().split('.').last;
-        final type = switch (suffix) {
-          'jpg' || 'jpeg' => 'image/jpeg',
-          'png' => 'image/png',
-          'webp' => 'image/webp',
-          _ => null,
-        };
-        final bytes = await photo.readAsBytes();
-        if (type == null ||
-            bytes.isEmpty ||
-            bytes.length > 10 * 1024 * 1024 ||
-            photos.length > 100) {
-          if (mounted) {
-            setState(
-              () => error =
-                  'Choisissez jusqu’à 100 images JPEG, PNG ou WebP de 10 Mio maximum.',
-            );
-          }
-          return;
-        }
-        files.add(
-          MultipartFile.fromBytes(
-            bytes,
-            filename: photo.name,
-            contentType: DioMediaType.parse(type),
-          ),
-        );
-      }
-      albumId ??= await api.createAlbum({
-        'title': title.text.trim(),
-        'description': description.text.trim(),
-        'category': category.text.trim(),
-        'published': published,
-      });
-      if (photos.isNotEmpty) {
-        await api.client.dio.post<dynamic>(
-          '/api/gallery/$albumId/photos',
-          data: FormData.fromMap({'files': files}),
-        );
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Album enregistré.')));
-      Navigator.pop(context);
+      await task();
     } catch (_) {
-      if (mounted) {
-        setState(
-          () => error = albumId == null
-              ? 'Impossible de créer l’album.'
-              : 'L’album est créé, mais les photos n’ont pas été envoyées. Réessayez.',
-        );
-      }
+      if (mounted) setState(() => _error = failure);
     } finally {
-      if (mounted) setState(() => saving = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progress = null;
+        });
+      }
     }
   }
 
+  void _finish(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+    Navigator.pop(context);
+  }
+
+  Future<void> _chooseDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+    );
+    if (selected != null && mounted) setState(() => _date = selected);
+  }
+
   @override
-  Widget build(BuildContext context) => AdminPageFrame(
-    body: Form(
-      key: form,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const AdminFormTitle('Créer un', 'album'),
-          if (error != null) AdminFormError(error!),
-          TextFormField(
-            controller: title,
-            enabled: albumId == null,
-            decoration: const InputDecoration(
-              labelText: 'Titre',
-              prefixIcon: Icon(Icons.title),
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_busy,
+    child: AdminPageFrame(
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            AdminFormTitle(
+              widget.album == null ? 'Créer un' : 'Modifier l’',
+              'album',
             ),
-            validator: (v) => v == null || v.trim().isEmpty
-                ? 'Le titre est obligatoire.'
-                : null,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: description,
-            enabled: albumId == null,
-            decoration: const InputDecoration(labelText: 'Description'),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: category,
-            enabled: albumId == null,
-            decoration: const InputDecoration(labelText: 'Catégorie'),
-          ),
-          SwitchListTile(
-            title: const Text('Visible par les membres'),
-            value: published,
-            onChanged: albumId == null
-                ? (v) => setState(() => published = v)
-                : null,
-          ),
-          OutlinedButton.icon(
-            onPressed: saving ? null : choose,
-            icon: const Icon(Icons.add_photo_alternate),
-            label: Text(
-              photos.isEmpty
-                  ? 'Choisir des photos'
-                  : '${photos.length} photo(s) sélectionnée(s)',
+            TextFormField(
+              controller: _title,
+              enabled: !_busy,
+              decoration: const InputDecoration(
+                labelText: 'Titre',
+                prefixIcon: Icon(Icons.title),
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Le titre est obligatoire.'
+                  : null,
             ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: saving ? null : save,
-            child: Text(saving ? 'Enregistrement…' : 'Enregistrer'),
-          ),
-        ],
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _description,
+              enabled: !_busy,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Description'),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _category,
+              enabled: !_busy,
+              maxLength: 80,
+              decoration: const InputDecoration(labelText: 'Catégorie'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Date de la sortie'),
+              subtitle: Text(
+                _date == null
+                    ? 'Facultative'
+                    : MaterialLocalizations.of(
+                        context,
+                      ).formatCompactDate(_date!),
+              ),
+              leading: const Icon(Icons.calendar_today_outlined),
+              onTap: _busy ? null : _chooseDate,
+              trailing: _date == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Effacer la date',
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() => _date = null),
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Visible par les membres'),
+              value: _published,
+              onChanged: _busy
+                  ? null
+                  : (value) => setState(() => _published = value),
+            ),
+            const SizedBox(height: 12),
+            Text('${_saved.length}/$_albumLimit photos dans l’album'),
+            const Text('50 photos maximum par sélection · 10 Mio par photo.'),
+            const SizedBox(height: 8),
+            if (_error case final error?) AdminFormError(error),
+            OutlinedButton.icon(
+              onPressed: _busy || _available == 0 ? null : _choose,
+              icon: const Icon(Icons.add_photo_alternate),
+              label: Text(
+                _pending.isEmpty
+                    ? 'Choisir des photos'
+                    : '${_pending.length} photo(s) à envoyer',
+              ),
+            ),
+            if (_pending.isNotEmpty)
+              TextButton(
+                onPressed: _busy ? null : () => setState(() => _pending = []),
+                child: const Text('Effacer la sélection'),
+              ),
+            if (_progress case final progress?)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Semantics(liveRegion: true, child: Text(progress)),
+              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy ? null : _save,
+              child: const Text('Enregistrer'),
+            ),
+            const SizedBox(height: 16),
+            for (final photo in _saved)
+              Card(
+                child: ListTile(
+                  leading: SizedBox.square(
+                    dimension: 48,
+                    child: Image.network(
+                      const ApiConfig().resolveUrl(photo.url),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_outlined),
+                    ),
+                  ),
+                  title: Text(photo.name, overflow: TextOverflow.ellipsis),
+                  subtitle:
+                      _cover == photo.id ||
+                          (_cover == null && photo == _saved.first)
+                      ? const Text('Couverture')
+                      : null,
+                  trailing: PopupMenuButton<String>(
+                    enabled: !_busy,
+                    tooltip: 'Gérer ${photo.name}',
+                    onSelected: (action) => action == 'cover'
+                        ? _setCover(photo)
+                        : _deletePhoto(photo),
+                    itemBuilder: (_) => [
+                      if (photo.id != _cover)
+                        const PopupMenuItem(
+                          value: 'cover',
+                          child: Text('Définir en couverture'),
+                        ),
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Supprimer la photo'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (_albumId != null)
+              TextButton.icon(
+                onPressed: _busy ? null : _deleteAlbum,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Supprimer l’album'),
+              ),
+          ],
+        ),
       ),
     ),
   );

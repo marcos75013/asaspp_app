@@ -176,6 +176,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
       MobileProfileApiService(ApiClient(AuthStorage()));
   PreparedAvatar? _preview;
   bool _busy = false;
+  String? _progress;
   String? _error;
 
   @override
@@ -202,7 +203,8 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
     });
     try {
       final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-      if (image == null) return;
+      if (image == null || !mounted) return;
+      setState(() => _progress = 'Préparation de la photo…');
       final preview = await AvatarPreparer().prepare(image);
       if (mounted) setState(() => _preview = preview);
     } catch (error) {
@@ -214,7 +216,12 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progress = null;
+        });
+      }
     }
   }
 
@@ -223,6 +230,7 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
     if (preview == null) return;
     setState(() {
       _busy = true;
+      _progress = 'Envoi de la photo…';
       _error = null;
     });
     try {
@@ -236,13 +244,19 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
         setState(() => _error = 'Impossible d’enregistrer cette photo.');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progress = null;
+        });
+      }
     }
   }
 
   Future<void> _delete() async {
     setState(() {
       _busy = true;
+      _progress = 'Suppression de la photo…';
       _error = null;
     });
     try {
@@ -256,7 +270,12 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
         setState(() => _error = 'Impossible de supprimer cette photo.');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progress = null;
+        });
+      }
     }
   }
 
@@ -279,7 +298,8 @@ class _ProfileAvatarControlsState extends State<_ProfileAvatarControls> {
                 backgroundImage: MemoryImage(_preview!.bytes),
               ),
             const SizedBox(height: 12),
-            if (_busy) const CircularProgressIndicator(),
+            if (_progress case final progress?)
+              Semantics(liveRegion: true, child: Text(progress)),
             if (_error != null)
               Text(
                 _error!,

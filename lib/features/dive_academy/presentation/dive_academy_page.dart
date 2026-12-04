@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/pulse_theme.dart';
+import 'palanquee_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -61,7 +62,9 @@ class DiveAcademyPage extends StatelessWidget {
                   button: 'Réessayer',
                   onPressed: context.read<ContextCubit>().loadContext,
                 ),
-                ContextStatus.loaded when available => const _AcademyHome(),
+                ContextStatus.loaded when available => _AcademyHome(
+                  clubId: club!.associationId,
+                ),
                 ContextStatus.loaded => _AcademyNotice(
                   message: 'Cet espace est indisponible pour ton association.',
                   button: 'Retour à l’accueil',
@@ -77,7 +80,8 @@ class DiveAcademyPage extends StatelessWidget {
 }
 
 class _AcademyHome extends StatelessWidget {
-  const _AcademyHome();
+  const _AcademyHome({required this.clubId});
+  final int clubId;
 
   static const topics = [
     (
@@ -124,6 +128,22 @@ class _AcademyHome extends StatelessWidget {
           padding: PulseTheme.pagePadding,
           children: [
             const _AcademyHero(),
+            if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              const SizedBox(height: 16),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.forum_outlined),
+                  title: const Text('Ma palanquée'),
+                  subtitle: const Text('Dialogue avec tes équipiers · N2–N4'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PalanqueePage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             Semantics(
               header: true,

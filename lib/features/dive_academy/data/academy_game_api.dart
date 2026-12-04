@@ -1,0 +1,61 @@
+import 'package:dio/dio.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/storage/auth_storage.dart';
+
+typedef Json = Map<String, dynamic>;
+
+class AcademyGameApi {
+  AcademyGameApi(this.clubId, this.storage) : client = ApiClient(storage);
+  final int clubId;
+  final AuthStorage storage;
+  final ApiClient client;
+  static const root = '/api/mobile/academy';
+
+  Future<Options> _options() async {
+    if (await storage.getActiveAssociationId() != clubId) {
+      throw StateError('Association modifiée');
+    }
+    return Options(headers: {'X-Association-Id': clubId.toString()});
+  }
+
+  Future<Json> resume() async {
+    final catalogue = await client.dio.get<List<dynamic>>(
+      '$root/catalogue',
+      options: await _options(),
+    );
+    if (!catalogue.data!.any(
+      (g) => g['id'] == 'ma-palanquee' && g['schemaVersion'] == 1,
+    )) {
+      throw const FormatException('Jeu indisponible');
+    }
+    return _post('/games/ma-palanquee/attempt');
+  }
+
+  Future<Json> answer(String id, String step, Set<String> selected) => _post(
+    '/attempts/$id/answers',
+    {'stepId': step, 'choices': selected.toList()},
+  );
+
+  Future<Json> restart(String id) => _post('/attempts/$id/restart');
+
+  Future<Json> _post(String path, [Json? data]) async {
+    final response = await client.dio.post<Json>(
+      '$root$path',
+      data: data,
+      options: await _options(),
+    );
+    final state = response.data!;
+    final step = state['next'];
+    if (state['schemaVersion'] != 1 ||
+        (step != null &&
+            !const {
+              'SINGLE',
+              'MULTIPLE',
+              'TRUE_FALSE',
+            }.contains(step['type']))) {
+      throw const FormatException('Version de jeu incompatible');
+    }
+    return state;
+  }
+}

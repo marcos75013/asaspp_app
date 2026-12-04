@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/pulse_theme.dart';
 import 'palanquee_page.dart';
+import 'diving_signs_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -139,6 +140,20 @@ class _AcademyHome extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => PalanqueePage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.gesture),
+                  title: const Text('Les signes de plongée'),
+                  subtitle: const Text('Relie les gestes à leur signification'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DivingSignsPage(clubId: clubId),
                     ),
                   ),
                 ),

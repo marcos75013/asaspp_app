@@ -1,6 +1,8 @@
 import '../../features/association_selection/presentation/pages/association_welcome_page.dart';
 import '../../features/context/data/models/mobile_association_model.dart';
 import '../../features/notifications/data/club_push_target.dart';
+import '../../features/notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../features/dive_academy/presentation/dive_academy_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/network/api_client.dart';
@@ -69,19 +71,21 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
     GoRoute(
       path: '/home',
-      builder: (context, state) {
-        final authStorage = AuthStorage();
-        final apiClient = ApiClient(authStorage);
-        final contextApiService = MobileContextApiService(apiClient);
-
-        return BlocProvider(
-          create: (_) => ContextCubit(
-            contextApiService: contextApiService,
-            authStorage: authStorage,
-          )..loadContext(),
-          child: MainScaffold(pushTarget: parseClubPushTarget(state.uri)),
-        );
-      },
+      builder: (context, state) => BlocProvider(
+        create: (_) => _loadContext(),
+        child: MainScaffold(pushTarget: parseClubPushTarget(state.uri)),
+      ),
+    ),
+    GoRoute(
+      path: DiveAcademyPage.path,
+      builder: (context, state) => BlocProvider(
+        create: (_) => _loadContext(),
+        child: DiveAcademyPage(
+          alerts: state.extra is ClubAlertsCubit
+              ? state.extra! as ClubAlertsCubit
+              : null,
+        ),
+      ),
     ),
     GoRoute(
       path: '/association-welcome',
@@ -174,6 +178,14 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
+
+ContextCubit _loadContext() {
+  final storage = AuthStorage();
+  return ContextCubit(
+    contextApiService: MobileContextApiService(ApiClient(storage)),
+    authStorage: storage,
+  )..loadContext();
+}
 
 CarpoolRouteArgs _carpoolArgs(Object? extra) => extra is CarpoolRouteArgs
     ? extra

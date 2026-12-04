@@ -8,6 +8,7 @@ class MobileAssociationModel {
   final AssociationRole role;
   final List<String> modules;
   final String? type;
+  final bool diveAcademyEnabled;
 
   const MobileAssociationModel({
     required this.associationId,
@@ -17,6 +18,7 @@ class MobileAssociationModel {
     required this.role,
     required this.modules,
     this.type,
+    this.diveAcademyEnabled = false,
   });
 
   factory MobileAssociationModel.fromJson(Map<String, dynamic> json) {
@@ -34,6 +36,7 @@ class MobileAssociationModel {
       ),
       modules: List<String>.from(json['modules'] ?? []),
       type: json['type'],
+      diveAcademyEnabled: json['diveAcademyEnabled'] == true,
     );
   }
 }

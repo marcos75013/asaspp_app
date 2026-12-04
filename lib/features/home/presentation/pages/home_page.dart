@@ -19,6 +19,7 @@ import '../../../../core/widgets/pulse_gradient_heading.dart';
 import '../../../../core/widgets/pulse_page_header.dart';
 import 'package:go_router/go_router.dart';
 import '../../../context/cubit/context_cubit.dart';
+import '../../../dive_academy/presentation/dive_academy_page.dart';
 import '../../../context/cubit/context_state.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
 import '../../../notifications/presentation/pages/club_alerts_pages.dart';
@@ -114,6 +115,19 @@ class HomePage extends StatelessWidget {
                             columns;
                         final brightness = theme.brightness;
                         final shortcutsList = [
+                          if (contextState.status == ContextStatus.loaded &&
+                              association?.diveAcademyEnabled == true)
+                            PulseShortcutTile(
+                              label: 'Dive Academy',
+                              icon: Icons.water,
+                              accent: PulseAccent.teal
+                                  .colors(brightness)
+                                  .foreground,
+                              onTap: () => context.push(
+                                DiveAcademyPage.path,
+                                extra: ClubAlertsScope.of(context),
+                              ),
+                            ),
                           for (final service in shortcuts)
                             PulseServiceTile(service: service, compact: true),
                           if (association != null) ...[

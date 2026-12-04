@@ -6,6 +6,7 @@ import '../../../core/theme/pulse_theme.dart';
 import 'palanquee_page.dart';
 import 'diving_signs_page.dart';
 import 'briefing_page.dart';
+import 'equipment_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -173,6 +174,23 @@ class _AcademyHome extends StatelessWidget {
                   ),
                 ),
               ),
+              for (final game in EquipmentGame.values) ...[
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: Icon(game.icon),
+                    title: Text(game.title),
+                    subtitle: Text(game.subtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            EquipmentPage(clubId: clubId, game: game),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
             const SizedBox(height: 24),
             Semantics(

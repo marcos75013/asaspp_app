@@ -22,6 +22,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Dive Academy', findRichText: true), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
         expect(find.text('Thèmes à explorer'), findsOneWidget);
         final topic = find.text('Préparation et matériel');
         await tester.scrollUntilVisible(topic, 100);
@@ -76,6 +77,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     api.response.complete(_clubs());
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
     expect(find.text('Thèmes à explorer'), findsOneWidget);
   });
 }

@@ -69,7 +69,9 @@ class AcademyGameApi {
     return response.data!;
   }
 
-  Future<Json> equipmentBoard(String game) async {
+  Future<Json> equipmentBoard(String game) => exerciseBoard(game);
+
+  Future<Json> exerciseBoard(String game) async {
     final response = await client.dio.get<Json>(
       '$root/games/$game/board',
       options: await _options(),
@@ -81,7 +83,10 @@ class AcademyGameApi {
     return board;
   }
 
-  Future<Json> checkEquipment(String game, int version, Json answers) async {
+  Future<Json> checkEquipment(String game, int version, Json answers) =>
+      checkExercise(game, version, answers);
+
+  Future<Json> checkExercise(String game, int version, Json answers) async {
     final response = await client.dio.post<Json>(
       '$root/games/$game/check',
       options: await _options(),

@@ -9,6 +9,7 @@ import 'briefing_page.dart';
 import 'equipment_page.dart';
 import 'risk_classification_page.dart';
 import 'gas_consumption_page.dart';
+import 'instrument_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -223,6 +224,27 @@ class _AcademyHome extends StatelessWidget {
                   ),
                 ),
               ),
+              for (final game in InstrumentGame.values) ...[
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      game == InstrumentGame.dtr
+                          ? Icons.timeline
+                          : Icons.watch_outlined,
+                    ),
+                    title: Text(game.title),
+                    subtitle: Text(game.subtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            InstrumentPage(game: game, clubId: clubId),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ],
             const SizedBox(height: 24),
             Semantics(

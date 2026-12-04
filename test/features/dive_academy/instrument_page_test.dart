@@ -1,0 +1,91 @@
+import 'package:asaspp_app/features/dive_academy/data/academy_game_api.dart';
+import 'package:asaspp_app/features/dive_academy/presentation/instrument_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Api extends Fake implements AcademyGameApi {
+  _Api(this.game);
+  final InstrumentGame game;
+  bool offline = true;
+  @override
+  Future<Json> exerciseBoard(String id) async {
+    expect(id, game.id);
+    return {
+      'contentVersion': 2,
+      'rounds': [
+        {
+          'id': 'test',
+          'prompt': 'Lis les indications.',
+          'tiles': [
+            {'id': 'one', 'label': 'TIME', 'value': '2 min'},
+            {'id': 'two', 'label': 'TTS', 'value': '7 min'},
+          ],
+          'options': [
+            {'id': 'one', 'label': '2 min au total'},
+            {'id': 'two', 'label': '7 min au total'},
+          ],
+        },
+      ],
+    };
+  }
+
+  @override
+  Future<Json> checkExercise(String gameId, int version, Json answers) async {
+    expect(gameId, game.id);
+    expect(version, 2);
+    expect(answers['roundId'], 'test');
+    if (offline) {
+      offline = false;
+      throw Exception('offline');
+    }
+    return {
+      'correct': answers['choice'] == 'two',
+      'explanation': 'Correction de la situation.',
+    };
+  }
+}
+
+void main() {
+  for (final theme in Brightness.values) {
+    for (final game in InstrumentGame.values) {
+      testWidgets('${game.name} retry, score and replay in ${theme.name}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: theme),
+            home: InstrumentPage(game: game, clubId: 1, api: _Api(game)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        Future<void> tap(String label) async {
+          final target = find.text(label);
+          await tester.ensureVisible(target);
+          await tester.tap(target);
+          await tester.pumpAndSettle();
+        }
+
+        await tap(game == InstrumentGame.dtr ? '7 min au total' : 'TTS');
+        await tap('Vérifier');
+        expect(
+          find.textContaining('Vérification indisponible'),
+          findsOneWidget,
+        );
+        await tap('Vérifier');
+        expect(find.text('Bonne réponse'), findsOneWidget);
+        await tap('Voir mon bilan');
+        expect(find.text('1 / 1 réponses justes'), findsOneWidget);
+        await tap('Rejouer');
+        await tap(game == InstrumentGame.dtr ? '2 min au total' : 'TIME');
+        await tap('Vérifier');
+        expect(find.text('À revoir'), findsOneWidget);
+        await tap('Voir mon bilan');
+        expect(find.text('0 / 1 réponses justes'), findsOneWidget);
+      });
+    }
+  }
+}

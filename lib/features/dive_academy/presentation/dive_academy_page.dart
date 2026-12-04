@@ -13,6 +13,7 @@ import 'instrument_page.dart';
 import 'dive_profile_page.dart';
 import 'buoyancy_page.dart';
 import 'lung_ballast_page.dart';
+import 'orientation_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -138,6 +139,19 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.explore_outlined),
+                  title: const Text('Mission orientation'),
+                  subtitle: const Text('Carte et compas fictifs · N2–N3'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OrientationPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 16),
               Card(
                 child: ListTile(

@@ -70,7 +70,7 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
       140,
       scrollable: find
           .descendant(
-            of: find.byType(ListView),
+            of: find.byType(CustomScrollView),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -83,6 +83,35 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  testWidgets('affiche les commandes sans charger les originaux', (
+    tester,
+  ) async {
+    final api = _AlbumApi();
+    for (var index = 2; index <= 100; index++) {
+      api.photos.add(
+        AdminAlbumPhoto(
+          id: index,
+          name: 'Photo $index',
+          url: '/photo-$index.jpg',
+        ),
+      );
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CreateAlbumForm(api: api, album: api.album),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('100/100 photos dans l’album'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    final preview = find.byTooltip('Voir la photo Fosse.jpg');
+    await _tap(tester, preview);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+    await _tap(tester, find.text('Fermer'));
+    expect(find.byType(Image), findsNothing);
+  });
+
   testWidgets('refuse 51 photos puis reprend les lots après un échec', (
     tester,
   ) async {

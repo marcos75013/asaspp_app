@@ -282,145 +282,204 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
     child: AdminPageFrame(
       body: Form(
         key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            AdminFormTitle(
-              widget.album == null ? 'Créer un' : 'Modifier l’',
-              'album',
-            ),
-            TextFormField(
-              controller: _title,
-              enabled: !_busy,
-              decoration: const InputDecoration(
-                labelText: 'Titre',
-                prefixIcon: Icon(Icons.title),
-              ),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Le titre est obligatoire.'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _description,
-              enabled: !_busy,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Description'),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _category,
-              enabled: !_busy,
-              maxLength: 80,
-              decoration: const InputDecoration(labelText: 'Catégorie'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Date de la sortie'),
-              subtitle: Text(
-                _date == null
-                    ? 'Facultative'
-                    : MaterialLocalizations.of(
-                        context,
-                      ).formatCompactDate(_date!),
-              ),
-              leading: const Icon(Icons.calendar_today_outlined),
-              onTap: _busy ? null : _chooseDate,
-              trailing: _date == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Effacer la date',
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() => _date = null),
-                      icon: const Icon(Icons.close),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AdminFormTitle(
+                      widget.album == null ? 'Créer un' : 'Modifier',
+                      'album',
                     ),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Visible par les membres'),
-              value: _published,
-              onChanged: _busy
-                  ? null
-                  : (value) => setState(() => _published = value),
-            ),
-            const SizedBox(height: 12),
-            Text('${_saved.length}/$_albumLimit photos dans l’album'),
-            const Text('50 photos maximum par sélection · 10 Mio par photo.'),
-            const SizedBox(height: 8),
-            if (_error case final error?) AdminFormError(error),
-            OutlinedButton.icon(
-              onPressed: _busy || _available == 0 ? null : _choose,
-              icon: const Icon(Icons.add_photo_alternate),
-              label: Text(
-                _pending.isEmpty
-                    ? 'Choisir des photos'
-                    : '${_pending.length} photo(s) à envoyer',
-              ),
-            ),
-            if (_pending.isNotEmpty)
-              TextButton(
-                onPressed: _busy ? null : () => setState(() => _pending = []),
-                child: const Text('Effacer la sélection'),
-              ),
-            if (_progress case final progress?)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Semantics(liveRegion: true, child: Text(progress)),
-              ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: const Text('Enregistrer'),
-            ),
-            const SizedBox(height: 16),
-            for (final photo in _saved)
-              Card(
-                child: ListTile(
-                  leading: SizedBox.square(
-                    dimension: 48,
-                    child: Image.network(
-                      const ApiConfig().resolveUrl(photo.url),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.image_outlined),
-                    ),
-                  ),
-                  title: Text(photo.name, overflow: TextOverflow.ellipsis),
-                  subtitle:
-                      _cover == photo.id ||
-                          (_cover == null && photo == _saved.first)
-                      ? const Text('Couverture')
-                      : null,
-                  trailing: PopupMenuButton<String>(
-                    enabled: !_busy,
-                    tooltip: 'Gérer ${photo.name}',
-                    onSelected: (action) => action == 'cover'
-                        ? _setCover(photo)
-                        : _deletePhoto(photo),
-                    itemBuilder: (_) => [
-                      if (photo.id != _cover)
-                        const PopupMenuItem(
-                          value: 'cover',
-                          child: Text('Définir en couverture'),
-                        ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Supprimer la photo'),
+                    TextFormField(
+                      controller: _title,
+                      enabled: !_busy,
+                      decoration: const InputDecoration(
+                        labelText: 'Titre',
+                        prefixIcon: Icon(Icons.title),
                       ),
-                    ],
-                  ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Le titre est obligatoire.'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _description,
+                      enabled: !_busy,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _category,
+                      enabled: !_busy,
+                      maxLength: 80,
+                      decoration: const InputDecoration(labelText: 'Catégorie'),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Date de la sortie'),
+                      subtitle: Text(
+                        _date == null
+                            ? 'Facultative'
+                            : MaterialLocalizations.of(
+                                context,
+                              ).formatCompactDate(_date!),
+                      ),
+                      leading: const Icon(Icons.calendar_today_outlined),
+                      onTap: _busy ? null : _chooseDate,
+                      trailing: _date == null
+                          ? null
+                          : IconButton(
+                              tooltip: 'Effacer la date',
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => _date = null),
+                              icon: const Icon(Icons.close),
+                            ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Visible par les membres'),
+                      value: _published,
+                      onChanged: _busy
+                          ? null
+                          : (value) => setState(() => _published = value),
+                    ),
+                    const SizedBox(height: 12),
+                    Text('${_saved.length}/$_albumLimit photos dans l’album'),
+                    const Text(
+                      '50 photos maximum par sélection · 10 Mio par photo.',
+                    ),
+                    const SizedBox(height: 8),
+                    if (_error case final error?) AdminFormError(error),
+                    OutlinedButton.icon(
+                      onPressed: _busy || _available == 0 ? null : _choose,
+                      icon: const Icon(Icons.add_photo_alternate),
+                      label: Text(
+                        _pending.isEmpty
+                            ? 'Choisir des photos'
+                            : '${_pending.length} photo(s) à envoyer',
+                      ),
+                    ),
+                    if (_pending.isNotEmpty)
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _pending = []),
+                        child: const Text('Effacer la sélection'),
+                      ),
+                    if (_progress case final progress?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(progress),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: _busy ? null : _save,
+                      child: const Text('Enregistrer'),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_saved.isNotEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          'Ouvre l’aperçu d’une photo en touchant son icône.',
+                        ),
+                      ),
+                  ],
                 ),
               ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverList.builder(
+                itemCount: _saved.length,
+                itemBuilder: (_, index) => _photoRow(_saved[index]),
+              ),
+            ),
             if (_albumId != null)
-              TextButton.icon(
-                onPressed: _busy ? null : _deleteAlbum,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Supprimer l’album'),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                sliver: SliverToBoxAdapter(
+                  child: TextButton.icon(
+                    onPressed: _busy ? null : _deleteAlbum,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Supprimer l’album'),
+                  ),
+                ),
               ),
           ],
         ),
       ),
+    ),
+  );
+
+  Widget _photoRow(AdminAlbumPhoto photo) => Card(
+    key: ValueKey(photo.id),
+    child: ListTile(
+      leading: IconButton(
+        tooltip: 'Voir la photo ${photo.name}',
+        onPressed: () => _previewPhoto(photo),
+        icon: const Icon(Icons.image_outlined),
+      ),
+      title: Text(photo.name, overflow: TextOverflow.ellipsis),
+      subtitle: _cover == photo.id || (_cover == null && photo == _saved.first)
+          ? const Text('Couverture')
+          : null,
+      trailing: PopupMenuButton<String>(
+        enabled: !_busy,
+        tooltip: 'Gérer ${photo.name}',
+        onSelected: (action) =>
+            action == 'cover' ? _setCover(photo) : _deletePhoto(photo),
+        itemBuilder: (_) => [
+          if (photo.id != _cover)
+            const PopupMenuItem(
+              value: 'cover',
+              child: Text('Définir en couverture'),
+            ),
+          const PopupMenuItem(
+            value: 'delete',
+            child: Text('Supprimer la photo'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _previewPhoto(AdminAlbumPhoto photo) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(photo.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+      content: SizedBox(
+        width: 540,
+        height: 320,
+        child: Image.network(
+          const ApiConfig().resolveUrl(photo.url),
+          fit: BoxFit.contain,
+          cacheWidth: 1080,
+          webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+
+          errorBuilder: (_, _, _) =>
+              const Center(child: Text('Impossible d’afficher cette photo.')),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
+        ),
+      ],
     ),
   );
 }

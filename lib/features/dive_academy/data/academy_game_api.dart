@@ -42,6 +42,33 @@ class AcademyGameApi {
     return response.data!;
   }
 
+  static const _briefing = '$root/games/briefing-de-plongee';
+
+  Future<Json> briefingBoard() async {
+    final response = await client.dio.get<Json>(
+      '$_briefing/board',
+      options: await _options(),
+    );
+    final board = response.data!;
+    if (board['schemaVersion'] != 1) {
+      throw const FormatException('Version de jeu incompatible');
+    }
+    return board;
+  }
+
+  Future<Json> checkBriefing(
+    int version,
+    String scenario,
+    List<String> order,
+  ) async {
+    final response = await client.dio.post<Json>(
+      '$_briefing/check',
+      data: {'contentVersion': version, 'scenarioId': scenario, 'order': order},
+      options: await _options(),
+    );
+    return response.data!;
+  }
+
   Future<Json> resume() async {
     final catalogue = await client.dio.get<List<dynamic>>(
       '$root/catalogue',

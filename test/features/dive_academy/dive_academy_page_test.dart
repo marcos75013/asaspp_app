@@ -23,7 +23,9 @@ void main() {
 
         expect(find.text('Dive Academy', findRichText: true), findsOneWidget);
         expect(find.text('Thèmes à explorer'), findsOneWidget);
-        await tester.tap(find.text('Préparation et matériel'));
+        final topic = find.text('Préparation et matériel');
+        await tester.scrollUntilVisible(topic, 100);
+        await tester.tap(topic);
         await tester.pumpAndSettle();
         expect(find.textContaining('découverte du matériel'), findsOneWidget);
       },

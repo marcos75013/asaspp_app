@@ -11,7 +11,6 @@ class CreateAlbumForm extends StatefulWidget {
 }
 
 class _CreateAlbumFormState extends State<CreateAlbumForm> {
-  static const maxPhotos = 50;
   late final api = widget.api ?? AdminApi();
   final title = TextEditingController(),
       description = TextEditingController(),
@@ -31,18 +30,7 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
 
   Future<void> choose() async {
     final result = await ImagePicker().pickMultiImage();
-    if (!mounted) return;
-    if (result.length > maxPhotos) {
-      setState(() {
-        photos = [];
-        error = 'Vous pouvez sélectionner jusqu’à $maxPhotos photos par album.';
-      });
-      return;
-    }
-    setState(() {
-      photos = result;
-      error = null;
-    });
+    if (mounted) setState(() => photos = result);
   }
 
   Future<void> save() async {
@@ -65,11 +53,11 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
         if (type == null ||
             bytes.isEmpty ||
             bytes.length > 10 * 1024 * 1024 ||
-            photos.length > maxPhotos) {
+            photos.length > 100) {
           if (mounted) {
             setState(
               () => error =
-                  'Choisissez jusqu’à $maxPhotos images JPEG, PNG ou WebP de 10 Mo maximum.',
+                  'Choisissez jusqu’à 100 images JPEG, PNG ou WebP de 10 Mio maximum.',
             );
           }
           return;
@@ -89,9 +77,10 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
           'published': published,
         });
       if (photos.isNotEmpty) {
-        for (final file in files) {
-          await api.addAlbumPhotos(albumId!, [file]);
-        }
+        await api.client.dio.post<dynamic>(
+          '/api/gallery/$albumId/photos',
+          data: FormData.fromMap({'files': files}),
+        );
       }
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -165,11 +154,6 @@ class _CreateAlbumFormState extends State<CreateAlbumForm> {
                   ? 'Choisir des photos'
                   : '${photos.length} photo(s) sélectionnée(s)',
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            '50 photos maximum par album · JPEG, PNG ou WebP · 10 Mo maximum par photo.',
-            style: TextStyle(color: Colors.black54),
           ),
           const SizedBox(height: 16),
           ElevatedButton(

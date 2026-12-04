@@ -90,6 +90,33 @@ class AcademyGameApi {
     return response.data!;
   }
 
+  static const _gas = '$root/games/gestion-des-gaz';
+
+  Future<Json> gasBoard() async {
+    final response = await client.dio.get<Json>(
+      '$_gas/board',
+      options: await _options(),
+    );
+    final board = response.data!;
+    if (board['schemaVersion'] != 1 || (board['questions'] as List).isEmpty) {
+      throw const FormatException('Version de jeu incompatible');
+    }
+    return board;
+  }
+
+  Future<Json> checkGas(int version, String questionId, String answer) async {
+    final response = await client.dio.post<Json>(
+      '$_gas/check',
+      options: await _options(),
+      data: {
+        'contentVersion': version,
+        'questionId': questionId,
+        'answer': answer,
+      },
+    );
+    return response.data!;
+  }
+
   static const _risks = '$root/games/risques-de-plongee';
 
   Future<Json> riskBoard() async {

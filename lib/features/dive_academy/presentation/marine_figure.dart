@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Original field-guide drawings. Geometry uses a 320 × 180 artboard.

@@ -15,6 +15,7 @@ import 'buoyancy_page.dart';
 import 'lung_ballast_page.dart';
 import 'orientation_page.dart';
 import 'physics_page.dart';
+import 'incident_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -140,6 +141,19 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.manage_search_rounded),
+                  title: const Text('Détective des incidents'),
+                  subtitle: const Text('Enquêtes à embranchements · N2–N4'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => IncidentPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.science_outlined),

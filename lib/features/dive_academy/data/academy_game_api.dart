@@ -19,6 +19,18 @@ class AcademyGameApi {
     return Options(headers: {'X-Association-Id': clubId.toString()});
   }
 
+  Future<Json> progression() async {
+    final response = await client.dio.get<Json>(
+      '$root/progress',
+      options: await _options(),
+    );
+    final value = response.data!;
+    if (value['schemaVersion'] != 1) {
+      throw const FormatException('Version de progression incompatible');
+    }
+    return value;
+  }
+
   static const _signs = '$root/games/signes-de-plongee';
 
   Future<Json> signsBoard() async {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/pulse_theme.dart';
 import 'palanquee_page.dart';
+import 'academy_progress_page.dart';
 import 'diving_signs_page.dart';
 import 'briefing_page.dart';
 import 'equipment_page.dart';
@@ -147,6 +148,19 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.workspace_premium_outlined),
+                  title: const Text('Ma progression'),
+                  subtitle: const Text('Mes XP et mes trophées'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AcademyProgressPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.waves_outlined),

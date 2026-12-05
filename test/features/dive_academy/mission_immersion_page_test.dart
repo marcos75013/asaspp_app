@@ -5,11 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _ImmersionApi extends Fake implements AcademyGameApi {
   final submitted = <List<String>>[];
+  bool season = false;
   bool failOnce = true;
 
   @override
   Future<Json> checkExercise(String game, int version, Json answers) async {
-    expect(game, 'mission-immersion');
+    expect(game, season ? 'season-immersion' : 'mission-immersion');
     expect(version, 1);
     expect(answers['preparationPath'], ['court', 'confirmer']);
     final path = List<String>.from(answers['path']);
@@ -49,46 +50,49 @@ class _ImmersionApi extends Fake implements AcademyGameApi {
 }
 
 void main() {
-  for (final brightness in Brightness.values) {
-    testWidgets(
-      'Immersion, reprise, débriefing et rejeu en ${brightness.name}',
-      (t) async {
-        final api = _ImmersionApi();
-        await t.pumpWidget(
-          MaterialApp(
-            theme: ThemeData(brightness: brightness),
-            home: MissionImmersionPage(
-              api: api,
-              preparation: const ['court', 'confirmer'],
-              preparationVersion: 1,
+  for (final season in [false, true]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'Immersion season=$season, reprise et rejeu en ${brightness.name}',
+        (t) async {
+          final api = _ImmersionApi()..season = season;
+          await t.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(brightness: brightness),
+              home: MissionImmersionPage(
+                api: api,
+                season: season,
+                preparation: const ['court', 'confirmer'],
+                preparationVersion: 1,
+              ),
             ),
-          ),
-        );
-        await t.pumpAndSettle();
-        expect(find.text('Compas · 65°'), findsOneWidget);
-        Future<void> tap(String label) async {
-          final finder = find.text(label);
-          await t.ensureVisible(finder);
+          );
           await t.pumpAndSettle();
-          await t.tap(finder);
-          await t.pumpAndSettle();
-        }
+          expect(find.text('Compas · 65°'), findsOneWidget);
+          Future<void> tap(String label) async {
+            final finder = find.text(label);
+            await t.ensureVisible(finder);
+            await t.pumpAndSettle();
+            await t.tap(finder);
+            await t.pumpAndSettle();
+          }
 
-        await tap('Continuer la visite');
-        await tap('Connexion interrompue · Réessayer');
-        expect(find.text('Débriefing de la palanquée'), findsOneWidget);
-        expect(find.text('La scène est suspendue.'), findsOneWidget);
-        expect(find.text('À réviser · Relire le plan.'), findsOneWidget);
-        await tap('Rejouer avec ce plan');
-        expect(find.text('Thomas attend.'), findsOneWidget);
-        expect(api.submitted, [
-          [],
-          ['poursuivre'],
-          ['poursuivre'],
-          [],
-        ]);
-        expect(t.takeException(), isNull);
-      },
-    );
+          await tap('Continuer la visite');
+          await tap('Connexion interrompue · Réessayer');
+          expect(find.text('Débriefing de la palanquée'), findsOneWidget);
+          expect(find.text('La scène est suspendue.'), findsOneWidget);
+          expect(find.text('À réviser · Relire le plan.'), findsOneWidget);
+          await tap('Rejouer avec ce plan');
+          expect(find.text('Thomas attend.'), findsOneWidget);
+          expect(api.submitted, [
+            [],
+            ['poursuivre'],
+            ['poursuivre'],
+            [],
+          ]);
+          expect(t.takeException(), isNull);
+        },
+      );
+    }
   }
 }

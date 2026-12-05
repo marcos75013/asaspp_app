@@ -149,6 +149,22 @@ class _AcademyHome extends StatelessWidget {
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
               Card(
                 child: ListTile(
+                  leading: const Icon(Icons.waves_outlined),
+                  title: const Text('Première plongée de saison'),
+                  subtitle: const Text(
+                    'Mission plongée · Reprendre ses repères · N3',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          MissionPreparationPage(clubId: clubId, season: true),
+                    ),
+                  ),
+                ),
+              ),
+              Card(
+                child: ListTile(
                   leading: const Icon(Icons.explore_outlined),
                   title: const Text('Mission plongée · Préparation'),
                   subtitle: const Text('L’épave mystérieuse · N3'),

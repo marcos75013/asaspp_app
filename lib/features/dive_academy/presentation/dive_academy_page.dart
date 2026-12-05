@@ -17,6 +17,7 @@ import 'orientation_page.dart';
 import 'physics_page.dart';
 import 'incident_page.dart';
 import 'rifap_page.dart';
+import 'prerogatives_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -142,6 +143,21 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.policy_outlined),
+                  title: const Text('Qui peut plonger où ?'),
+                  subtitle: const Text(
+                    'Aptitudes et cadre français · Tous niveaux',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PrerogativesPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.medical_services_outlined),

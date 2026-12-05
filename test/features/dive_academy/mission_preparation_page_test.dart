@@ -18,12 +18,13 @@ Json scene(int step) => {
 };
 
 class _Api extends Fake implements AcademyGameApi {
+  bool season = false;
   bool offline = false, boardOffline = false;
   Completer<Json>? pending;
   final paths = <List<String>>[];
   @override
   Future<Json> exerciseBoard(String id) async {
-    expect(id, 'mission-preparation');
+    expect(id, season ? 'season-preparation' : 'mission-preparation');
     if (boardOffline) {
       boardOffline = false;
       throw StateError('offline');
@@ -31,7 +32,7 @@ class _Api extends Fake implements AcademyGameApi {
     return {
       'schemaVersion': 1,
       'contentVersion': 1,
-      'title': 'L’épave mystérieuse',
+      'title': season ? 'Première plongée de saison' : 'L’épave mystérieuse',
       'context': 'Données fictives',
       'instructions': ['Limites du DP'],
       'crew': [
@@ -48,7 +49,7 @@ class _Api extends Fake implements AcademyGameApi {
 
   @override
   Future<Json> checkExercise(String game, int version, Json answers) async {
-    if (game == 'mission-immersion') {
+    if (game == (season ? 'season-immersion' : 'mission-immersion')) {
       expect(version, 1);
       expect(answers['preparationVersion'], 1);
       expect(answers['preparationPath'], List.filled(6, 'choix'));
@@ -66,7 +67,7 @@ class _Api extends Fake implements AcademyGameApi {
         },
       };
     }
-    expect(game, 'mission-preparation');
+    expect(game, season ? 'season-preparation' : 'mission-preparation');
     expect(version, 1);
     final path = List<String>.from(answers['path']);
     paths.add(path);
@@ -106,52 +107,65 @@ Future<void> tap(WidgetTester t, String label) async {
 }
 
 void main() {
-  for (final brightness in Brightness.values) {
-    testWidgets(
-      'M22 full preparation, retry, report and replay in ${brightness.name}',
-      (t) async {
-        t.view.physicalSize = const Size(360, 800);
-        t.view.devicePixelRatio = 1;
-        addTearDown(t.view.resetPhysicalSize);
-        addTearDown(t.view.resetDevicePixelRatio);
-        final api = _Api()..offline = true;
-        await t.pumpWidget(
-          MaterialApp(
-            theme: ThemeData(brightness: brightness),
-            home: MissionPreparationPage(clubId: 1, api: api),
-          ),
-        );
-        await t.pumpAndSettle();
-        expect(find.text('L’épave mystérieuse'), findsOneWidget);
-        await tap(t, 'Décision adaptée');
-        await tap(t, 'Confirmer ma décision');
-        expect(
-          find.textContaining('Ta décision est conservée'),
-          findsOneWidget,
-        );
-        await tap(t, 'Confirmer ma décision');
-        expect(api.paths[0], api.paths[1]);
-        for (var i = 2; i <= 6; i++) {
-          expect(find.text('Étape $i'), findsOneWidget);
+  for (final variant in [false, true]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'Mission season=$variant preparation, retry, report and replay in ${brightness.name}',
+        (t) async {
+          t.view.physicalSize = const Size(360, 800);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.resetPhysicalSize);
+          addTearDown(t.view.resetDevicePixelRatio);
+          final api = _Api()
+            ..season = variant
+            ..offline = true;
+          await t.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(brightness: brightness),
+              home: MissionPreparationPage(
+                clubId: 1,
+                api: api,
+                season: variant,
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          expect(
+            find.text(
+              variant ? 'Première plongée de saison' : 'L’épave mystérieuse',
+            ),
+            findsOneWidget,
+          );
           await tap(t, 'Décision adaptée');
           await tap(t, 'Confirmer ma décision');
-        }
-        expect(find.text('Préparation partagée'), findsOneWidget);
-        await tap(t, 'Plan retenu');
-        expect(find.text('Plan abrité'), findsOneWidget);
-        await tap(t, 'Commencer l’immersion');
-        expect(find.text('Descente au mouillage'), findsOneWidget);
-        await t.pageBack();
-        await t.pumpAndSettle();
-        await tap(t, 'Rejouer la préparation');
-        await tap(t, 'Reporter la plongée avec le DP');
-        await tap(t, 'Confirmer ma décision');
-        expect(api.paths.last, ['reporter']);
-        expect(find.text('Un report prudent'), findsOneWidget);
-        expect(find.text('Commencer l’immersion'), findsNothing);
-        expect(t.takeException(), isNull);
-      },
-    );
+          expect(
+            find.textContaining('Ta décision est conservée'),
+            findsOneWidget,
+          );
+          await tap(t, 'Confirmer ma décision');
+          expect(api.paths[0], api.paths[1]);
+          for (var i = 2; i <= 6; i++) {
+            expect(find.text('Étape $i'), findsOneWidget);
+            await tap(t, 'Décision adaptée');
+            await tap(t, 'Confirmer ma décision');
+          }
+          expect(find.text('Préparation partagée'), findsOneWidget);
+          await tap(t, 'Plan retenu');
+          expect(find.text('Plan abrité'), findsOneWidget);
+          await tap(t, 'Commencer l’immersion');
+          expect(find.text('Descente au mouillage'), findsOneWidget);
+          await t.pageBack();
+          await t.pumpAndSettle();
+          await tap(t, 'Rejouer la préparation');
+          await tap(t, 'Reporter la plongée avec le DP');
+          await tap(t, 'Confirmer ma décision');
+          expect(api.paths.last, ['reporter']);
+          expect(find.text('Un report prudent'), findsOneWidget);
+          expect(find.text('Commencer l’immersion'), findsNothing);
+          expect(t.takeException(), isNull);
+        },
+      );
+    }
   }
   testWidgets('Board failure can be retried', (t) async {
     final api = _Api()..boardOffline = true;

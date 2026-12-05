@@ -7,10 +7,12 @@ class MissionImmersionPage extends StatefulWidget {
   const MissionImmersionPage({
     super.key,
     required this.api,
+    this.season = false,
     required this.preparation,
     required this.preparationVersion,
   });
   final AcademyGameApi api;
+  final bool season;
   final List<String> preparation;
   final int preparationVersion;
   @override
@@ -46,11 +48,15 @@ class _MissionImmersionPageState extends State<MissionImmersionPage> {
       retry = null;
     });
     try {
-      final state = await widget.api.checkExercise('mission-immersion', 1, {
-        'preparationVersion': widget.preparationVersion,
-        'preparationPath': widget.preparation,
-        'path': next,
-      });
+      final state = await widget.api.checkExercise(
+        widget.season ? 'season-immersion' : 'mission-immersion',
+        1,
+        {
+          'preparationVersion': widget.preparationVersion,
+          'preparationPath': widget.preparation,
+          'path': next,
+        },
+      );
       if (!mounted || changedClub) return;
       if (scroll.hasClients) scroll.jumpTo(0);
       setState(() {
@@ -72,7 +78,13 @@ class _MissionImmersionPageState extends State<MissionImmersionPage> {
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(title: const Text('L’épave mystérieuse')),
+        appBar: AppBar(
+          title: Text(
+            widget.season
+                ? 'Première plongée de saison'
+                : 'L’épave mystérieuse',
+          ),
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -109,7 +121,7 @@ class _MissionImmersionPageState extends State<MissionImmersionPage> {
                           Text(result!['plan']),
                           const SizedBox(height: 14),
                           if (scene != null) ...[
-                            _DivePanel(scene: scene),
+                            _DivePanel(scene: scene, season: widget.season),
                             const SizedBox(height: 14),
                             if (journal.isNotEmpty)
                               Text(journal.last['consequence']),
@@ -214,7 +226,8 @@ class _MissionImmersionPageState extends State<MissionImmersionPage> {
 }
 
 class _DivePanel extends StatelessWidget {
-  const _DivePanel({required this.scene});
+  const _DivePanel({required this.scene, required this.season});
+  final bool season;
   final Json scene;
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -227,7 +240,7 @@ class _DivePanel extends StatelessWidget {
             child: SizedBox(
               width: double.infinity,
               height: 130,
-              child: CustomPaint(painter: _SitePainter(scene['depth'])),
+              child: CustomPaint(painter: _SitePainter(scene['depth'], season)),
             ),
           ),
           Padding(
@@ -256,7 +269,8 @@ class _DivePanel extends StatelessWidget {
 
 // A cross section of the fictional site. The three divers move together at the scripted depth.
 class _SitePainter extends CustomPainter {
-  const _SitePainter(this.depth);
+  const _SitePainter(this.depth, this.season);
+  final bool season;
   final int depth;
   @override
   void paint(Canvas canvas, Size size) {
@@ -287,16 +301,25 @@ class _SitePainter extends CustomPainter {
         ..close(),
       brush..color = const Color(0xffffd18a),
     );
-    canvas.drawPath(
-      Path()
-        ..moveTo(250, 102)
-        ..lineTo(362, 96)
-        ..lineTo(345, 117)
-        ..lineTo(263, 120)
-        ..close(),
-      brush..color = const Color(0xff6a969d),
-    );
-    canvas.drawRect(const Rect.fromLTWH(285, 84, 38, 17), brush);
+    if (season) {
+      for (var i = 0; i < 4; i++) {
+        canvas.drawOval(
+          Rect.fromLTWH(240.0 + i * 35, 95 - i * 3.0, 45, 28),
+          brush..color = const Color(0xff417e83),
+        );
+      }
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(250, 102)
+          ..lineTo(362, 96)
+          ..lineTo(345, 117)
+          ..lineTo(263, 120)
+          ..close(),
+        brush..color = const Color(0xff6a969d),
+      );
+      canvas.drawRect(const Rect.fromLTWH(285, 84, 38, 17), brush);
+    }
     canvas.drawPath(
       Path()
         ..moveTo(0, 114)
@@ -344,5 +367,6 @@ class _SitePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SitePainter oldDelegate) => oldDelegate.depth != depth;
+  bool shouldRepaint(_SitePainter oldDelegate) =>
+      oldDelegate.depth != depth || oldDelegate.season != season;
 }

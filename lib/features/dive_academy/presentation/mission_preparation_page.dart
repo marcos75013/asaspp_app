@@ -7,15 +7,22 @@ import '../data/academy_game_api.dart';
 import 'mission_immersion_page.dart';
 
 class MissionPreparationPage extends StatefulWidget {
-  const MissionPreparationPage({super.key, required this.clubId, this.api});
+  const MissionPreparationPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.season = false,
+  });
   final int clubId;
+  final bool season;
   final AcademyGameApi? api;
   @override
   State<MissionPreparationPage> createState() => _MissionPreparationPageState();
 }
 
 class _MissionPreparationPageState extends State<MissionPreparationPage> {
-  static const game = 'mission-preparation';
+  String get game =>
+      widget.season ? 'season-preparation' : 'mission-preparation';
   late final api = widget.api ?? AcademyGameApi(widget.clubId, AuthStorage());
   final scroll = ScrollController();
   Json? board, scene;
@@ -235,7 +242,7 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
                           semanticsLabel: 'Étapes de préparation',
                         ),
                         const SizedBox(height: 16),
-                        const _WreckIllustration(),
+                        _WreckIllustration(season: widget.season),
                         const SizedBox(height: 12),
                         if (scene != null) ...[
                           if (decisions.isNotEmpty) _feedback(decisions.last),
@@ -350,6 +357,7 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
                                 MaterialPageRoute<void>(
                                   builder: (_) => MissionImmersionPage(
                                     api: api,
+                                    season: widget.season,
                                     preparation: List.unmodifiable(path),
                                     preparationVersion:
                                         board!['contentVersion'],
@@ -416,17 +424,20 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
 }
 
 class _WreckIllustration extends StatelessWidget {
-  const _WreckIllustration();
+  const _WreckIllustration({required this.season});
+  final bool season;
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Illustration du site fictif, une épave dans une zone abritée',
+    label: season
+        ? 'Site fictif de l’Anse des Pins et parcours abrité'
+        : 'Illustration du site fictif, une épave dans une zone abritée',
     image: true,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(22),
-      child: const SizedBox(
+      child: SizedBox(
         height: 170,
         width: double.infinity,
-        child: CustomPaint(painter: _WreckPainter()),
+        child: CustomPaint(painter: _WreckPainter(season)),
       ),
     ),
   );
@@ -434,7 +445,8 @@ class _WreckIllustration extends StatelessWidget {
 
 // Original vector scenery, rendered without image downloads or bitmap decoding.
 class _WreckPainter extends CustomPainter {
-  const _WreckPainter();
+  const _WreckPainter(this.season);
+  final bool season;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
@@ -466,31 +478,42 @@ class _WreckPainter extends CustomPainter {
       ..lineTo(0, 170)
       ..close();
     canvas.drawPath(ground, Paint()..color = const Color(0xff123e4b));
-    final hull = Path()
-      ..moveTo(300, 118)
-      ..lineTo(470, 118)
-      ..lineTo(440, 145)
-      ..lineTo(314, 145)
-      ..close();
-    final ink = Paint()
-      ..color = const Color(0xff7faeb3)
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke;
-    canvas.drawPath(hull, Paint()..color = const Color(0xff375e6d));
-    canvas.drawPath(hull, ink);
-    canvas.drawRect(
-      const Rect.fromLTWH(351, 87, 56, 31),
-      Paint()..color = const Color(0xff436b78),
-    );
-    canvas.drawRect(const Rect.fromLTWH(351, 87, 56, 31), ink);
-    canvas.drawLine(const Offset(380, 87), const Offset(380, 64), ink);
-    for (var i = 0; i < 3; i++) {
-      canvas.drawCircle(
-        Offset(335.0 + i * 32, 130),
-        4,
-        Paint()..color = const Color(0xff102f43),
+    if (season) {
+      final rock = Paint()..color = const Color(0xff417e83);
+      for (var i = 0; i < 4; i++) {
+        canvas.drawOval(
+          Rect.fromLTWH(300.0 + i * 58, 112 - i * 5.0, 68, 34),
+          rock,
+        );
+      }
+    } else {
+      final hull = Path()
+        ..moveTo(300, 118)
+        ..lineTo(470, 118)
+        ..lineTo(440, 145)
+        ..lineTo(314, 145)
+        ..close();
+      final ink = Paint()
+        ..color = const Color(0xff7faeb3)
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke;
+      canvas.drawPath(hull, Paint()..color = const Color(0xff375e6d));
+      canvas.drawPath(hull, ink);
+      canvas.drawRect(
+        const Rect.fromLTWH(351, 87, 56, 31),
+        Paint()..color = const Color(0xff436b78),
       );
+      canvas.drawRect(const Rect.fromLTWH(351, 87, 56, 31), ink);
+      canvas.drawLine(const Offset(380, 87), const Offset(380, 64), ink);
+      for (var i = 0; i < 3; i++) {
+        canvas.drawCircle(
+          Offset(335.0 + i * 32, 130),
+          4,
+          Paint()..color = const Color(0xff102f43),
+        );
+      }
     }
+    final ink = Paint()..style = PaintingStyle.stroke;
     ink.color = const Color(0xff5bdbc5);
     final route = Path()
       ..moveTo(80, 45)
@@ -522,5 +545,5 @@ class _WreckPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WreckPainter oldDelegate) => false;
+  bool shouldRepaint(_WreckPainter oldDelegate) => oldDelegate.season != season;
 }

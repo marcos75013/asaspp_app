@@ -16,6 +16,7 @@ import 'lung_ballast_page.dart';
 import 'orientation_page.dart';
 import 'physics_page.dart';
 import 'incident_page.dart';
+import 'mission_preparation_page.dart';
 import 'rifap_page.dart';
 import 'prerogatives_page.dart';
 import 'nitrox_page.dart';
@@ -146,6 +147,19 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.explore_outlined),
+                  title: const Text('Mission plongée · Préparation'),
+                  subtitle: const Text('L’épave mystérieuse · N3'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MissionPreparationPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.eco_outlined),

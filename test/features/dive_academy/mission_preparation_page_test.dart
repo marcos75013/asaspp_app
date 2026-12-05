@@ -48,6 +48,24 @@ class _Api extends Fake implements AcademyGameApi {
 
   @override
   Future<Json> checkExercise(String game, int version, Json answers) async {
+    if (game == 'mission-immersion') {
+      expect(version, 1);
+      expect(answers['preparationVersion'], 1);
+      expect(answers['preparationPath'], List.filled(6, 'choix'));
+      return {
+        'plan': 'Plan abrité',
+        'journal': [],
+        'scene': {
+          'title': 'Descente au mouillage',
+          'depth': 4,
+          'minutes': 2,
+          'lowestPressure': 190,
+          'landmark': 'Au mouillage',
+          'options': [],
+          'event': 'Le groupe est réuni.',
+        },
+      };
+    }
     expect(game, 'mission-preparation');
     expect(version, 1);
     final path = List<String>.from(answers['path']);
@@ -74,12 +92,13 @@ class _Api extends Fake implements AcademyGameApi {
 
 Future<void> tap(WidgetTester t, String label) async {
   final target = find.text(label);
-  if (target.evaluate().isEmpty)
+  if (target.evaluate().isEmpty) {
     await t.scrollUntilVisible(
       target,
       250,
       scrollable: find.byType(Scrollable).first,
     );
+  }
   await t.ensureVisible(target);
   await t.pumpAndSettle();
   await t.tap(target);
@@ -120,11 +139,16 @@ void main() {
         expect(find.text('Préparation partagée'), findsOneWidget);
         await tap(t, 'Plan retenu');
         expect(find.text('Plan abrité'), findsOneWidget);
+        await tap(t, 'Commencer l’immersion');
+        expect(find.text('Descente au mouillage'), findsOneWidget);
+        await t.pageBack();
+        await t.pumpAndSettle();
         await tap(t, 'Rejouer la préparation');
         await tap(t, 'Reporter la plongée avec le DP');
         await tap(t, 'Confirmer ma décision');
         expect(api.paths.last, ['reporter']);
         expect(find.text('Un report prudent'), findsOneWidget);
+        expect(find.text('Commencer l’immersion'), findsNothing);
         expect(t.takeException(), isNull);
       },
     );

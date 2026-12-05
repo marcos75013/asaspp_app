@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'mission_immersion_page.dart';
 
 class MissionPreparationPage extends StatefulWidget {
   const MissionPreparationPage({super.key, required this.clubId, this.api});
@@ -330,7 +331,7 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
                           ),
                           Text(
                             outcome == 'PREPARED'
-                                ? 'Le projet est partagé avec le DP. Cette mission s’arrête avant l’immersion.'
+                                ? 'Le projet est partagé avec le DP. La palanquée peut commencer l’immersion fictive.'
                                 : outcome == 'POSTPONED'
                                 ? 'L’équipe reporte la sortie avec le DP. Prendre cette décision fait partie d’une préparation réussie.'
                                 : 'Relis les conséquences de tes choix, puis explore une autre préparation.',
@@ -342,6 +343,21 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
                                 title: const Text('Plan retenu'),
                                 subtitle: Text(plan!),
                               ),
+                            ),
+                          if (outcome == 'PREPARED')
+                            FilledButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => MissionImmersionPage(
+                                    api: api,
+                                    preparation: List.unmodifiable(path),
+                                    preparationVersion:
+                                        board!['contentVersion'],
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.scuba_diving),
+                              label: const Text('Commencer l’immersion'),
                             ),
                           for (final decision in decisions) _feedback(decision),
                           FilledButton.icon(

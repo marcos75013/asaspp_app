@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'dtr_workshop_page.dart';
 
 enum InstrumentGame {
   dtr('mission-dtr', 'Mission DTR', 'Lis la chronologie de remontée'),
@@ -121,34 +122,30 @@ class _InstrumentPageState extends State<InstrumentPage> {
     final dark = base.brightness == Brightness.dark;
     final water = Color(dark ? 0xFF0A1D2B : 0xFFEAF7F8);
     final accent = Color(dark ? 0xFF63E4D2 : 0xFF00695F);
-    final theme = computer
-        ? base.copyWith(
-            colorScheme: base.colorScheme.copyWith(
-              primary: accent,
-              onPrimary: Color(dark ? 0xFF062E30 : 0xFFFFFFFF),
-              surface: Color(dark ? 0xFF132D3F : 0xFFFFFFFF),
-              outlineVariant: Color(dark ? 0xFF365966 : 0xFFBEDADD),
-            ),
-          )
-        : base;
+    final theme = base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: accent,
+        onPrimary: Color(dark ? 0xFF062E30 : 0xFFFFFFFF),
+        surface: Color(dark ? 0xFF132D3F : 0xFFFFFFFF),
+        outlineVariant: Color(dark ? 0xFF365966 : 0xFFBEDADD),
+      ),
+    );
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: computer ? water : null,
+        backgroundColor: water,
         appBar: AppBar(
           title: Text(widget.game.title),
-          backgroundColor: computer ? water : null,
-          scrolledUnderElevation: computer ? 0 : null,
+          backgroundColor: water,
+          scrolledUnderElevation: 0,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: computer
-                ? RadialGradient(
-                    center: const Alignment(1, -1.2),
-                    radius: 1.4,
-                    colors: [Color(dark ? 0xFF174653 : 0xFFD8F4EF), water],
-                  )
-                : null,
+            gradient: RadialGradient(
+              center: const Alignment(1, -1.2),
+              radius: 1.4,
+              colors: [Color(dark ? 0xFF174653 : 0xFFD8F4EF), water],
+            ),
           ),
           child: SafeArea(
             child: Center(
@@ -171,59 +168,49 @@ class _InstrumentPageState extends State<InstrumentPage> {
                         controller: scroll,
                         padding: PulseTheme.pagePadding,
                         children: [
-                          if (computer)
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    widget.exerciseId == null
-                                        ? 'DIVE ACADEMY'
-                                        : 'RÉVISION',
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(letterSpacing: 1.3),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.exerciseId == null
+                                      ? 'DIVE ACADEMY'
+                                      : 'RÉVISION',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    letterSpacing: 1.3,
                                   ),
                                 ),
-                                Text(
-                                  'N2–N3',
-                                  style: TextStyle(
-                                    color: accent,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            )
-                          else
-                            const Text('EXERCICE FICTIF · N2–N3'),
-                          const SizedBox(height: 10),
-                          if (computer)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
-                              child: TweenAnimationBuilder<double>(
-                                tween: Tween(
-                                  end:
-                                      (index + (feedback == null ? 0 : 1)) /
-                                      rounds.length,
-                                ),
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 280),
-                                builder: (_, progress, _) =>
-                                    LinearProgressIndicator(
-                                      value: progress,
-                                      minHeight: 5,
-                                      backgroundColor:
-                                          theme.colorScheme.outlineVariant,
-                                      semanticsLabel: 'Questions vérifiées',
-                                    ),
                               ),
-                            )
-                          else
-                            LinearProgressIndicator(
-                              value:
-                                  (index + (feedback == null ? 0 : 1)) /
-                                  rounds.length,
+                              Text(
+                                'N2–N3',
+                                style: TextStyle(
+                                  color: accent,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                end:
+                                    (index + (feedback == null ? 0 : 1)) /
+                                    rounds.length,
+                              ),
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 280),
+                              builder: (_, progress, _) =>
+                                  LinearProgressIndicator(
+                                    value: progress,
+                                    minHeight: 5,
+                                    backgroundColor:
+                                        theme.colorScheme.outlineVariant,
+                                    semanticsLabel: 'Questions vérifiées',
+                                  ),
                             ),
+                          ),
                           const SizedBox(height: 16),
                           if (index == rounds.length) ...[
                             Text(
@@ -259,15 +246,11 @@ class _InstrumentPageState extends State<InstrumentPage> {
     final topic = round['theme'] as Json?;
     final correctZone = feedback?['correctZone'] as String?;
     final colors = theme.colorScheme;
-    final actionStyle = computer
-        ? FilledButton.styleFrom(
-            minimumSize: const Size(0, 50),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            textStyle: const TextStyle(fontWeight: FontWeight.w800),
-          )
-        : null;
+    final actionStyle = FilledButton.styleFrom(
+      minimumSize: const Size(0, 50),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      textStyle: const TextStyle(fontWeight: FontWeight.w800),
+    );
     return [
       Text(
         'Question ${index + 1} sur ${rounds.length}',
@@ -275,17 +258,15 @@ class _InstrumentPageState extends State<InstrumentPage> {
             ? TextStyle(color: colors.primary, fontWeight: FontWeight.w700)
             : null,
       ),
-      if (computer) ...[
-        const SizedBox(height: 4),
-        const Text(
-          'Lis ton ordinateur',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            height: 1.12,
-          ),
+      const SizedBox(height: 4),
+      Text(
+        computer ? 'Lis ton ordinateur' : 'Comprends la DTR',
+        style: const TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w900,
+          height: 1.12,
         ),
-      ],
+      ),
       const SizedBox(height: 8),
       Semantics(
         header: true,
@@ -308,7 +289,14 @@ class _InstrumentPageState extends State<InstrumentPage> {
                 ListTile(
                   leading: CircleAvatar(child: Text('${i + 1}')),
                   title: Text(tile['label']),
-                  subtitle: Text(tile['value']),
+                  subtitle: Text(
+                    tile['value'],
+                    style: TextStyle(
+                      color: colors.primary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
             ],
           ),
@@ -377,6 +365,19 @@ class _InstrumentPageState extends State<InstrumentPage> {
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
             children: [Text(topic['explanation'])],
           ),
+        ),
+      ],
+      if (!computer && const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  Theme(data: theme, child: const DtrWorkshopPage()),
+            ),
+          ),
+          icon: const Icon(Icons.calculate_outlined),
+          label: const Text('Ouvrir l’atelier DTR'),
         ),
       ],
       const SizedBox(height: 12),

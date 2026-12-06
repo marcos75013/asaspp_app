@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/pulse_theme.dart';
 import 'academy_progress_page.dart';
+import 'academy_reviews_page.dart';
 import 'academy_destinations.dart';
 import 'equipment_page.dart';
 import 'instrument_page.dart';
@@ -132,6 +133,19 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.history_edu_outlined),
+                  title: const Text('Mes révisions'),
+                  subtitle: const Text('Retrouver les exercices déjà joués'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AcademyReviewsPage(clubId: clubId),
+                    ),
+                  ),
+                ),
+              ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.workspace_premium_outlined),

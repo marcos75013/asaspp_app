@@ -19,6 +19,22 @@ class AcademyGameApi {
     return Options(headers: {'X-Association-Id': clubId.toString()});
   }
 
+  Future<List<Json>> reviews() async {
+    final r = await client.dio.get<List<dynamic>>(
+      '$root/reviews',
+      options: await _options(),
+    );
+    return List<Json>.from(r.data!);
+  }
+
+  Future<void> startReview(String game, String exercise) async {
+    await client.dio.post<dynamic>(
+      '$root/reviews/start',
+      data: {'gameId': game, 'exerciseId': exercise},
+      options: await _options(),
+    );
+  }
+
   Future<Json> progression() async {
     final response = await client.dio.get<Json>(
       '$root/progress',

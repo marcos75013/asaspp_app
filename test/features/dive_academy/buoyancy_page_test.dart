@@ -85,6 +85,7 @@ void main() {
           final target = find.text(text);
           await tester.scrollUntilVisible(target, 150);
           await tester.ensureVisible(target);
+          await tester.pumpAndSettle();
           await tester.tap(target);
           await tester.pumpAndSettle();
         }
@@ -107,9 +108,20 @@ void main() {
         expect(find.text('0 / 3 observations stables'), findsOneWidget);
         await tap('Purger');
         expect(api.submissions.last, ['vent']);
-        await tester.scrollUntilVisible(find.text('Autre situation'), -150);
-        await tap('Autre situation');
+        final picker = find.byType(DropdownButtonFormField<int>);
+        await tester.scrollUntilVisible(picker, -150);
+        await tester.ensureVisible(picker);
+        await tester.pumpAndSettle();
+        await tester.tap(picker);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Autre situation').last);
+        await tester.pumpAndSettle();
         expect(find.text('0 / 3 observations stables'), findsOneWidget);
+        await tap('Comprendre les réactions du gilet');
+        expect(
+          find.textContaining('une pression ambiante plus faible'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -126,6 +138,7 @@ void main() {
       final button = find.text('Gonfler');
       await tester.scrollUntilVisible(button, 150);
       await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pump();
       expect(

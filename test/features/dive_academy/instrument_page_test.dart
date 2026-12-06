@@ -16,6 +16,12 @@ class _Api extends Fake implements AcademyGameApi {
         {
           'id': 'test',
           'prompt': 'Lis les indications.',
+          if (game == InstrumentGame.computer)
+            'theme': {
+              'title': 'Pendant la remontée',
+              'explanation':
+                  'Les deux durées ont des significations différentes.',
+            },
           'tiles': [
             {'id': 'one', 'label': 'TIME', 'value': '2 min'},
             {'id': 'two', 'label': 'TTS', 'value': '7 min'},
@@ -40,6 +46,7 @@ class _Api extends Fake implements AcademyGameApi {
     }
     return {
       'correct': answers['choice'] == 'two',
+      if (game == InstrumentGame.computer) 'correctZone': 'two',
       'explanation': 'Correction de la situation.',
     };
   }
@@ -69,6 +76,18 @@ void main() {
           await tester.pumpAndSettle();
         }
 
+        if (game == InstrumentGame.computer) {
+          expect(
+            tester.getTopLeft(find.text('Pendant la remontée')).dy,
+            greaterThan(tester.getBottomLeft(find.text('Vérifier')).dy),
+          );
+          await tap('Pendant la remontée');
+          expect(
+            find.text('Les deux durées ont des significations différentes.'),
+            findsOneWidget,
+          );
+          await tap('Pendant la remontée');
+        }
         await tap(game == InstrumentGame.dtr ? '7 min au total' : 'TTS');
         await tap('Vérifier');
         expect(
@@ -83,6 +102,13 @@ void main() {
         await tap(game == InstrumentGame.dtr ? '2 min au total' : 'TIME');
         await tap('Vérifier');
         expect(find.text('À revoir'), findsOneWidget);
+        if (game == InstrumentGame.computer) {
+          expect(find.bySemanticsLabel(RegExp('Bonne zone')), findsOneWidget);
+          expect(
+            find.bySemanticsLabel(RegExp('Zone choisie, incorrecte')),
+            findsOneWidget,
+          );
+        }
         await tap('Voir mon bilan');
         expect(find.text('0 / 1 réponses justes'), findsOneWidget);
       });

@@ -7,8 +7,14 @@ import 'marine_memory.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MarineBiologyPage extends StatefulWidget {
-  const MarineBiologyPage({super.key, required this.clubId, this.api});
+  const MarineBiologyPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<MarineBiologyPage> createState() => _MarineBiologyPageState();
@@ -54,9 +60,10 @@ class _MarineBiologyPageState extends State<MarineBiologyPage> {
     try {
       final board = await api.exerciseBoard('biologie-marine');
       if (!mounted || changedClub) return;
-      final data = List<Json>.from(board['questions']);
+      final data = exerciseItems(board, 'questions', widget.exerciseId);
       if (data.isEmpty) throw const FormatException('Exercice vide');
       allQuestions = data;
+      if (widget.exerciseId != null) mode = data.single['mode'];
       memory = List<String>.from(board['memory']);
       version = board['contentVersion'];
     } catch (_) {
@@ -135,30 +142,31 @@ class _MarineBiologyPageState extends State<MarineBiologyPage> {
                           'Observe le dessin et les indices. Les fiches expliquent les caractéristiques, les milieux et les sources consultées le 5 décembre 2026.',
                         ),
                         const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final item in const {
-                              'reconnaissance': 'Reconnaissance',
-                              'habitats': 'Habitats',
-                              'protection': 'Protection',
-                              'memory': 'Memory',
-                            }.entries)
-                              ChoiceChip(
-                                label: Text(item.value),
-                                selected: mode == item.key,
-                                onSelected: busy
-                                    ? null
-                                    : (_) => setState(() {
-                                        mode = item.key;
-                                        index = 0;
-                                        feedback.clear();
-                                        selected = null;
-                                        failed = false;
-                                      }),
-                              ),
-                          ],
-                        ),
+                        if (widget.exerciseId == null)
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final item in const {
+                                'reconnaissance': 'Reconnaissance',
+                                'habitats': 'Habitats',
+                                'protection': 'Protection',
+                                'memory': 'Memory',
+                              }.entries)
+                                ChoiceChip(
+                                  label: Text(item.value),
+                                  selected: mode == item.key,
+                                  onSelected: busy
+                                      ? null
+                                      : (_) => setState(() {
+                                          mode = item.key;
+                                          index = 0;
+                                          feedback.clear();
+                                          selected = null;
+                                          failed = false;
+                                        }),
+                                ),
+                            ],
+                          ),
                         const SizedBox(height: 12),
                         if (mode == 'memory')
                           MarineMemory(figures: memory)

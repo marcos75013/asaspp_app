@@ -8,8 +8,14 @@ import '../data/academy_game_api.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class PrerogativesPage extends StatefulWidget {
-  const PrerogativesPage({super.key, required this.clubId, this.api});
+  const PrerogativesPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
 
   @override
@@ -47,7 +53,14 @@ class _PrerogativesPageState extends State<PrerogativesPage> {
 
   Future<void> _load() => _request(() async {
     final value = await api.exerciseBoard('qui-peut-plonger-ou');
-    if (mounted && !clubChanged) setState(() => catalogue = value);
+    if (mounted && !clubChanged) {
+      setState(
+        () => catalogue = {
+          ...value,
+          'rounds': exerciseItems(value, 'rounds', widget.exerciseId),
+        },
+      );
+    }
   });
 
   Future<void> _grade() => _request(() async {

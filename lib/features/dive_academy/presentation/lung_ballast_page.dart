@@ -5,8 +5,14 @@ import '../data/academy_game_api.dart';
 import 'breathing_animation.dart';
 
 class LungBallastPage extends StatefulWidget {
-  const LungBallastPage({super.key, required this.clubId, this.api});
+  const LungBallastPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<LungBallastPage> createState() => _LungBallastPageState();
@@ -48,7 +54,7 @@ class _LungBallastPageState extends State<LungBallastPage> {
     try {
       final board = await api.exerciseBoard('poumon-ballast');
       if (!mounted || changedClub) return;
-      final data = List<Json>.from(board['questions']);
+      final data = exerciseItems(board, 'questions', widget.exerciseId);
       if (data.isEmpty) throw const FormatException('Exercice vide');
       questions = data;
       version = board['contentVersion'];

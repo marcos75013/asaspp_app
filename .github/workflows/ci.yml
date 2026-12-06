@@ -36,6 +36,7 @@ jobs:
           flutter config --no-analytics
           flutter pub get
           flutter test --no-pub
+          flutter test --no-pub --dart-define=ACADEMY_LOCAL_DEMO=true test/features/dive_academy
           node --test test/web/*.test.cjs
       - name: Build Android Debug for the local API
-        run: flutter build apk --debug --no-pub --dart-define=API_BASE_URL=http://10.0.2.2:18080
+        run: flutter build apk --debug --no-pub --dart-define=ACADEMY_LOCAL_DEMO=true --dart-define=API_BASE_URL=http://10.0.2.2:18080

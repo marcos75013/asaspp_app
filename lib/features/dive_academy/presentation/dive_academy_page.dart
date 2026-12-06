@@ -6,8 +6,8 @@ import '../../../core/theme/pulse_theme.dart';
 import 'academy_progress_page.dart';
 import 'academy_reviews_page.dart';
 import 'academy_destinations.dart';
-import 'equipment_page.dart';
-import 'instrument_page.dart';
+import '../../../core/storage/auth_storage.dart';
+import '../data/academy_game_api.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -15,11 +15,12 @@ import '../../notifications/presentation/cubit/club_alerts_cubit.dart';
 import '../../notifications/presentation/pages/club_alerts_pages.dart';
 
 class DiveAcademyPage extends StatelessWidget {
-  const DiveAcademyPage({super.key, this.alerts});
+  const DiveAcademyPage({super.key, this.alerts, this.catalogueApi});
 
   static const path = '/dive-academy';
 
   final ClubAlertsCubit? alerts;
+  final AcademyGameApi? catalogueApi;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +69,7 @@ class DiveAcademyPage extends StatelessWidget {
                 ),
                 ContextStatus.loaded when available => _AcademyHome(
                   clubId: club!.associationId,
+                  catalogueApi: catalogueApi,
                 ),
                 ContextStatus.loaded => _AcademyNotice(
                   message: 'Cet espace est indisponible pour ton association.',
@@ -84,8 +86,9 @@ class DiveAcademyPage extends StatelessWidget {
 }
 
 class _AcademyHome extends StatelessWidget {
-  const _AcademyHome({required this.clubId});
+  const _AcademyHome({required this.clubId, this.catalogueApi});
   final int clubId;
+  final AcademyGameApi? catalogueApi;
 
   static const topics = [
     (
@@ -161,315 +164,11 @@ class _AcademyHome extends StatelessWidget {
                   ),
                 ),
               ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.waves_outlined),
-                  title: const Text('Première plongée de saison'),
-                  subtitle: const Text(
-                    'Mission plongée · Reprendre ses repères · N3',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['season-preparation']!(clubId),
-                    ),
-                  ),
-                ),
+              _Catalogue(
+                key: ValueKey(clubId),
+                clubId: clubId,
+                api: catalogueApi,
               ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.explore_outlined),
-                  title: const Text('Mission plongée · Préparation'),
-                  subtitle: const Text('L’épave mystérieuse · N3'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['mission-preparation']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.eco_outlined),
-                  title: const Text('Écoplongée'),
-                  subtitle: const Text(
-                    'Scènes et comportements · Tous niveaux',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['ecoplongee']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.water_outlined),
-                  title: const Text('Biologie marine'),
-                  subtitle: const Text(
-                    'Reconnaissance et habitats · Tous niveaux',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['biologie-marine']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.science_outlined),
-                  title: const Text('Nitrox Challenge'),
-                  subtitle: const Text('Mélanges et calculs fictifs · Nitrox'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['nitrox-challenge']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.policy_outlined),
-                  title: const Text('Qui peut plonger où ?'),
-                  subtitle: const Text(
-                    'Aptitudes et cadre français · Tous niveaux',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['qui-peut-plonger-ou']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.medical_services_outlined),
-                  title: const Text('Mission RIFAP'),
-                  subtitle: const Text('Organisation du secours · N2–N4'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['mission-rifap']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.manage_search_rounded),
-                  title: const Text('Détective des incidents'),
-                  subtitle: const Text('Enquêtes à embranchements · N2–N4'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['detective-des-incidents']!(
-                            clubId,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.science_outlined),
-                  title: const Text('Les lois physiques'),
-                  subtitle: const Text(
-                    'Quatre expériences interactives · Tous niveaux',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['laboratoire-physique']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.explore_outlined),
-                  title: const Text('Mission orientation'),
-                  subtitle: const Text('Carte et compas fictifs · N2–N3'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['mission-orientation']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.forum_outlined),
-                  title: const Text('Ma palanquée'),
-                  subtitle: const Text('Dialogue avec tes équipiers · N2–N4'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['ma-palanquee']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.gesture),
-                  title: const Text('Les signes de plongée'),
-                  subtitle: const Text('Relie les gestes à leur signification'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['signes-de-plongee']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.format_list_numbered_rounded),
-                  title: const Text('Organise ton briefing'),
-                  subtitle: const Text('Classe les sujets à aborder · N2–N4'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['briefing-de-plongee']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              for (final game in EquipmentGame.values) ...[
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: Icon(game.icon),
-                    title: Text(game.title),
-                    subtitle: Text(game.subtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => academyDestinations[game.id]!(clubId),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.rule_folder_outlined),
-                  title: const Text('Classe les risques'),
-                  subtitle: const Text(
-                    'Repère les facteurs de risque et décide avec l’équipe',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['risques-de-plongee']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.calculate_outlined),
-                  title: const Text('Gestion des gaz'),
-                  subtitle: const Text('Calcule la consommation · N2–N3'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['gestion-des-gaz']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.show_chart),
-                  title: const Text('Profil de plongée'),
-                  subtitle: const Text('Déplace les points du profil fictif'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['profil-de-plongee']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.scuba_diving),
-                  title: const Text('Maîtrise ton gilet'),
-                  subtitle: const Text('Observe la flottabilité · N1–N2'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['maitrise-ton-gilet']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.air),
-                  title: const Text('Poumon ballast'),
-                  subtitle: const Text(
-                    'Observe une respiration normale · N1–N2',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations['poumon-ballast']!(clubId),
-                    ),
-                  ),
-                ),
-              ),
-              for (final game in InstrumentGame.values) ...[
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      game == InstrumentGame.dtr
-                          ? Icons.timeline
-                          : Icons.watch_outlined,
-                    ),
-                    title: Text(game.title),
-                    subtitle: Text(game.subtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => academyDestinations[game.id]!(clubId),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
             const SizedBox(height: 24),
             Semantics(
@@ -499,6 +198,65 @@ class _AcademyHome extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Catalogue extends StatefulWidget {
+  const _Catalogue({super.key, required this.clubId, this.api});
+
+  final int clubId;
+  final AcademyGameApi? api;
+
+  @override
+  State<_Catalogue> createState() => _CatalogueState();
+}
+
+class _CatalogueState extends State<_Catalogue> {
+  late final api = widget.api ?? AcademyGameApi(widget.clubId, AuthStorage());
+  late Future<List<Json>> activities = api.catalogue();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Json>>(
+      future: activities,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const LinearProgressIndicator(
+            semanticsLabel: 'Chargement des activités',
+          );
+        }
+        if (snapshot.hasError) {
+          return OutlinedButton(
+            onPressed: () => setState(() => activities = api.catalogue()),
+            child: const Text('Activités indisponibles · Réessayer'),
+          );
+        }
+        final entries = snapshot.data!.where(
+          (entry) =>
+              entry['prerequisiteId'] == null &&
+              academyDestinations.containsKey(entry['id']),
+        );
+        return Column(
+          children: [
+            for (final entry in entries)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.school_outlined),
+                  title: Text(entry['title']),
+                  subtitle: Text(entry['levels']),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          academyDestinations[entry['id']]!(widget.clubId),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

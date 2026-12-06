@@ -4,8 +4,9 @@ import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
 
 class RifapPage extends StatefulWidget {
-  const RifapPage({super.key, required this.clubId, this.api});
+  const RifapPage({super.key, required this.clubId, this.api, this.exerciseId});
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<RifapPage> createState() => _RifapPageState();
@@ -47,7 +48,7 @@ class _RifapPageState extends State<RifapPage> {
     try {
       final board = await api.exerciseBoard('mission-rifap');
       if (!mounted || changedClub) return;
-      final data = List<Json>.from(board['questions']);
+      final data = exerciseItems(board, 'questions', widget.exerciseId);
       if (data.isEmpty) throw const FormatException('Exercice vide');
       questions = data;
       version = board['contentVersion'];

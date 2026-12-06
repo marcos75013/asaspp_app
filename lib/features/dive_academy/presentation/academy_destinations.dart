@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/academy_game_api.dart';
 import 'palanquee_page.dart';
 import 'diving_signs_page.dart';
 import 'briefing_page.dart';
@@ -19,31 +20,67 @@ import 'nitrox_page.dart';
 import 'marine_biology_page.dart';
 import 'eco_diving_page.dart';
 
-final academyDestinations = <String, Widget Function(int clubId)>{
-  'ma-palanquee': (clubId) => PalanqueePage(clubId: clubId),
-  'signes-de-plongee': (clubId) => DivingSignsPage(clubId: clubId),
-  'briefing-de-plongee': (clubId) => BriefingPage(clubId: clubId),
-  'risques-de-plongee': (clubId) => RiskClassificationPage(clubId: clubId),
-  'gestion-des-gaz': (clubId) => GasConsumptionPage(clubId: clubId),
-  'profil-de-plongee': (clubId) => DiveProfilePage(clubId: clubId),
-  'maitrise-ton-gilet': (clubId) => BuoyancyPage(clubId: clubId),
-  'poumon-ballast': (clubId) => LungBallastPage(clubId: clubId),
-  'mission-orientation': (clubId) => OrientationPage(clubId: clubId),
-  'laboratoire-physique': (clubId) => PhysicsPage(clubId: clubId),
-  'detective-des-incidents': (clubId) => IncidentPage(clubId: clubId),
-  'mission-rifap': (clubId) => RifapPage(clubId: clubId),
-  'qui-peut-plonger-ou': (clubId) => PrerogativesPage(clubId: clubId),
-  'nitrox-challenge': (clubId) => NitroxPage(clubId: clubId),
-  'biologie-marine': (clubId) => MarineBiologyPage(clubId: clubId),
-  'ecoplongee': (clubId) => EcoDivingPage(clubId: clubId),
-  'mission-preparation': (clubId) => MissionPreparationPage(clubId: clubId),
-  'mission-immersion': (clubId) => MissionPreparationPage(clubId: clubId),
-  'season-preparation': (clubId) =>
-      MissionPreparationPage(clubId: clubId, season: true),
-  'season-immersion': (clubId) =>
-      MissionPreparationPage(clubId: clubId, season: true),
-  for (final game in EquipmentGame.values)
-    game.id: (clubId) => EquipmentPage(clubId: clubId, game: game),
-  for (final game in InstrumentGame.values)
-    game.id: (clubId) => InstrumentPage(game: game, clubId: clubId),
-};
+final academyDestinations =
+    <
+      String,
+      Widget Function(int clubId, {String? exerciseId, AcademyGameApi? api})
+    >{
+      'ma-palanquee': (clubId, {exerciseId, api}) =>
+          PalanqueePage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'signes-de-plongee': (clubId, {exerciseId, api}) =>
+          DivingSignsPage(clubId: clubId, api: api),
+      'briefing-de-plongee': (clubId, {exerciseId, api}) =>
+          BriefingPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'risques-de-plongee': (clubId, {exerciseId, api}) =>
+          RiskClassificationPage(clubId: clubId, api: api),
+      'gestion-des-gaz': (clubId, {exerciseId, api}) =>
+          GasConsumptionPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'profil-de-plongee': (clubId, {exerciseId, api}) =>
+          DiveProfilePage(clubId: clubId, api: api),
+      'maitrise-ton-gilet': (clubId, {exerciseId, api}) =>
+          BuoyancyPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'poumon-ballast': (clubId, {exerciseId, api}) =>
+          LungBallastPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'mission-orientation': (clubId, {exerciseId, api}) =>
+          OrientationPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'laboratoire-physique': (clubId, {exerciseId, api}) =>
+          PhysicsPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'detective-des-incidents': (clubId, {exerciseId, api}) =>
+          IncidentPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'mission-rifap': (clubId, {exerciseId, api}) =>
+          RifapPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'qui-peut-plonger-ou': (clubId, {exerciseId, api}) =>
+          PrerogativesPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'nitrox-challenge': (clubId, {exerciseId, api}) =>
+          NitroxPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'biologie-marine': (clubId, {exerciseId, api}) =>
+          MarineBiologyPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'ecoplongee': (clubId, {exerciseId, api}) =>
+          EcoDivingPage(clubId: clubId, api: api, exerciseId: exerciseId),
+      'mission-preparation': (clubId, {exerciseId, api}) =>
+          MissionPreparationPage(clubId: clubId, api: api),
+      'mission-immersion': (clubId, {exerciseId, api}) =>
+          MissionPreparationPage(
+            clubId: clubId,
+            api: api,
+            forImmersion: exerciseId != null,
+          ),
+      'season-preparation': (clubId, {exerciseId, api}) =>
+          MissionPreparationPage(clubId: clubId, api: api, season: true),
+      'season-immersion': (clubId, {exerciseId, api}) => MissionPreparationPage(
+        clubId: clubId,
+        api: api,
+        season: true,
+        forImmersion: exerciseId != null,
+      ),
+      for (final game in EquipmentGame.values)
+        game.id: (clubId, {exerciseId, api}) =>
+            EquipmentPage(clubId: clubId, api: api, game: game),
+      for (final game in InstrumentGame.values)
+        game.id: (clubId, {exerciseId, api}) => InstrumentPage(
+          game: game,
+          clubId: clubId,
+          api: api,
+          exerciseId: exerciseId,
+        ),
+    };

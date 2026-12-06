@@ -64,7 +64,11 @@ class _AcademyReviewsPageState extends State<AcademyReviewsPage> {
       if (!mounted || changedClub) return;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => academyDestinations[row['gameId']]!(widget.clubId),
+          builder: (_) => academyDestinations[row['gameId']]!(
+            widget.clubId,
+            exerciseId: row['exerciseId'],
+            api: api,
+          ),
         ),
       );
       if (mounted && !changedClub) await _load();
@@ -75,7 +79,22 @@ class _AcademyReviewsPageState extends State<AcademyReviewsPage> {
         if (mounted) setState(() => failed = true);
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && !changedClub) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _pause(Json row) async {
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      await api.pauseReview(row['gameId'], row['exerciseId']);
+      if (mounted && !changedClub) await _load();
+    } catch (_) {
+      if (mounted && !changedClub) setState(() => failed = true);
+    } finally {
+      if (mounted && !changedClub) setState(() => busy = false);
     }
   }
 
@@ -129,9 +148,7 @@ class _AcademyReviewsPageState extends State<AcademyReviewsPage> {
                       if (rows.any((r) => r['active'] == true))
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            'Ta révision en cours est conservée. Reprends cette activité pour continuer.',
-                          ),
+                          child: Text('Ta révision en cours est conservée.'),
                         ),
                       for (final (index, row) in rows.indexed)
                         Card(
@@ -151,8 +168,16 @@ class _AcademyReviewsPageState extends State<AcademyReviewsPage> {
                                   ? 'À revoir'
                                   : 'Prévue le ${_date(row['dueAt'])}'}',
                             ),
-                            trailing:
-                                row['due'] == true || row['active'] == true
+                            trailing: row['active'] == true
+                                ? IconButton(
+                                    onPressed: busy ? null : () => _pause(row),
+                                    tooltip:
+                                        'Remettre cette révision en attente',
+                                    icon: const Icon(
+                                      Icons.pause_circle_outline,
+                                    ),
+                                  )
+                                : row['due'] == true
                                 ? const Icon(Icons.chevron_right)
                                 : null,
                             onTap:
@@ -171,7 +196,7 @@ class _AcademyReviewsPageState extends State<AcademyReviewsPage> {
                         ),
                       const SizedBox(height: 12),
                       const Text(
-                        'Le jeu s’ouvre avec son parcours habituel. La réponse à l’exercice sélectionné programme sa prochaine révision. Les XP restent attribués une seule fois.',
+                        'Ta réponse programme la prochaine révision. Une immersion commence par la validation de son plan de plongée.',
                       ),
                     ],
                   ),

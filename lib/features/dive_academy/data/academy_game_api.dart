@@ -5,6 +5,15 @@ import '../../../core/storage/auth_storage.dart';
 
 typedef Json = Map<String, dynamic>;
 
+List<Json> exerciseItems(Json board, String field, String? exerciseId) {
+  final items = List<Json>.from(board[field]);
+  final selected = exerciseId == null
+      ? items
+      : items.where((item) => item['id'] == exerciseId).toList();
+  if (selected.isEmpty) throw const FormatException('Exercice indisponible');
+  return selected;
+}
+
 class AcademyGameApi {
   AcademyGameApi(this.clubId, this.storage) : client = ApiClient(storage);
   final int clubId;
@@ -30,6 +39,22 @@ class AcademyGameApi {
   Future<void> startReview(String game, String exercise) async {
     await client.dio.post<dynamic>(
       '$root/reviews/start',
+      data: {'gameId': game, 'exerciseId': exercise},
+      options: await _options(),
+    );
+  }
+
+  Future<List<Json>> catalogue() async {
+    final response = await client.dio.get<List<dynamic>>(
+      '$root/catalogue',
+      options: await _options(),
+    );
+    return List<Json>.from(response.data!);
+  }
+
+  Future<void> pauseReview(String game, String exercise) async {
+    await client.dio.post<dynamic>(
+      '$root/reviews/pause',
       data: {'gameId': game, 'exerciseId': exercise},
       options: await _options(),
     );

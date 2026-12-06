@@ -4,8 +4,14 @@ import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
 
 class IncidentPage extends StatefulWidget {
-  const IncidentPage({super.key, required this.clubId, this.api});
+  const IncidentPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<IncidentPage> createState() => _IncidentPageState();
@@ -51,10 +57,11 @@ class _IncidentPageState extends State<IncidentPage> {
       final board = await api.exerciseBoard(game);
       if (!mounted || changedClub) return;
       if (board['schemaVersion'] != 1) throw const FormatException();
-      final cases = List<Json>.from(board['scenarios']);
+      final cases = exerciseItems(board, 'scenarios', widget.exerciseId);
       if (cases.isEmpty) throw const FormatException();
       version = board['contentVersion'];
       files = cases;
+      if (widget.exerciseId != null) _open(cases.single);
     } catch (_) {
       if (mounted) failed = true;
     } finally {

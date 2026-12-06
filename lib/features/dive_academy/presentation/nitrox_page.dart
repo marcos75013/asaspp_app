@@ -6,8 +6,14 @@ import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
 
 class NitroxPage extends StatefulWidget {
-  const NitroxPage({super.key, required this.clubId, this.api});
+  const NitroxPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
 
   @override
@@ -56,7 +62,7 @@ class _NitroxPageState extends State<NitroxPage> {
     try {
       final board = await api.exerciseBoard('nitrox-challenge');
       if (!mounted || changedClub) return;
-      questions = List<Json>.from(board['questions']);
+      questions = exerciseItems(board, 'questions', widget.exerciseId);
       version = board['contentVersion'];
       sources = List<Json>.from(board['sources']);
       checkedOn = board['checkedOn'];

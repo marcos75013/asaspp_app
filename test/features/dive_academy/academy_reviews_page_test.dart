@@ -9,6 +9,56 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ReviewApi extends Fake implements AcademyGameApi {
   Completer<List<Json>>? pending;
   int loads = 0;
+  bool incident = false;
+
+  @override
+  Future<void> startReview(String game, String exercise) async {
+    expect(
+      (game, exercise),
+      incident
+          ? ('detective-des-incidents', 'second')
+          : ('laboratoire-physique', 'boyle'),
+    );
+  }
+
+  @override
+  Future<Json> exerciseBoard(String game) async {
+    if (incident) {
+      return {
+        'schemaVersion': 1,
+        'contentVersion': 1,
+        'scenarios': [
+          {
+            'id': 'first',
+            'title': 'Premier dossier',
+            'opening': {'clue': 'Premier indice', 'options': <Json>[]},
+          },
+          {
+            'id': 'second',
+            'title': 'Deuxième dossier',
+            'opening': {'clue': 'Deuxième indice', 'options': <Json>[]},
+          },
+        ],
+      };
+    }
+    return {
+      'contentVersion': 1,
+      'questions': [
+        {'id': 'henry', 'prompt': 'Première question', 'options': <Json>[]},
+        {'id': 'boyle', 'prompt': 'Deuxième question', 'options': <Json>[]},
+      ],
+    };
+  }
+
+  bool active = true;
+
+  @override
+  Future<void> pauseReview(String game, String exercise) async {
+    expect(game, 'laboratoire-physique');
+    expect(exercise, 'boyle');
+    active = false;
+  }
+
   @override
   Future<List<Json>> reviews() async {
     loads++;
@@ -16,12 +66,12 @@ class ReviewApi extends Fake implements AcademyGameApi {
     if (loads == 1) throw StateError('offline');
     return [
       {
-        'gameId': 'laboratoire-physique',
-        'exerciseId': 'boyle',
-        'title': 'Les lois physiques',
+        'gameId': incident ? 'detective-des-incidents' : 'laboratoire-physique',
+        'exerciseId': incident ? 'second' : 'boyle',
+        'title': incident ? 'Détective des incidents' : 'Les lois physiques',
         'prompt': 'Retrouve le volume du gaz.',
         'dueAt': '2026-12-01T10:00:00Z',
-        'active': true,
+        'active': active,
         'due': true,
         'stage': 0,
       },
@@ -50,8 +100,44 @@ void main() {
         find.textContaining('Ta révision en cours est conservée'),
         findsOneWidget,
       );
+      await t.tap(find.byTooltip('Remettre cette révision en attente'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('À revoir'), findsOneWidget);
+      expect(find.textContaining('En cours'), findsNothing);
       expect(t.takeException(), isNull);
     });
+  }
+  for (final incident in [false, true]) {
+    testWidgets(
+      incident ? 'Opens the selected case' : 'Opens the selected question',
+      (t) async {
+        final api = ReviewApi()
+          ..loads = 1
+          ..incident = incident;
+        await t.pumpWidget(
+          MaterialApp(home: AcademyReviewsPage(clubId: 1, api: api)),
+        );
+        await t.pumpAndSettle();
+        await t.tap(
+          find.text(
+            incident ? 'Détective des incidents' : 'Les lois physiques',
+          ),
+        );
+        await t.pumpAndSettle();
+        if (!incident) {
+          await t.scrollUntilVisible(find.text('Deuxième question'), 180);
+        }
+        expect(
+          find.text(incident ? 'Deuxième indice' : 'Deuxième question'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(incident ? 'Premier indice' : 'Première question'),
+          findsNothing,
+        );
+        expect(t.takeException(), isNull);
+      },
+    );
   }
   testWidgets('A late review from another club is ignored', (t) async {
     SharedPreferences.setMockInitialValues({'active_association_id': 1});

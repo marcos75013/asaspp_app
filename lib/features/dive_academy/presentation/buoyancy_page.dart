@@ -6,8 +6,14 @@ import '../data/academy_game_api.dart';
 import 'buoyancy_scene.dart';
 
 class BuoyancyPage extends StatefulWidget {
-  const BuoyancyPage({super.key, required this.clubId, this.api});
+  const BuoyancyPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
 
   @override
@@ -55,7 +61,10 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
       if ((value['scenarios'] as List).isEmpty) {
         throw const FormatException('Simulation vide');
       }
-      board = value;
+      board = {
+        ...value,
+        'scenarios': exerciseItems(value, 'scenarios', widget.exerciseId),
+      };
       _reset(0);
     } catch (_) {
       if (mounted) failed = true;

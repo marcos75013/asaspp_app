@@ -79,7 +79,14 @@ void main() {
         if (game == InstrumentGame.computer) {
           expect(
             tester.getTopLeft(find.text('Pendant la remontée')).dy,
-            greaterThan(tester.getBottomLeft(find.text('Vérifier')).dy),
+            greaterThanOrEqualTo(
+              tester
+                      .getBottomLeft(
+                        find.widgetWithText(FilledButton, 'Vérifier'),
+                      )
+                      .dy +
+                  10,
+            ),
           );
           await tap('Pendant la remontée');
           expect(

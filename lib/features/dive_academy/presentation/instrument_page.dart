@@ -361,7 +361,8 @@ class _InstrumentPageState extends State<InstrumentPage> {
           onPressed: locked || selected == null ? null : _check,
           child: Text(busy ? 'Vérification…' : 'Vérifier'),
         ),
-      if (topic != null)
+      if (topic != null) ...[
+        const SizedBox(height: 10),
         DecoratedBox(
           decoration: BoxDecoration(
             color: PulseAccent.teal.colors(theme.brightness).background,
@@ -377,6 +378,7 @@ class _InstrumentPageState extends State<InstrumentPage> {
             children: [Text(topic['explanation'])],
           ),
         ),
+      ],
       const SizedBox(height: 12),
       Text(
         widget.game == InstrumentGame.dtr

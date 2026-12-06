@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 import 'orientation_scene.dart';
 
 class OrientationPage extends StatefulWidget {
@@ -99,180 +100,159 @@ class _OrientationPageState extends State<OrientationPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Mission orientation')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : questions.isEmpty
-                  ? (busy
-                        ? const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement du jeu',
-                          )
-                        : TextButton(
-                            onPressed: _load,
-                            child: const Text('Jeu indisponible · Réessayer'),
-                          ))
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        const Text('DÉMO LOCALE · N2–N3'),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Retrouve tes repères',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(contextText),
-                        const SizedBox(height: 14),
-                        if (index == questions.length) ...[
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              "${feedback.where((f) => f['correct'] == true).length} / ${questions.length} réponses justes",
-                              style: theme.textTheme.titleLarge,
-                            ),
-                          ),
-                          for (final (i, answer) in feedback.indexed)
-                            Card(
-                              child: ListTile(
-                                leading: Icon(
-                                  answer['correct']
-                                      ? Icons.check_circle_outline
-                                      : Icons.info_outline,
-                                  semanticLabel: answer['correct']
-                                      ? 'Juste'
-                                      : 'À revoir',
-                                ),
-                                title: Text(questions[i]['prompt']),
-                                subtitle: Text(answer['explanation']),
-                              ),
-                            ),
-                          FilledButton(
-                            onPressed: () => _advance(restart: true),
-                            child: const Text('Rejouer'),
-                          ),
-                        ] else ...[
-                          OrientationScene(
-                            points: points,
-                            leg: questions[index],
-                            heading: selected ?? 0,
-                          ),
-                          const SizedBox(height: 12),
-                          LinearProgressIndicator(
-                            value: feedback.length / questions.length,
-                            semanticsLabel: 'Questions vérifiées',
-                          ),
-                          const SizedBox(height: 10),
-                          Text('Question ${index + 1} sur ${questions.length}'),
-                          Text(
-                            questions[index]['prompt'],
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          Text(
-                            selected == null
-                                ? 'Choisis un cap'
-                                : 'Cap choisi : $selected°',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          Slider(
-                            value: (selected ?? 0).toDouble(),
-                            min: 0,
-                            max: 359,
-                            divisions: 359,
-                            label: '${selected ?? 0}°',
-                            semanticFormatterCallback: (v) =>
-                                '${v.round()} degrés',
-                            onChanged: busy || checked
-                                ? null
-                                : (v) => setState(() => selected = v.round()),
-                          ),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 8,
-                            children: [
-                              for (final delta in [-5, 5])
-                                OutlinedButton(
-                                  onPressed: busy || checked
-                                      ? null
-                                      : () => setState(
-                                          () => selected =
-                                              ((selected ?? 0) + delta) % 360,
-                                        ),
-                                  child: Text(delta < 0 ? '−5°' : '+5°'),
-                                ),
-                              for (final direction in const [
-                                ('Nord', 0),
-                                ('Est', 90),
-                                ('Sud', 180),
-                                ('Ouest', 270),
-                              ])
-                                OutlinedButton(
-                                  onPressed: busy || checked
-                                      ? null
-                                      : () => setState(
-                                          () => selected = direction.$2,
-                                        ),
-                                  child: Text(direction.$1),
-                                ),
-                            ],
-                          ),
-                          if (failed)
-                            const Text(
-                              'Vérification indisponible. Ta sélection est conservée. Réessaie.',
-                            ),
-                          if (checked) ...[
-                            Semantics(
-                              liveRegion: true,
-                              child: Card(
-                                child: ListTile(
-                                  title: Text(
-                                    feedback.last['correct']
-                                        ? 'Bonne réponse'
-                                        : 'À revoir',
-                                  ),
-                                  subtitle: Text(feedback.last['explanation']),
-                                ),
-                              ),
-                            ),
-                            FilledButton(
-                              onPressed: _advance,
-                              child: Text(
-                                index + 1 == questions.length
-                                    ? 'Voir mon bilan'
-                                    : 'Continuer',
-                              ),
-                            ),
-                          ] else
-                            FilledButton(
-                              onPressed: busy || selected == null
-                                  ? null
-                                  : _check,
-                              child: Text(busy ? 'Vérification…' : 'Vérifier'),
-                            ),
-                        ],
-                        const SizedBox(height: 12),
-                        Text(
-                          'Carte et compas fictifs, sans capteur du téléphone. Exercice en cours de validation pédagogique ; à pratiquer avec un moniteur.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: "Mission orientation",
+    builder: (context) => _content(Theme.of(context)),
+  );
+
+  Widget _content(ThemeData theme) => changedClub
+      ? const Text('Le club actif a changé. Reviens à ton accueil.')
+      : questions.isEmpty
+      ? (busy
+            ? const CircularProgressIndicator(
+                semanticsLabel: 'Chargement du jeu',
+              )
+            : TextButton(
+                onPressed: _load,
+                child: const Text('Jeu indisponible · Réessayer'),
+              ))
+      : ListView(
+          controller: scroll,
+          padding: PulseTheme.pagePadding,
+          children: [
+            AcademyGameIntro(
+              title: 'Retrouve tes repères',
+              level: 'N2–N3',
+              description: contextText,
             ),
-          ),
-        ),
-      ),
-    );
-  }
+            const SizedBox(height: 14),
+            if (index == questions.length) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  "${feedback.where((f) => f['correct'] == true).length} / ${questions.length} réponses justes",
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              for (final (i, answer) in feedback.indexed)
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      answer['correct']
+                          ? Icons.check_circle_outline
+                          : Icons.info_outline,
+                      semanticLabel: answer['correct'] ? 'Juste' : 'À revoir',
+                    ),
+                    title: Text(questions[i]['prompt']),
+                    subtitle: Text(answer['explanation']),
+                  ),
+                ),
+              FilledButton(
+                onPressed: () => _advance(restart: true),
+                child: const Text('Rejouer'),
+              ),
+            ] else ...[
+              OrientationScene(
+                points: points,
+                leg: questions[index],
+                heading: selected ?? 0,
+              ),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: feedback.length / questions.length,
+                semanticsLabel: 'Questions vérifiées',
+              ),
+              const SizedBox(height: 10),
+              Text('Question ${index + 1} sur ${questions.length}'),
+              Text(
+                questions[index]['prompt'],
+                style: theme.textTheme.titleLarge,
+              ),
+              Text(
+                selected == null ? 'Choisis un cap' : 'Cap choisi : $selected°',
+                style: theme.textTheme.titleLarge,
+              ),
+              Slider(
+                value: (selected ?? 0).toDouble(),
+                min: 0,
+                max: 359,
+                divisions: 359,
+                label: '${selected ?? 0}°',
+                semanticFormatterCallback: (v) => '${v.round()} degrés',
+                onChanged: busy || checked
+                    ? null
+                    : (v) => setState(() => selected = v.round()),
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                children: [
+                  for (final delta in [-5, 5])
+                    OutlinedButton(
+                      onPressed: busy || checked
+                          ? null
+                          : () => setState(
+                              () => selected = ((selected ?? 0) + delta) % 360,
+                            ),
+                      child: Text(delta < 0 ? '−5°' : '+5°'),
+                    ),
+                  for (final direction in const [
+                    ('Nord', 0),
+                    ('Est', 90),
+                    ('Sud', 180),
+                    ('Ouest', 270),
+                  ])
+                    OutlinedButton(
+                      onPressed: busy || checked
+                          ? null
+                          : () => setState(() => selected = direction.$2),
+                      child: Text(direction.$1),
+                    ),
+                ],
+              ),
+              if (failed)
+                const Text(
+                  'Vérification indisponible. Ta sélection est conservée. Réessaie.',
+                ),
+              if (checked) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Card(
+                    child: ListTile(
+                      title: Text(
+                        feedback.last['correct'] ? 'Bonne réponse' : 'À revoir',
+                      ),
+                      subtitle: Text(feedback.last['explanation']),
+                    ),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: _advance,
+                  child: Text(
+                    index + 1 == questions.length
+                        ? 'Voir mon bilan'
+                        : 'Continuer',
+                  ),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: busy || selected == null ? null : _check,
+                  child: Text(busy ? 'Vérification…' : 'Vérifier'),
+                ),
+            ],
+            const SizedBox(height: 12),
+            const AcademyGameLesson(
+              title: 'Lire le compas et la carte',
+              paragraphs: [
+                "Le nord est en haut de la carte. Pour trouver le cap du jeu, pars du repère de départ et regarde dans quelle direction se trouve l’arrivée.",
+                "Les degrés se lisent dans le sens horaire depuis le nord. Dans cette carte sans dérive, le cap inverse s’obtient par un demi-tour.",
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Carte et compas fictifs, sans capteur du téléphone. Exercice en cours de validation pédagogique ; à pratiquer avec un moniteur.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        );
 }

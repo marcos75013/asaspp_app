@@ -166,18 +166,26 @@ class _Lab extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(c, p - Offset(tp.width / 2, tp.height / 2));
+      tp.dispose();
     }
 
     final teal = Paint()..color = const Color(0xff62e1ce);
     if (kind == 'boyle') {
-      c.drawCircle(Offset(s.width * .25, 65), 36, teal);
-      c.drawCircle(
-        Offset(s.width * .75, 65),
-        36 * math.pow(1 / value, 1 / 3).toDouble(),
-        teal,
+      final grid = Paint()..color = const Color(0x779ECBD5);
+      for (final y in [28.0, 82.0, 124.0]) {
+        for (double x = 10; x < s.width - 12; x += 11) {
+          c.drawLine(Offset(x, y), Offset(x + 5, y), grid);
+        }
+      }
+      final left = Offset(s.width * .25, 57);
+      final right = Offset(s.width * .75, 96);
+      c.drawCircle(left, 31, teal);
+      c.drawCircle(right, 31 * math.pow(1 / value, 1 / 3).toDouble(), teal);
+      label('État de départ · 6 L', Offset(s.width * .25, 105));
+      label(
+        '${value.toStringAsFixed(1).replaceAll('.', ',')} bar',
+        Offset(s.width * .75, 140),
       );
-      label('1 bar · 6 L', Offset(s.width * .25, 125));
-      label('${value.toStringAsFixed(1)} bar', Offset(s.width * .75, 125));
     } else if (kind == 'archimedes') {
       const y = 85.0;
       c.drawRRect(

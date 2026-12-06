@@ -3,7 +3,7 @@ import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
 import 'breathing_animation.dart';
-import 'buoyancy_game_frame.dart';
+import 'academy_game_frame.dart';
 
 class LungBallastPage extends StatefulWidget {
   const LungBallastPage({
@@ -96,7 +96,7 @@ class _LungBallastPageState extends State<LungBallastPage> {
   }
 
   @override
-  Widget build(BuildContext context) => BuoyancyGameFrame(
+  Widget build(BuildContext context) => AcademyGameFrame(
     title: 'Poumon ballast',
     builder: (context) => changedClub
         ? const Text('Le club actif a changé. Reviens à ton accueil.')
@@ -116,7 +116,7 @@ class _LungBallastPageState extends State<LungBallastPage> {
     controller: scroll,
     padding: PulseTheme.pagePadding,
     children: [
-      const BuoyancyIntro(
+      const AcademyGameIntro(
         title: 'Observe le mouvement',
         description:
             'Regarde comment une ventilation naturelle et continue fait varier la position du plongeur fictif.',
@@ -237,7 +237,7 @@ class _LungBallastPageState extends State<LungBallastPage> {
           ),
       ],
       const SizedBox(height: 12),
-      const BuoyancyLesson(
+      const AcademyGameLesson(
         title: 'Comprendre le poumon ballast',
         paragraphs: [
           'Le volume pulmonaire augmente à l’inspiration et diminue à l’expiration. Dans la scène, cette variation fait légèrement osciller le plongeur autour du même repère.',

@@ -8,9 +8,10 @@ class _RiskApi extends Fake implements AcademyGameApi {
   Map<String, String>? selection;
   Map<String, String>? decisions;
   bool offline = true;
+  bool withRounds = false;
+  String? submittedRound;
 
-  @override
-  Future<Json> riskBoard() async => {
+  Json _board() => {
     'contentVersion': 1,
     'cards': [
       {'id': 'fatigue', 'label': 'Fatigue'},
@@ -31,6 +32,29 @@ class _RiskApi extends Fake implements AcademyGameApi {
       {'id': 'reporter', 'label': 'Reporter la plongée'},
     ],
   };
+
+  @override
+  Future<Json> riskBoard() async {
+    final board = _board();
+    if (withRounds) {
+      board['rounds'] = [
+        {...board, 'id': 'board', 'title': 'Avant le départ'},
+        {...board, 'id': 'quai', 'title': 'Contrôles sur le quai'},
+      ];
+    }
+    return board;
+  }
+
+  @override
+  Future<Json> checkExercise(String game, int version, Json answers) {
+    expect(game, 'risques-de-plongee');
+    submittedRound = answers['scenarioId'] as String;
+    return checkRisks(
+      version,
+      Map<String, String>.from(answers['classification']),
+      Map<String, String>.from(answers['decisions']),
+    );
+  }
 
   @override
   Future<Json> checkRisks(
@@ -83,6 +107,7 @@ Future<void> _open(
 Future<void> _tap(WidgetTester tester, String label) async {
   final item = find.text(label);
   await tester.ensureVisible(item);
+  await tester.pumpAndSettle();
   await tester.tap(item);
   await tester.pumpAndSettle();
 }
@@ -114,6 +139,25 @@ void main() {
       },
     );
   }
+
+  testWidgets('Le tri est envoyé au bon scénario', (tester) async {
+    final api = _RiskApi()
+      ..offline = false
+      ..withRounds = true;
+    await _open(tester, Brightness.dark, api);
+    await _tap(tester, 'Avant le départ');
+    await tester.tap(find.text('Contrôles sur le quai').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Situation 2 sur 2'), findsOneWidget);
+    await _tap(tester, 'Fatigue');
+    await _tap(tester, 'Facteurs humains');
+    await _tap(tester, 'Courant');
+    await _tap(tester, 'Environnement');
+    await _tap(tester, 'Reporter la plongée');
+    await _tap(tester, 'Vérifier le tri');
+    expect(api.submittedRound, 'quai');
+    expect(find.text('2 / 2 cartes bien classées'), findsOneWidget);
+  });
 
   testWidgets('Déposer une carte sur une famille', (tester) async {
     await _open(tester, Brightness.light, _RiskApi());

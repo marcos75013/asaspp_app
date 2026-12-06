@@ -14,36 +14,66 @@ class OrientationScene extends StatelessWidget {
   final Json leg;
   final int heading;
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Semantics(
-        label:
-            'Carte, nord en haut. Mouillage en haut à gauche, récif en haut à droite, épave en bas à gauche. Zone rocheuse en bas à droite, hors du trajet. Étape de ${leg['from']} vers ${leg['to']}.',
-        image: true,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            height: 200,
-            width: double.infinity,
-            child: CustomPaint(painter: _Chart(points, leg)),
+  Widget build(BuildContext context) {
+    final coordinates = points
+        .map(
+          (point) =>
+              '${point['label']} : colonne ${point['x']}, ligne ${point['y']}',
+        )
+        .join('. ');
+    final from = points.firstWhere(
+      (point) => point['id'] == leg['from'],
+    )['label'];
+    final to = points.firstWhere((point) => point['id'] == leg['to'])['label'];
+    final reducedMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    return Column(
+      children: [
+        Semantics(
+          label: 'Carte, nord en haut. $coordinates. Étape de $from vers $to.',
+          image: true,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 200,
+              width: double.infinity,
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(leg['id']),
+                tween: Tween(begin: 0, end: 1),
+                duration: reducedMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 350),
+                builder: (_, progress, _) =>
+                    CustomPaint(painter: _Chart(points, leg, progress)),
+              ),
+            ),
           ),
         ),
-      ),
-      const SizedBox(height: 12),
-      Semantics(
-        label:
-            'Compas fixe, nord en haut. Flèche de cap choisi : $heading degrés.',
-        image: true,
-        child: SizedBox(
-          height: 180,
-          width: 180,
-          child: CustomPaint(
-            painter: _Compass(heading, Theme.of(context).colorScheme.onSurface),
+        const SizedBox(height: 12),
+        Card(
+          child: Semantics(
+            label:
+                'Compas fixe, nord en haut. Flèche de cap choisi : $heading degrés.',
+            image: true,
+            child: SizedBox(
+              height: 180,
+              width: double.infinity,
+              child: Center(
+                child: CustomPaint(
+                  size: const Size.square(180),
+                  painter: _Compass(
+                    heading,
+                    Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 void _label(
@@ -68,10 +98,12 @@ void _label(
     canvas,
     position - Offset(painter.width / 2, painter.height / 2),
   );
+  painter.dispose();
 }
 
 class _Chart extends CustomPainter {
-  _Chart(this.points, this.leg);
+  _Chart(this.points, this.leg, this.progress);
+  final double progress;
   final List<Json> points;
   final Json leg;
   @override
@@ -107,42 +139,41 @@ class _Chart extends CustomPainter {
     );
     final start = at(points.firstWhere((p) => p['id'] == leg['from']));
     final end = at(points.firstWhere((p) => p['id'] == leg['to']));
-    c.drawLine(
-      start,
-      end,
-      Paint()
-        ..color = const Color(0xff62e1ce)
-        ..strokeWidth = 3,
-    );
+    final vector = end - start;
+    final unit = vector / vector.distance;
+    final ink = Paint()
+      ..color = const Color(0xff62e1ce)
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3;
+    final drawn = vector.distance * progress;
+    for (double offset = 0; offset < drawn; offset += 11) {
+      c.drawLine(
+        start + unit * offset,
+        start + unit * math.min(offset + 5, drawn),
+        ink,
+      );
+    }
     for (final p in points) {
-      c.drawCircle(at(p), 7, Paint()..color = const Color(0xffffd184));
+      final current = p['id'] == leg['from'] || p['id'] == leg['to'];
+      c.drawCircle(
+        at(p),
+        current ? 7 : 5,
+        Paint()
+          ..color = current ? const Color(0xffffd184) : const Color(0xff9ec2c9),
+      );
       _label(
         c,
         p['label'],
-        at(p) + const Offset(0, 20),
+        at(p) + const Offset(0, 17),
         const Color(0xffe8f4f6),
       );
     }
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(s.width * .73, 150),
-        width: 42,
-        height: 23,
-      ),
-      Paint()..color = const Color(0xff566775),
-    );
-    _label(
-      c,
-      'Roches',
-      Offset(s.width * .73, 175),
-      const Color(0xffe8f4f6),
-      size: 11,
-    );
     _label(c, 'N ↑', Offset(s.width - 27, 17), const Color(0xffe8f4f6));
   }
 
   @override
-  bool shouldRepaint(_Chart old) => old.leg != leg || old.points != points;
+  bool shouldRepaint(_Chart old) =>
+      old.leg != leg || old.points != points || old.progress != progress;
 }
 
 class _Compass extends CustomPainter {
@@ -156,6 +187,13 @@ class _Compass extends CustomPainter {
     c.drawCircle(center, radius, Paint()..color = const Color(0xff132f42));
     c.drawCircle(
       center,
+      radius * .77,
+      Paint()
+        ..color = const Color(0xff406576)
+        ..style = PaintingStyle.stroke,
+    );
+    c.drawCircle(
+      center,
       radius,
       Paint()
         ..color = const Color(0xff6598a7)
@@ -167,7 +205,7 @@ class _Compass extends CustomPainter {
       c.drawLine(
         center + Offset(math.sin(a), -math.cos(a)) * (radius - 6),
         center + Offset(math.sin(a), -math.cos(a)) * radius,
-        Paint()..color = textColor,
+        Paint()..color = const Color(0xffC6E0E7),
       );
     }
     for (final d in const [('N', 0), ('E', 90), ('S', 180), ('O', 270)]) {

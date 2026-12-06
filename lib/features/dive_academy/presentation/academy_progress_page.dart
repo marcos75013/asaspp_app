@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_destinations.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
@@ -104,7 +105,38 @@ class _AcademyProgressPageState extends State<AcademyProgressPage> {
   List<Widget> _content(Json data) {
     final completed = data['completedExercises'] as int;
     final total = data['totalExercises'] as int;
+    final assigned = Set<String>.from(data['assignedGameIds'] ?? const []);
+    final activities = List<Json>.from(data['activities']);
     return [
+      if (assigned.isNotEmpty) ...[
+        Text(
+          'Activités affectées',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        for (final activity in activities.where(
+          (a) => assigned.contains(a['id']),
+        ))
+          Card(
+            child: ListTile(
+              title: Text(activity['title']),
+              subtitle: Text(
+                "${activity['completed']} / ${activity['total']} exercices réussis",
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: academyDestinations.containsKey(activity['id'])
+                  ? () async {
+                      final destination = academyDestinations[activity['id']]!;
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => destination(widget.clubId),
+                        ),
+                      );
+                      if (mounted && !changedClub) await _load();
+                    }
+                  : null,
+            ),
+          ),
+      ],
       Card(
         child: Padding(
           padding: const EdgeInsets.all(24),

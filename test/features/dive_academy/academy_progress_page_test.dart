@@ -14,7 +14,7 @@ Json summary(int count) => {
   'completedActivities': count == 4 ? 1 : 0,
   'activities': [
     {
-      'id': 'physics',
+      'id': 'laboratoire-physique',
       'title': 'Les lois physiques',
       'completed': count,
       'total': 4,
@@ -45,6 +45,7 @@ Json summary(int count) => {
 class ProgressApi extends Fake implements AcademyGameApi {
   bool offline = true;
   int count = 0;
+  List<String> assigned = [];
   Completer<Json>? pending;
   @override
   Future<Json> progression() async {
@@ -53,7 +54,7 @@ class ProgressApi extends Fake implements AcademyGameApi {
       offline = false;
       throw StateError('offline');
     }
-    return summary(count);
+    return {...summary(count), 'assignedGameIds': assigned};
   }
 }
 
@@ -78,10 +79,14 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('0 XP'), findsOneWidget);
         expect(find.text('Obtenu'), findsNothing);
+        expect(find.text('Activités affectées'), findsNothing);
+        api.assigned = ['laboratoire-physique'];
         api.count = 1;
         await t.tap(find.byTooltip('Actualiser'));
         await t.pumpAndSettle();
         expect(find.text('10 XP'), findsOneWidget);
+        expect(find.text('Activités affectées'), findsOneWidget);
+        expect(find.text('Les lois physiques'), findsWidgets);
         await t.scrollUntilVisible(
           find.text('Obtenu'),
           120,

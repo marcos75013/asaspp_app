@@ -3,26 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/pulse_theme.dart';
-import 'palanquee_page.dart';
 import 'academy_progress_page.dart';
-import 'diving_signs_page.dart';
-import 'briefing_page.dart';
+import 'academy_destinations.dart';
 import 'equipment_page.dart';
-import 'risk_classification_page.dart';
-import 'gas_consumption_page.dart';
 import 'instrument_page.dart';
-import 'dive_profile_page.dart';
-import 'buoyancy_page.dart';
-import 'lung_ballast_page.dart';
-import 'orientation_page.dart';
-import 'physics_page.dart';
-import 'incident_page.dart';
-import 'mission_preparation_page.dart';
-import 'rifap_page.dart';
-import 'prerogatives_page.dart';
-import 'nitrox_page.dart';
-import 'marine_biology_page.dart';
-import 'eco_diving_page.dart';
 import '../../../core/widgets/pulse_page_header.dart';
 import '../../context/cubit/context_cubit.dart';
 import '../../context/cubit/context_state.dart';
@@ -152,7 +136,9 @@ class _AcademyHome extends StatelessWidget {
                 child: ListTile(
                   leading: const Icon(Icons.workspace_premium_outlined),
                   title: const Text('Ma progression'),
-                  subtitle: const Text('Mes XP et mes trophées'),
+                  subtitle: const Text(
+                    'Mes activités affectées, mes XP et mes trophées',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -172,7 +158,7 @@ class _AcademyHome extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) =>
-                          MissionPreparationPage(clubId: clubId, season: true),
+                          academyDestinations['season-preparation']!(clubId),
                     ),
                   ),
                 ),
@@ -185,7 +171,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => MissionPreparationPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['mission-preparation']!(clubId),
                     ),
                   ),
                 ),
@@ -200,7 +187,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => EcoDivingPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['ecoplongee']!(clubId),
                     ),
                   ),
                 ),
@@ -215,7 +203,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => MarineBiologyPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['biologie-marine']!(clubId),
                     ),
                   ),
                 ),
@@ -228,7 +217,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => NitroxPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['nitrox-challenge']!(clubId),
                     ),
                   ),
                 ),
@@ -243,7 +233,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => PrerogativesPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['qui-peut-plonger-ou']!(clubId),
                     ),
                   ),
                 ),
@@ -256,7 +247,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => RifapPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['mission-rifap']!(clubId),
                     ),
                   ),
                 ),
@@ -269,7 +261,10 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => IncidentPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['detective-des-incidents']!(
+                            clubId,
+                          ),
                     ),
                   ),
                 ),
@@ -284,7 +279,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => PhysicsPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['laboratoire-physique']!(clubId),
                     ),
                   ),
                 ),
@@ -297,7 +293,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => OrientationPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['mission-orientation']!(clubId),
                     ),
                   ),
                 ),
@@ -311,7 +308,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => PalanqueePage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['ma-palanquee']!(clubId),
                     ),
                   ),
                 ),
@@ -325,7 +323,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => DivingSignsPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['signes-de-plongee']!(clubId),
                     ),
                   ),
                 ),
@@ -339,7 +338,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => BriefingPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['briefing-de-plongee']!(clubId),
                     ),
                   ),
                 ),
@@ -354,8 +354,7 @@ class _AcademyHome extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) =>
-                            EquipmentPage(clubId: clubId, game: game),
+                        builder: (_) => academyDestinations[game.id]!(clubId),
                       ),
                     ),
                   ),
@@ -372,7 +371,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => RiskClassificationPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['risques-de-plongee']!(clubId),
                     ),
                   ),
                 ),
@@ -386,7 +386,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => GasConsumptionPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['gestion-des-gaz']!(clubId),
                     ),
                   ),
                 ),
@@ -399,7 +400,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => DiveProfilePage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['profil-de-plongee']!(clubId),
                     ),
                   ),
                 ),
@@ -412,7 +414,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => BuoyancyPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['maitrise-ton-gilet']!(clubId),
                     ),
                   ),
                 ),
@@ -427,7 +430,8 @@ class _AcademyHome extends StatelessWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => LungBallastPage(clubId: clubId),
+                      builder: (_) =>
+                          academyDestinations['poumon-ballast']!(clubId),
                     ),
                   ),
                 ),
@@ -446,8 +450,7 @@ class _AcademyHome extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) =>
-                            InstrumentPage(game: game, clubId: clubId),
+                        builder: (_) => academyDestinations[game.id]!(clubId),
                       ),
                     ),
                   ),

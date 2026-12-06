@@ -125,81 +125,168 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
+    final brightness = Theme.of(context).brightness;
+    final dark = brightness == Brightness.dark;
+    final pulse = PulseTheme.build(brightness);
+    final water = Color(dark ? 0xFF0A1D2B : 0xFFF0F9FA);
+    final accent = PulseAccent.teal.colors(brightness).foreground;
+    final theme = pulse.copyWith(
+      colorScheme: pulse.colorScheme.copyWith(
+        primary: accent,
+        onPrimary: Color(dark ? 0xFF082D32 : 0xFFFFFFFF),
+        surface: Color(dark ? 0xFF132D3F : 0xFFFFFFFF),
+        outlineVariant: Color(dark ? 0xFF305365 : 0xFFB6D7DD),
+      ),
+    );
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 320);
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Gestion des gaz')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : questions.isEmpty
-                  ? (busy
-                        ? const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement des exercices',
-                          )
-                        : TextButton(
-                            onPressed: _load,
-                            child: const Text('Jeu indisponible · Réessayer'),
-                          ))
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        Text(
-                          'DÉMO LOCALE · N2–N3',
-                          style: TextStyle(
-                            color: PulseAccent.teal
-                                .colors(theme.brightness)
-                                .foreground,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        LinearProgressIndicator(
-                          value: feedback.length / questions.length,
-                          semanticsLabel: 'Calculs vérifiés',
-                        ),
-                        const SizedBox(height: 16),
-                        if (index == questions.length) ...[
-                          Text(
-                            'Ton bilan',
-                            style: theme.textTheme.headlineMedium,
-                          ),
-                          Text(
-                            '${feedback.where((f) => f['correct'] == true).length} / ${questions.length} calculs justes',
-                          ),
-                          for (var i = 0; i < feedback.length; i++)
-                            ListTile(
-                              leading: Icon(
-                                feedback[i]['correct']
-                                    ? Icons.check_circle_outline
-                                    : Icons.info_outline,
-                                semanticLabel: feedback[i]['correct']
-                                    ? 'Juste'
-                                    : 'À revoir',
+        backgroundColor: water,
+        appBar: AppBar(
+          title: const Text('Gestion des gaz'),
+          backgroundColor: water,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+        ),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(1, -1.1),
+              radius: 1.4,
+              colors: [Color(dark ? 0xFF174653 : 0xFFD4F2EF), water],
+            ),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: changedClub
+                    ? const Text(
+                        'Le club actif a changé. Reviens à ton accueil.',
+                      )
+                    : questions.isEmpty
+                    ? (busy
+                          ? const CircularProgressIndicator(
+                              semanticsLabel: 'Chargement des exercices',
+                            )
+                          : TextButton(
+                              onPressed: _load,
+                              child: const Text('Jeu indisponible · Réessayer'),
+                            ))
+                    : ListView(
+                        controller: scroll,
+                        padding: PulseTheme.pagePadding,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.exerciseId == null
+                                      ? 'DIVE ACADEMY'
+                                      : 'RÉVISION',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    letterSpacing: 1.3,
+                                  ),
+                                ),
                               ),
-                              title: Text(questions[i]['title']),
-                              subtitle: Text(
-                                '${feedback[i]['expected']} ${feedback[i]['unit']}',
+                              Text(
+                                'N2–N3',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: accent,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(
+                                end: feedback.length / questions.length,
+                              ),
+                              duration: motion,
+                              curve: Curves.easeOutCubic,
+                              builder: (_, progress, _) =>
+                                  LinearProgressIndicator(
+                                    value: progress,
+                                    minHeight: 5,
+                                    color: accent,
+                                    backgroundColor:
+                                        theme.colorScheme.outlineVariant,
+                                    semanticsLabel: 'Calculs vérifiés',
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          if (index == questions.length) ...[
+                            Card(
+                              color: theme.colorScheme.surface,
+                              child: Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.fact_check_outlined,
+                                      color: accent,
+                                      size: 32,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Ton bilan',
+                                            style:
+                                                theme.textTheme.headlineSmall,
+                                          ),
+                                          Text(
+                                            '${feedback.where((f) => f['correct'] == true).length} / ${questions.length} calculs justes',
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(color: accent),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          FilledButton(
-                            onPressed: () => _advance(restart: true),
-                            child: const Text('Rejouer'),
+                            for (var i = 0; i < feedback.length; i++)
+                              ListTile(
+                                leading: Icon(
+                                  feedback[i]['correct']
+                                      ? Icons.check_circle_outline
+                                      : Icons.info_outline,
+                                  semanticLabel: feedback[i]['correct']
+                                      ? 'Juste'
+                                      : 'À revoir',
+                                ),
+                                title: Text(questions[i]['title']),
+                                subtitle: Text(
+                                  '${feedback[i]['expected']} ${feedback[i]['unit']}',
+                                ),
+                              ),
+                            FilledButton(
+                              onPressed: () => _advance(restart: true),
+                              child: const Text('Rejouer'),
+                            ),
+                          ] else
+                            ..._exercise(theme),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Gaz idéal · Température constante · Surface à 1 bar. Exercice en attente de validation pédagogique.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall,
                           ),
-                        ] else
-                          ..._exercise(theme),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Données fictives · Gaz idéal, température constante, surface à 1 bar. Exercice théorique en attente de validation pédagogique.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+              ),
             ),
           ),
         ),
@@ -209,13 +296,37 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
 
   List<Widget> _exercise(ThemeData theme) {
     final question = questions[index];
+    final colors = theme.colorScheme;
     final accent = PulseAccent.teal.colors(theme.brightness);
+    final topic = question['theme'] as Json?;
+    final entryBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: colors.outlineVariant),
+    );
     return [
-      Text('Calcul ${index + 1} sur ${questions.length}'),
+      Text(
+        'Calcul ${index + 1} sur ${questions.length}',
+        style: theme.textTheme.labelLarge?.copyWith(color: accent.foreground),
+      ),
       const SizedBox(height: 4),
       Semantics(
         header: true,
-        child: Text(question['title'], style: theme.textTheme.headlineMedium),
+        child: Text(
+          question['title'],
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontSize: 28,
+            height: 1.12,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -.6,
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Exercice théorique · Données fictives',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
       ),
       const SizedBox(height: 12),
       LayoutBuilder(
@@ -232,7 +343,8 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
                   width: width,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: accent.background,
+                      color: colors.surface,
+                      border: Border.all(color: colors.outlineVariant),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Padding(
@@ -242,13 +354,21 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
                         children: [
                           Text(
                             datum['label'],
-                            style: theme.textTheme.labelLarge,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
+                          const SizedBox(height: 4),
                           Text(
                             datum['value'],
                             style: theme.textTheme.titleLarge?.copyWith(
                               color: accent.foreground,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 23,
+                              height: 1.12,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -260,8 +380,33 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
           );
         },
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       Text(question['prompt'], style: theme.textTheme.titleMedium),
+      if (topic != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: accent.background,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: ExpansionTile(
+              key: PageStorageKey(topic['id']),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              collapsedShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              leading: Icon(Icons.lightbulb_outline, color: accent.foreground),
+              title: Text(topic['title'], style: theme.textTheme.titleSmall),
+              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text(topic['explanation'])],
+            ),
+          ),
+        ),
       const SizedBox(height: 12),
       TextField(
         controller: input,
@@ -272,7 +417,14 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
         decoration: InputDecoration(
           labelText: 'Ta réponse en ${question['unit']}',
           suffixText: question['unit'],
-          border: const OutlineInputBorder(),
+          hintText: '0',
+          filled: true,
+          fillColor: colors.surface,
+          border: entryBorder,
+          enabledBorder: entryBorder,
+          focusedBorder: entryBorder.copyWith(
+            borderSide: BorderSide(color: accent.foreground, width: 2),
+          ),
         ),
       ),
       if (error != null)
@@ -297,7 +449,15 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
                     child: OutlinedButton(
                       onPressed: busy ? null : () => _key(key),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 44),
+                        minimumSize: const Size(0, 46),
+                        foregroundColor: colors.onSurface,
+                        backgroundColor: colors.surface,
+                        side: BorderSide(color: colors.outlineVariant),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: theme.textTheme.titleMedium,
                       ),
                       child: key == '⌫'
                           ? const Icon(
@@ -314,11 +474,17 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
         Semantics(
           liveRegion: true,
           child: Card(
+            color: feedback.last['correct']
+                ? accent.background
+                : colors.errorContainer,
             child: ListTile(
               leading: Icon(
                 feedback.last['correct']
                     ? Icons.check_circle_outline
                     : Icons.lightbulb_outline,
+                color: feedback.last['correct']
+                    ? accent.foreground
+                    : colors.onErrorContainer,
               ),
               title: Text(
                 feedback.last['correct']

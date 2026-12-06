@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 class _Api extends Fake implements AcademyGameApi {
   bool offline = true;
   Json? submitted;
-  @override
-  Future<Json> exerciseBoard(String id) async => {
+  String? submittedScenario;
+  Json _scenario(String id, String name) => {
+    'scenarioId': id,
+    'name': name,
     'contentVersion': 1,
     'title': 'Construis le profil',
     'endTime': 26,
@@ -30,8 +32,20 @@ class _Api extends Fake implements AcademyGameApi {
     ],
   };
   @override
+  Future<Json> exerciseBoard(String id) async => {
+    'contentVersion': 2,
+    'title': 'Construis le profil',
+    'points': _scenario('board', 'Profil initial')['points'],
+    'scenarios': [
+      _scenario('board', 'Profil initial'),
+      _scenario('second', 'Deuxième profil'),
+    ],
+  };
+  @override
   Future<Json> checkExercise(String game, int version, Json answers) async {
     expect(game, 'profil-de-plongee');
+    expect(version, 2);
+    submittedScenario = answers['scenarioId'];
     submitted = {
       for (final e in (answers['positions'] as Json).entries)
         e.key: Map<String, dynamic>.from(e.value),
@@ -43,6 +57,7 @@ class _Api extends Fake implements AcademyGameApi {
     return {
       'score': 3,
       'total': 5,
+      'example': submitted,
       'checks': [
         {
           'correct': false,
@@ -104,12 +119,20 @@ void main() {
         );
         await tap('Vérifier le profil');
         expect(api.submitted!['exploration']['depth'], 12);
+        expect(api.submittedScenario, 'board');
         expect(find.text('3 / 5 contraintes respectées'), findsOneWidget);
+        await tap('Superposer un exemple corrigé');
+        expect(find.textContaining('Tirets · exemple corrigé'), findsOneWidget);
         await tap('Ajuster mes points');
         expect(tester.widget<Slider>(find.byType(Slider).last).value, 2);
         await tap('Vérifier le profil');
         await tap('Recommencer');
         expect(tester.widget<Slider>(find.byType(Slider).last).value, 3);
+        await tap('Vérifier le profil');
+        await tap('Scénario suivant');
+        expect(find.text('Scénario 2 sur 2'), findsOneWidget);
+        await tap('Vérifier le profil');
+        expect(api.submittedScenario, 'second');
         expect(tester.takeException(), isNull);
       },
     );

@@ -8,11 +8,13 @@ class BuoyancyScene extends StatelessWidget {
     required this.volume,
     required this.reducedMotion,
     this.lungFraction,
+    this.trend,
   });
   final double depth;
   final double volume;
   final bool reducedMotion;
   final double? lungFraction;
+  final String? trend;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -21,10 +23,10 @@ class BuoyancyScene extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: SizedBox(
-          height: 270,
+          height: 226,
           child: LayoutBuilder(
             builder: (_, bounds) {
-              final width = (bounds.maxWidth - 68).clamp(130.0, 245.0);
+              final width = (bounds.maxWidth - 84).clamp(120.0, 245.0);
               return Stack(
                 children: [
                   const Positioned.fill(
@@ -35,14 +37,39 @@ class BuoyancyScene extends StatelessWidget {
                         ? Duration.zero
                         : const Duration(milliseconds: 450),
                     curve: Curves.easeInOut,
-                    top: 16 + depth / 15 * 220 - 32,
-                    left: (bounds.maxWidth - width) / 2 + 12,
+                    top: 16 + depth / 15 * (bounds.maxHeight - 38) - 36,
+                    left: (bounds.maxWidth - width) / 2 + 6,
                     width: width,
                     height: 85,
-                    child: CustomPaint(
-                      painter: _DiverPainter(volume, lungFraction),
+                    child: TweenAnimationBuilder<double>(
+                      duration: reducedMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 320),
+                      tween: Tween(end: volume),
+                      builder: (_, animatedVolume, _) => CustomPaint(
+                        painter: _DiverPainter(animatedVolume, lungFraction),
+                      ),
                     ),
                   ),
+                  if (trend != null)
+                    Positioned(
+                      right: 12,
+                      top: bounds.maxHeight / 2 - 20,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          color: Color(0xB2102B40),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Icon(switch (trend) {
+                            'Monte' => Icons.north,
+                            'Descend' => Icons.south,
+                            _ => Icons.horizontal_rule,
+                          }, color: const Color(0xff9affea)),
+                        ),
+                      ),
+                    ),
                 ],
               );
             },
@@ -66,11 +93,21 @@ class _WaterPainter extends CustomPainter {
           colors: [Color(0xff174b60), Color(0xff0a2439)],
         ).createShader(Offset.zero & size),
     );
+    final light = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-.52, -1.05),
+        radius: 1.15,
+        colors: [
+          const Color(0xff73E4E2).withValues(alpha: .23),
+          const Color(0x0073E4E2),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, light);
     final line = Paint()
       ..color = const Color(0x5577c5d3)
       ..strokeWidth = 1;
     for (final depth in [0, 5, 10, 15]) {
-      final y = 16 + depth / 15 * 220;
+      final y = 16 + depth / 15 * (size.height - 38);
       for (double x = 42; x < size.width; x += 12) {
         canvas.drawLine(
           Offset(x, y),
@@ -86,6 +123,7 @@ class _WaterPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       label.paint(canvas, Offset(8, y - 6));
+      label.dispose();
     }
   }
 

@@ -76,6 +76,7 @@ Future<void> _tap(WidgetTester tester, String label) async {
     await tester.scrollUntilVisible(target, 120);
   }
   await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
   await tester.tap(target);
   await tester.pumpAndSettle();
 }
@@ -109,6 +110,11 @@ void main() {
           await _tap(tester, i == 2 ? 'Voir mon bilan' : 'Continuer');
         }
         expect(find.text('2 / 3 réponses justes'), findsOneWidget);
+        await _tap(tester, 'Comprendre le poumon ballast');
+        expect(
+          find.textContaining('Le volume pulmonaire augmente'),
+          findsOneWidget,
+        );
         await _tap(tester, 'Rejouer');
         await tester.scrollUntilVisible(find.text('Question 1 sur 3'), 120);
         expect(find.text('Question 1 sur 3'), findsOneWidget);

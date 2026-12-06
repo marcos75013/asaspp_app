@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'buoyancy_game_frame.dart';
 import 'buoyancy_scene.dart';
 
 class BuoyancyPage extends StatefulWidget {
@@ -30,6 +31,8 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
   bool changedClub = false;
   String? pendingAction;
   final actions = <String>[];
+  final scroll = ScrollController();
+  final seen = <String>{};
 
   List<Json> get scenarios => List<Json>.from(board!['scenarios']);
   bool get finished => state?['status'] != 'RUNNING';
@@ -47,6 +50,7 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
   @override
   void dispose() {
     AuthStorage.associationChanges.removeListener(_clubChanged);
+    scroll.dispose();
     super.dispose();
   }
 
@@ -99,6 +103,9 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
       setState(() {
         actions.add(action);
         state = result;
+        if (result['status'] == 'COMPLETE') {
+          seen.add(scenarios[selected]['id'] as String);
+        }
         pendingAction = null;
       });
     } catch (_) {
@@ -109,36 +116,21 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Maîtrise ton gilet')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : board == null
-                  ? (failed
-                        ? TextButton(
-                            onPressed: _load,
-                            child: const Text(
-                              'Simulation indisponible · Réessayer',
-                            ),
-                          )
-                        : const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement de la simulation',
-                          ))
-                  : _simulation(theme),
-            ),
+  Widget build(BuildContext context) => BuoyancyGameFrame(
+    title: 'Maîtrise ton gilet',
+    builder: (context) => changedClub
+        ? const Text('Le club actif a changé. Reviens à ton accueil.')
+        : board != null
+        ? _simulation(Theme.of(context))
+        : failed
+        ? TextButton(
+            onPressed: _load,
+            child: const Text('Simulation indisponible · Réessayer'),
+          )
+        : const CircularProgressIndicator(
+            semanticsLabel: 'Chargement de la simulation',
           ),
-        ),
-      ),
-    );
-  }
+  );
 
   Widget _simulation(ThemeData theme) {
     final current = state!;
@@ -146,53 +138,93 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
     final reducedMotion =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
+    final colors = theme.colorScheme;
+    final trend = current['trend'] as String;
+    final amount = _number(current['volume'] as num);
+    final depth = _number(current['depth'] as num);
+    final stable = current['stableObservations'] as int;
     return ListView(
+      controller: scroll,
       padding: PulseTheme.pagePadding,
       children: [
-        const Text('DÉMO LOCALE · N1–N2'),
-        const SizedBox(height: 8),
-        Text(
-          'Trouve l’équilibre',
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        const BuoyancyIntro(
+          title: 'Trouve l’équilibre',
+          description:
+              'Observe le plongeur puis ajuste son gilet virtuel. Trois observations stables valident la situation.',
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Chaque commande avance d’une observation. Ajuste le gilet, puis observe trois étapes stables.',
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final (index, scenario) in scenarios.indexed)
-              ChoiceChip(
-                label: Text(scenario['title']),
-                selected: selected == index,
-                onSelected: busy ? null : (_) => setState(() => _reset(index)),
+        if (scenarios.length > 1) ...[
+          const SizedBox(height: 14),
+          DropdownButtonFormField<int>(
+            key: ValueKey(selected),
+            initialValue: selected,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Situation ${selected + 1} sur ${scenarios.length}',
+              filled: true,
+              fillColor: colors.surface,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-          ],
-        ),
-        const SizedBox(height: 10),
+            ),
+            items: [
+              for (final (index, scenario) in scenarios.indexed)
+                DropdownMenuItem(value: index, child: Text(scenario['title'])),
+            ],
+            onChanged: busy
+                ? null
+                : (index) {
+                    if (index != null) setState(() => _reset(index));
+                  },
+          ),
+          const SizedBox(height: 8),
+          Text('${seen.length} / ${scenarios.length} équilibres trouvés'),
+        ],
+        const SizedBox(height: 12),
         Text(scenarios[selected]['context']),
         const SizedBox(height: 14),
         BuoyancyScene(
           depth: (current['depth'] as num).toDouble(),
           volume: (current['volume'] as num).toDouble(),
           reducedMotion: reducedMotion,
+          trend: trend,
         ),
         const SizedBox(height: 12),
         Semantics(
           liveRegion: true,
-          child: Text(
-            "${current['trend']} · ${(current['depth'] as num).toStringAsFixed(1).replaceAll('.', ',')} m",
-            style: theme.textTheme.titleLarge,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _reading(
+                  theme,
+                  'Tendance',
+                  trend,
+                  'Profondeur · $depth m',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _reading(
+                  theme,
+                  'Volume du gilet',
+                  amount,
+                  'Unités fictives',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: LinearProgressIndicator(
+            value: stable / 3,
+            minHeight: 6,
+            semanticsLabel: 'Observations stables',
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          "Volume illustratif ${(current['volume'] as num).toStringAsFixed(1).replaceAll('.', ',')} unités",
-        ),
-        Text("${current['stableObservations']} / 3 observations stables"),
+        Text('$stable / 3 observations stables'),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -226,7 +258,8 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
             child: const Text('Réessayer la commande'),
           ),
         ],
-        if ((current['message'] as String).isNotEmpty)
+        if ((current['message'] as String).isNotEmpty) ...[
+          const SizedBox(height: 12),
           Semantics(
             liveRegion: true,
             child: Card(
@@ -246,11 +279,31 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
               ),
             ),
           ),
+        ],
+        if (finished && selected + 1 < scenarios.length) ...[
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () {
+              setState(() => _reset(selected + 1));
+              scroll.jumpTo(0);
+            },
+            child: const Text('Situation suivante'),
+          ),
+        ],
         const SizedBox(height: 8),
         TextButton.icon(
           onPressed: busy ? null : () => setState(() => _reset(selected)),
           icon: const Icon(Icons.replay),
           label: const Text('Recommencer cette situation'),
+        ),
+        const SizedBox(height: 12),
+        const BuoyancyLesson(
+          title: 'Comprendre les réactions du gilet',
+          paragraphs: [
+            'Le volume du gilet change avec l’air qu’il contient. À quantité d’air égale, une pression ambiante plus faible laisse le gaz se dilater, et une pression plus forte le comprime.',
+            'Dans le jeu, Gonfler et Purger modifient la quantité d’air. Observer avance d’une étape sans la modifier. Le mouvement peut se prolonger après une commande.',
+            'Les unités, les déplacements et le nombre d’observations appartiennent au modèle fictif.',
+          ],
         ),
         const SizedBox(height: 14),
         Text(
@@ -260,4 +313,28 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
       ],
     );
   }
+
+  String _number(num value) => value.toStringAsFixed(1).replaceAll('.', ',');
+
+  Widget _reading(ThemeData theme, String label, String value, String detail) =>
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(label, style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(detail),
+            ],
+          ),
+        ),
+      );
 }

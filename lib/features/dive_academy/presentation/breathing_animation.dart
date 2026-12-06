@@ -90,14 +90,39 @@ class _BreathingAnimationState extends State<BreathingAnimation>
                     lungFraction: fraction,
                   ),
                   const SizedBox(height: 8),
-                  if (stillPhase == null)
-                    Text(
-                      cycle.value < .5
-                          ? 'Inspiration · le volume augmente'
-                          : 'Expiration · le volume diminue',
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Ventilation illustrée',
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(5),
+                            child: LinearProgressIndicator(
+                              value: fraction,
+                              minHeight: 8,
+                              color: const Color(0xFFD49A40),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          if (stillPhase == null)
+                            Text(
+                              cycle.value < .5
+                                  ? 'Inspiration · le volume augmente'
+                                  : 'Expiration · le volume diminue',
+                            ),
+                          const Text(
+                            'Cycle respiratoire normal · gilet constant',
+                          ),
+                        ],
+                      ),
                     ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(value: fraction),
+                  ),
                 ],
               );
             },
@@ -107,9 +132,7 @@ class _BreathingAnimationState extends State<BreathingAnimation>
       if (stillPhase != null)
         Semantics(liveRegion: true, child: Text(stillPhase!)),
       const SizedBox(height: 8),
-      const Text(
-        'Poumons en ambre · gilet constant. Mouvement fictif amplifié pour l’observation.',
-      ),
+      const Text('Poumons en ambre · mouvement amplifié pour l’observation.'),
       if (reducedMotion)
         const Text(
           'Affichage fixe selon tes préférences d’accessibilité. Choisis une phase à observer.',
@@ -129,6 +152,17 @@ class _BreathingAnimationState extends State<BreathingAnimation>
               label: Text(
                 playing ? 'Pause de l’animation' : 'Relancer l’animation',
               ),
+            ),
+          if (!reducedMotion)
+            TextButton(
+              onPressed: () => setState(() {
+                cycle.stop();
+                cycle.value = 0;
+                playing = true;
+                stillPhase = null;
+                _syncAnimation();
+              }),
+              child: const Text('Rejouer le cycle'),
             ),
           TextButton(
             onPressed: () => _still('Inspiration · arrêt sur image', .5),

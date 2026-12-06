@@ -19,6 +19,11 @@ class _GasApi extends Fake implements AcademyGameApi {
           {'label': 'Pression absolue', 'value': '3 bar'},
         ],
         'prompt': 'Arrondis au dixième.',
+        'theme': {
+          'id': 'pression-debit',
+          'title': 'Pression et débit',
+          'explanation': 'Le débit dépend de la pression absolue.',
+        },
       },
     ],
   };
@@ -60,11 +65,22 @@ void main() {
         await tester.pumpAndSettle();
         Future<void> tap(String label) async {
           final target = find.text(label);
+          await tester.scrollUntilVisible(
+            target,
+            80,
+            scrollable: find.byType(Scrollable).first,
+          );
           await tester.ensureVisible(target);
           await tester.tap(target);
           await tester.pumpAndSettle();
         }
 
+        await tap('Pression et débit');
+        expect(
+          find.text('Le débit dépend de la pression absolue.'),
+          findsOneWidget,
+        );
+        await tap('Pression et débit');
         await tap('Vérifier le calcul');
         expect(find.textContaining('Saisis un nombre'), findsOneWidget);
         for (final key in ['1', '7', ',', '6']) {
@@ -79,6 +95,11 @@ void main() {
         expect(api.submitted, ['17,6', '17,6']);
         expect(find.text('Calcul juste'), findsOneWidget);
         await tap('Voir mon bilan');
+        await tester.scrollUntilVisible(
+          find.text('1 / 1 calculs justes'),
+          -80,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('1 / 1 calculs justes'), findsOneWidget);
         await tap('Rejouer');
         final field = find.byType(TextField);

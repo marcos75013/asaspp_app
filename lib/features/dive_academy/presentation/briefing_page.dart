@@ -5,8 +5,14 @@ import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
 
 class BriefingPage extends StatefulWidget {
-  const BriefingPage({super.key, required this.clubId, this.api});
+  const BriefingPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
 
   @override
@@ -44,7 +50,10 @@ class _BriefingPageState extends State<BriefingPage> {
   Future<void> _load() => _request(() async {
     final loaded = await api.briefingBoard();
     if (!mounted) return;
-    board = loaded;
+    board = {
+      ...loaded,
+      'scenarios': exerciseItems(loaded, 'scenarios', widget.exerciseId),
+    };
     _select(0);
   });
 

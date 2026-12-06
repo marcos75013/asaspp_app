@@ -4,6 +4,7 @@ import 'package:asaspp_app/core/storage/auth_storage.dart';
 import 'package:asaspp_app/features/context/cubit/context_cubit.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_context_model.dart';
 import 'package:asaspp_app/features/context/data/services/mobile_context_api_service.dart';
+import 'package:asaspp_app/features/dive_academy/data/academy_game_api.dart';
 import 'package:asaspp_app/features/dive_academy/presentation/dive_academy_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,6 +81,18 @@ void main() {
     await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
     expect(find.text('Thèmes à explorer'), findsOneWidget);
   });
+  if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
+    testWidgets('lists the preparation but sends immersion through its plan', (
+      tester,
+    ) async {
+      final api = _ContextApi();
+      await _open(tester, api, associationId: 1);
+      api.response.complete(_clubs());
+      await tester.pumpAndSettle();
+      expect(find.text('Première saison · Préparation'), findsOneWidget);
+      expect(find.text('Première saison · Immersion'), findsNothing);
+    });
+  }
 }
 
 Future<void> _open(
@@ -102,7 +115,7 @@ Future<void> _open(
             contextApiService: api,
             authStorage: _SelectedClub(associationId),
           )..loadContext(),
-          child: const DiveAcademyPage(),
+          child: DiveAcademyPage(catalogueApi: _CatalogueApi()),
         ),
       ),
     ],
@@ -147,4 +160,21 @@ class _SelectedClub extends Fake implements AuthStorage {
 
   @override
   Future<int?> getActiveAssociationId() async => id;
+}
+
+class _CatalogueApi extends Fake implements AcademyGameApi {
+  @override
+  Future<List<Json>> catalogue() async => [
+    {
+      'id': 'season-preparation',
+      'title': 'Première saison · Préparation',
+      'levels': 'N3',
+    },
+    {
+      'id': 'season-immersion',
+      'title': 'Première saison · Immersion',
+      'levels': 'N3',
+      'prerequisiteId': 'season-preparation',
+    },
+  ];
 }

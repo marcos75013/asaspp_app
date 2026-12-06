@@ -21,9 +21,11 @@ class InstrumentPage extends StatefulWidget {
     required this.game,
     required this.clubId,
     this.api,
+    this.exerciseId,
   });
   final InstrumentGame game;
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<InstrumentPage> createState() => _InstrumentPageState();
@@ -61,7 +63,7 @@ class _InstrumentPageState extends State<InstrumentPage> {
     });
     try {
       final board = await api.exerciseBoard(widget.game.id);
-      rounds = List<Json>.from(board['rounds']);
+      rounds = exerciseItems(board, 'rounds', widget.exerciseId);
       if (rounds.isEmpty) throw const FormatException('Exercice vide');
       version = board['contentVersion'];
     } catch (_) {

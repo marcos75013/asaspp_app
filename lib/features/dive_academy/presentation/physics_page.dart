@@ -5,8 +5,14 @@ import '../data/academy_game_api.dart';
 import 'physics_experiment.dart';
 
 class PhysicsPage extends StatefulWidget {
-  const PhysicsPage({super.key, required this.clubId, this.api});
+  const PhysicsPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<PhysicsPage> createState() => _PhysicsPageState();
@@ -48,7 +54,7 @@ class _PhysicsPageState extends State<PhysicsPage> {
     try {
       final board = await api.exerciseBoard('laboratoire-physique');
       if (!mounted || changedClub) return;
-      final data = List<Json>.from(board['questions']);
+      final data = exerciseItems(board, 'questions', widget.exerciseId);
       if (data.isEmpty) throw const FormatException('Exercice vide');
       questions = data;
       version = board['contentVersion'];

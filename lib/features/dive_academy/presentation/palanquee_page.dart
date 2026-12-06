@@ -5,8 +5,14 @@ import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
 
 class PalanqueePage extends StatefulWidget {
-  const PalanqueePage({super.key, required this.clubId, this.api});
+  const PalanqueePage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
 
   @override
@@ -26,7 +32,7 @@ class _PalanqueePageState extends State<PalanqueePage> {
   void initState() {
     super.initState();
     AuthStorage.associationChanges.addListener(_changed);
-    _load(api.resume);
+    _load(_resume);
   }
 
   void _changed() => setState(() => clubChanged = true);
@@ -35,6 +41,34 @@ class _PalanqueePageState extends State<PalanqueePage> {
   void dispose() {
     AuthStorage.associationChanges.removeListener(_changed);
     super.dispose();
+  }
+
+  Future<Json> _resume() async {
+    if (widget.exerciseId == null) return api.resume();
+    final board = await api.exerciseBoard('ma-palanquee');
+    return {
+      'next': exerciseItems(board, 'questions', widget.exerciseId).single,
+      'total': 1,
+      'answered': 0,
+      'contentVersion': board['contentVersion'],
+    };
+  }
+
+  Future<Json> _answer(Json state, String step) async {
+    if (widget.exerciseId == null) {
+      return api.answer(state['id'], step, selected);
+    }
+    final result = await api.checkExercise(
+      'ma-palanquee',
+      state['contentVersion'],
+      {'stepId': step, 'choices': selected.toList()},
+    );
+    return {
+      'total': 1,
+      'answered': 1,
+      'score': result['correct'] == true ? 1 : 0,
+      'feedback': result,
+    };
   }
 
   Future<void> _load(Future<Json> Function() action) async {
@@ -83,7 +117,7 @@ class _PalanqueePageState extends State<PalanqueePage> {
                         children: [
                           const Text('La tentative est indisponible.'),
                           TextButton(
-                            onPressed: () => _load(api.resume),
+                            onPressed: () => _load(_resume),
                             child: const Text('Recharger la tentative'),
                           ),
                         ],
@@ -144,7 +178,11 @@ class _PalanqueePageState extends State<PalanqueePage> {
         Text("${state['score']} / $total réponses justes"),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => _load(() => api.restart(state['id'])),
+          onPressed: () => _load(
+            () => widget.exerciseId == null
+                ? api.restart(state['id'])
+                : _resume(),
+          ),
           child: const Text('Rejouer'),
         ),
       ] else ...[
@@ -233,10 +271,11 @@ class _PalanqueePageState extends State<PalanqueePage> {
         FilledButton(
           onPressed: selected.isEmpty
               ? null
-              : () =>
-                    _load(() => api.answer(state['id'], step['id'], selected)),
+              : () => _load(() => _answer(state, step['id'])),
           child: Text(
-            answered == 0 ? 'Poser les questions' : 'Valider ma réponse',
+            answered == 0 && step['type'] == 'MULTIPLE'
+                ? 'Poser les questions'
+                : 'Valider ma réponse',
           ),
         ),
       ],

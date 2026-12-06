@@ -6,8 +6,14 @@ import 'eco_scene.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EcoDivingPage extends StatefulWidget {
-  const EcoDivingPage({super.key, required this.clubId, this.api});
+  const EcoDivingPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<EcoDivingPage> createState() => _EcoDivingPageState();
@@ -49,7 +55,7 @@ class _EcoDivingPageState extends State<EcoDivingPage> {
     try {
       final board = await api.exerciseBoard('ecoplongee');
       if (!mounted || changedClub) return;
-      final data = List<Json>.from(board['questions']);
+      final data = exerciseItems(board, 'questions', widget.exerciseId);
       if (data.isEmpty) throw const FormatException('Exercice vide');
       questions = data;
       version = board['contentVersion'];

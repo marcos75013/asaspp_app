@@ -5,8 +5,14 @@ import '../data/academy_game_api.dart';
 import 'orientation_scene.dart';
 
 class OrientationPage extends StatefulWidget {
-  const OrientationPage({super.key, required this.clubId, this.api});
+  const OrientationPage({
+    super.key,
+    required this.clubId,
+    this.api,
+    this.exerciseId,
+  });
   final int clubId;
+  final String? exerciseId;
   final AcademyGameApi? api;
   @override
   State<OrientationPage> createState() => _OrientationPageState();
@@ -50,7 +56,7 @@ class _OrientationPageState extends State<OrientationPage> {
     try {
       final board = await api.exerciseBoard('mission-orientation');
       if (!mounted || changedClub) return;
-      final data = List<Json>.from(board['questions']);
+      final data = exerciseItems(board, 'questions', widget.exerciseId);
       if (data.isEmpty) throw const FormatException('Exercice vide');
       questions = data;
       points = List<Json>.from(board['points']);

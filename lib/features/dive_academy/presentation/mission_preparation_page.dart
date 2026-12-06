@@ -12,9 +12,11 @@ class MissionPreparationPage extends StatefulWidget {
     required this.clubId,
     this.api,
     this.season = false,
+    this.forImmersion = false,
   });
   final int clubId;
   final bool season;
+  final bool forImmersion;
   final AcademyGameApi? api;
   @override
   State<MissionPreparationPage> createState() => _MissionPreparationPageState();
@@ -91,6 +93,7 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
     try {
       final value = await api.checkExercise(game, board!['contentVersion'], {
         'path': nextPath,
+        if (widget.forImmersion) 'forImmersion': true,
       });
       if (!mounted || changedClub) return;
       final history = List<Json>.from(value['decisions']);

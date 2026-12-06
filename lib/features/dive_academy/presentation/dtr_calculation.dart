@@ -26,6 +26,24 @@ class DtrCalculation {
 
   double get totalMinutes => travelMinutes + stopMinutes;
 
+  static const maxClubDtrMinutes = 100;
+
+  static ({int rate, double raw, int rounded}) clubDeparturePressure({
+    required double minutes,
+    required int cylinderLitres,
+  }) {
+    final barsPerMinute = switch (cylinderLitres) {
+      12 => 3,
+      15 => 2,
+      _ => throw ArgumentError.value(cylinderLitres),
+    };
+    final raw = minutes * barsPerMinute + 50;
+    if (!minutes.isFinite || minutes <= 0 || minutes > maxClubDtrMinutes) {
+      throw const FormatException('Vérifie la DTR du scénario.');
+    }
+    return (rate: barsPerMinute, raw: raw, rounded: (raw / 10).ceil() * 10);
+  }
+
   static DtrCalculation compute({
     required double depth,
     required double speed,

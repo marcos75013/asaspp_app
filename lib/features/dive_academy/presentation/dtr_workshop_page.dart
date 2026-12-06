@@ -55,6 +55,7 @@ class _DtrWorkshopPageState extends State<DtrWorkshopPage> {
   ];
 
   final _output = GlobalKey();
+  final _briefedDtr = TextEditingController(text: '8');
   final _depth = TextEditingController();
   final _speed = TextEditingController();
   final _pressure = TextEditingController();
@@ -81,6 +82,7 @@ class _DtrWorkshopPageState extends State<DtrWorkshopPage> {
 
   @override
   void dispose() {
+    _briefedDtr.dispose();
     _depth.dispose();
     _speed.dispose();
     _pressure.dispose();
@@ -202,6 +204,71 @@ class _DtrWorkshopPageState extends State<DtrWorkshopPage> {
     ),
   );
 
+  Widget _clubPressure() {
+    final minutes = _value(_briefedDtr);
+    final theme = Theme.of(context);
+    return _section('Pression de décollage · règle du club', [
+      const Text('Exercice avec les coefficients communiqués par ton club.'),
+      TextField(
+        controller: _briefedDtr,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(
+          labelText: 'DTR annoncée au briefing',
+          suffixText: 'min',
+        ),
+      ),
+      if (minutes.isFinite &&
+          minutes > 0 &&
+          minutes <= DtrCalculation.maxClubDtrMinutes)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final litres in [12, 15])
+              Expanded(child: _clubPressureFor(minutes, litres)),
+          ],
+        )
+      else if (_briefedDtr.text.trim().isNotEmpty)
+        Text(
+          'Saisis une durée positive, jusqu’à ${DtrCalculation.maxClubDtrMinutes} min.',
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+      const ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('Comprendre la pression de décollage'),
+        children: [
+          Text(
+            'Multiplie la DTR prévue par le coefficient du bloc, ajoute les 50 bar de réserve de l’exercice, puis arrondis au multiple de 10 supérieur ou égal. Les coefficients sont des hypothèses de briefing et varient selon le cadre de la plongée. En situation réelle, applique les paramètres convenus au briefing et surveille ta consommation.',
+          ),
+        ],
+      ),
+    ]);
+  }
+
+  Widget _clubPressureFor(double minutes, int litres) {
+    final theme = Theme.of(context);
+    final result = DtrCalculation.clubDeparturePressure(
+      minutes: minutes,
+      cylinderLitres: litres,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Bloc de $litres L'),
+        Text(
+          '${result.rounded} bar',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(
+          '${_number(minutes)} × ${result.rate} + 50 = ${_number(result.raw)} bar',
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -229,6 +296,8 @@ class _DtrWorkshopPageState extends State<DtrWorkshopPage> {
                     'Atelier théorique · Utilise des données fictives. Les paliers sont fournis, jamais calculés.',
                   ),
                   const SizedBox(height: 16),
+                  _clubPressure(),
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<int>(
                     initialValue: _scenario,
                     isExpanded: true,

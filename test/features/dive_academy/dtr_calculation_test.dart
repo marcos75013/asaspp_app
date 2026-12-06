@@ -20,6 +20,33 @@ DtrCalculation compute({
 );
 
 void main() {
+  test('Applique les coefficients du club et arrondit vers le haut', () {
+    final a = DtrCalculation.clubDeparturePressure(
+      minutes: 8,
+      cylinderLitres: 12,
+    );
+    final b = DtrCalculation.clubDeparturePressure(
+      minutes: 8,
+      cylinderLitres: 15,
+    );
+    expect((a.raw, a.rounded), (74, 80));
+    expect((b.raw, b.rounded), (66, 70));
+    expect(
+      DtrCalculation.clubDeparturePressure(
+        minutes: 10,
+        cylinderLitres: 15,
+      ).rounded,
+      70,
+    );
+    expect(
+      () => DtrCalculation.clubDeparturePressure(
+        minutes: double.nan,
+        cylinderLitres: 12,
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('Les paliers fournis et les déplacements composent la DTR', () {
     final result = compute();
     expect(result.travelMinutes, 4);

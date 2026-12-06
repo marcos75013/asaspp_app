@@ -16,6 +16,17 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text('80 bar'), findsOneWidget);
+        expect(find.text('70 bar'), findsOneWidget);
+        final briefedDtr = find.widgetWithText(
+          TextField,
+          'DTR annoncée au briefing',
+        );
+        await tester.ensureVisible(briefedDtr);
+        await tester.enterText(briefedDtr, '12,5');
+        await tester.pumpAndSettle();
+        expect(find.text('90 bar'), findsOneWidget);
+        expect(find.text('80 bar'), findsOneWidget);
         final calculate = find.text('Calculer le scénario');
         await tester.ensureVisible(calculate);
         await tester.tap(calculate);

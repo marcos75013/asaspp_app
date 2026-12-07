@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Api extends Fake implements AcademyGameApi {
-  _Api(this.game);
+  _Api(this.game, {this.workshopAvailable = false});
   final InstrumentGame game;
+  final bool workshopAvailable;
   bool offline = true;
   @override
   Future<Json> exerciseBoard(String id) async {
     expect(id, game.id);
     return {
       'contentVersion': 2,
+      'workshopAvailable': workshopAvailable,
       'rounds': [
         {
           'id': 'test',
@@ -53,6 +55,34 @@ class _Api extends Fake implements AcademyGameApi {
 }
 
 void main() {
+  testWidgets('ouvre l’atelier uniquement si le plateau l’autorise', (
+    tester,
+  ) async {
+    const game = InstrumentGame.dtr;
+    Future<void> open(bool allowed) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: InstrumentPage(
+            key: ValueKey(allowed),
+            game: game,
+            clubId: 1,
+            api: _Api(game, workshopAvailable: allowed),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final workshop = find.text('Ouvrir l’atelier DTR');
+    await open(false);
+    expect(workshop, findsNothing);
+    await open(true);
+    await tester.scrollUntilVisible(workshop.hitTestable(), 100);
+    await tester.tap(workshop);
+    await tester.pumpAndSettle();
+    expect(find.text('Atelier Mission DTR'), findsOneWidget);
+  });
+
   for (final theme in Brightness.values) {
     for (final game in InstrumentGame.values) {
       testWidgets('${game.name} retry, score and replay in ${theme.name}', (

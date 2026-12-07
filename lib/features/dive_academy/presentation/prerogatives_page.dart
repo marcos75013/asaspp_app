@@ -356,7 +356,7 @@ class _PrerogativesPageState extends State<PrerogativesPage> {
             ),
           const SizedBox(height: 12),
           Text(
-            'Recette locale · Contenu à revoir avec un moniteur. Le cadre affiché concerne les situations de ce jeu.',
+            'Recette pédagogique · Contenu à revoir avec un moniteur. Le cadre affiché concerne les situations de ce jeu.',
             style: theme.textTheme.bodySmall,
           ),
         ],

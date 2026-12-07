@@ -20,6 +20,7 @@ import '../../../../core/widgets/pulse_page_header.dart';
 import 'package:go_router/go_router.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../dive_academy/presentation/dive_academy_page.dart';
+import '../../../dive_academy/presentation/academy_wordmark.dart';
 import '../../../context/cubit/context_state.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
 import '../../../notifications/presentation/pages/club_alerts_pages.dart';
@@ -103,7 +104,7 @@ class HomePage extends StatelessWidget {
                     ],
                     if (contextState.status == ContextStatus.loaded &&
                         association?.diveAcademyEnabled == true) ...[
-                      const PulseSectionTitle('Dive Academy'),
+                      const SizedBox(height: 24),
                       _DiveAcademyCover(
                         onTap: () => context.push(
                           DiveAcademyPage.path,
@@ -258,7 +259,7 @@ class _DiveAcademyCover extends StatelessWidget {
             'assets/dive_academy/academy-cover.webp',
             excludeFromSemantics: true,
             fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
+            alignment: Alignment.centerRight,
             errorBuilder: (_, _, _) =>
                 const ColoredBox(color: Color(0xff103547)),
           ),
@@ -267,50 +268,57 @@ class _DiveAcademyCover extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xee071c30)],
-                stops: [.28, 1],
+                colors: [
+                  Color(0xf00a2131),
+                  Color(0xbf0a2131),
+                  Color(0x000a2131),
+                ],
+                stops: [0, .45, .90],
               ),
             ),
           ),
         ),
-        Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 106, 18, 18),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Explorer les activités',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
+        Semantics(
+          button: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 168),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.water,
+                              color: Color(0xff62e1ce),
+                              size: 28,
+                            ),
+                            SizedBox(height: 10),
+                            AcademyWordmark(),
+                            SizedBox(height: 6),
+                            Text(
+                              'Apprends la plongée en jouant',
+                              style: TextStyle(color: Color(0xffdbf2f1)),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Jeux de plongée, progression et révisions',
-                          style: TextStyle(color: Color(0xffdbf2f1)),
-                        ),
-                      ],
-                    ),
+                      ),
+                      SizedBox(width: 8),
+                      CircleAvatar(
+                        backgroundColor: Color(0xff71e6d3),
+                        foregroundColor: Color(0xff082735),
+                        child: Icon(Icons.arrow_forward_rounded),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  const CircleAvatar(
-                    backgroundColor: Color(0xff71e6d3),
-                    foregroundColor: Color(0xff082735),
-                    child: Icon(Icons.arrow_forward_rounded),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

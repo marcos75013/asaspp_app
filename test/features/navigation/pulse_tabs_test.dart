@@ -101,9 +101,19 @@ void main() {
       await tester.pumpAndSettle();
       final cover = find.byKey(const ValueKey('home-academy-cover'));
       expect(cover, academy ? findsOneWidget : findsNothing);
+      expect(
+        find.descendant(
+          of: cover,
+          matching: find.text('DIVE Academy', findRichText: true),
+        ),
+        academy ? findsOneWidget : findsNothing,
+      );
       final shortcuts = find.byKey(const PageStorageKey('home-quick-access'));
       expect(
-        find.descendant(of: shortcuts, matching: find.text('Dive Academy')),
+        find.descendant(
+          of: shortcuts,
+          matching: find.text('DIVE Academy', findRichText: true),
+        ),
         findsNothing,
       );
     });

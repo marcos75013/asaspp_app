@@ -22,8 +22,24 @@ void main() {
         api.response.complete(_clubs());
         await tester.pumpAndSettle();
 
-        expect(find.text('Dive Academy', findRichText: true), findsOneWidget);
+        final wordmark = find.text('DIVE Academy', findRichText: true);
+        expect(wordmark, findsOneWidget);
         if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
+          final revisions = find.widgetWithText(Card, 'Mes révisions');
+          expect(
+            tester.getTopLeft(revisions).dy -
+                tester
+                    .getBottomLeft(
+                      find
+                          .ancestor(
+                            of: wordmark,
+                            matching: find.byType(ClipRRect),
+                          )
+                          .first,
+                    )
+                    .dy,
+            greaterThanOrEqualTo(16),
+          );
           await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
           final topic = find.text('Préparation et matériel');
           await tester.scrollUntilVisible(topic.hitTestable(), 100);

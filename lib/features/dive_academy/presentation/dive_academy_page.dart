@@ -6,6 +6,7 @@ import '../../../core/theme/pulse_theme.dart';
 import 'academy_progress_page.dart';
 import 'academy_reviews_page.dart';
 import 'academy_destinations.dart';
+import 'academy_wordmark.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../data/academy_game_api.dart';
 import '../../../core/widgets/pulse_page_header.dart';
@@ -35,7 +36,7 @@ class DiveAcademyPage extends StatelessWidget {
           final available = club?.diveAcademyEnabled == true;
           return Scaffold(
             appBar: PulsePageHeader(
-              title: available ? 'Dive Academy' : 'MultiAsso',
+              title: available ? 'DIVE Academy' : 'MultiAsso',
               associationName: available ? club?.associationName : null,
               logoUrl: available ? club?.logoUrl : null,
               leading: PulseHeaderAction(
@@ -101,6 +102,7 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+              const SizedBox(height: 16),
               _LearningLink(
                 icon: Icons.event_repeat_rounded,
                 accent: PulseAccent.teal,
@@ -352,24 +354,7 @@ class _AcademyHero extends StatelessWidget {
                 children: [
                   const Icon(Icons.water, color: Color(0xFF62E1CE), size: 32),
                   const SizedBox(height: 14),
-                  Semantics(
-                    header: true,
-                    child: Text.rich(
-                      const TextSpan(
-                        text: 'Dive ',
-                        children: [
-                          TextSpan(
-                            text: 'Academy',
-                            style: TextStyle(color: Color(0xFF62E1CE)),
-                          ),
-                        ],
-                      ),
-                      style: text.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFFE8F4F6),
-                      ),
-                    ),
-                  ),
+                  Semantics(header: true, child: const AcademyWordmark()),
                   const SizedBox(height: 8),
                   Text(
                     'L’académie de jeux de plongée de ton club.',

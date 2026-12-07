@@ -90,41 +90,6 @@ class _AcademyHome extends StatelessWidget {
   final int clubId;
   final AcademyGameApi? catalogueApi;
 
-  static const topics = [
-    (
-      title: 'Préparation et matériel',
-      subtitle: 'Palanquée, briefing et équipement',
-      detail:
-          'Les futures activités porteront sur la préparation d’une plongée et la découverte du matériel.',
-      icon: Icons.checklist_rounded,
-      accent: PulseAccent.teal,
-    ),
-    (
-      title: 'Technique de plongée',
-      subtitle: 'Flottabilité, orientation et communication',
-      detail:
-          'Ce thème réunira les signes de plongée, le compas, le gilet et le poumon ballast.',
-      icon: Icons.explore_outlined,
-      accent: PulseAccent.blue,
-    ),
-    (
-      title: 'Planification et sécurité',
-      subtitle: 'Gaz, profil de plongée et prise de décision',
-      detail:
-          'Ce thème regroupera les futures activités sur les instruments, les risques et les décisions en palanquée.',
-      icon: Icons.shield_outlined,
-      accent: PulseAccent.purple,
-    ),
-    (
-      title: 'Milieu marin',
-      subtitle: 'Faune, flore et écoplongée',
-      detail:
-          'Les futures activités inviteront à reconnaître les espèces et à observer le milieu sous-marin.',
-      icon: Icons.waves_rounded,
-      accent: PulseAccent.teal,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -136,71 +101,135 @@ class _AcademyHome extends StatelessWidget {
           children: [
             const _AcademyHero(),
             if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.history_edu_outlined),
-                  title: const Text('Mes révisions'),
-                  subtitle: const Text('Retrouver les exercices déjà joués'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AcademyReviewsPage(clubId: clubId),
-                    ),
+              _LearningLink(
+                icon: Icons.event_repeat_rounded,
+                accent: PulseAccent.teal,
+                title: 'Mes révisions',
+                description: 'Les exercices à rejouer aujourd’hui',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AcademyReviewsPage(clubId: clubId),
                   ),
                 ),
               ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: const Text('Ma progression'),
-                  subtitle: const Text(
-                    'Mes activités affectées, mes XP et mes trophées',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AcademyProgressPage(clubId: clubId),
-                    ),
+              const SizedBox(height: 10),
+              _LearningLink(
+                icon: Icons.workspace_premium_outlined,
+                accent: PulseAccent.purple,
+                title: 'Ma progression',
+                description: 'Tes réussites et la prochaine activité',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AcademyProgressPage(clubId: clubId),
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
               _Catalogue(
                 key: ValueKey(clubId),
                 clubId: clubId,
                 api: catalogueApi,
               ),
+            ] else ...[
+              const SizedBox(height: 16),
+              Text(
+                'Le catalogue de ton club apparaîtra ici à son ouverture.',
+                style: theme.textTheme.bodyMedium,
+              ),
             ],
-            const SizedBox(height: 24),
-            Semantics(
-              header: true,
-              child: Text(
-                'Thèmes à explorer',
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Découvre les thèmes des prochains jeux.',
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 14),
-            for (final topic in topics)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _AcademyTopic(
-                  title: topic.title,
-                  subtitle: topic.subtitle,
-                  detail: topic.detail,
-                  icon: topic.icon,
-                  accent: topic.accent,
-                ),
-              ),
           ],
         ),
       ),
     );
   }
 }
+
+class _LearningLink extends StatelessWidget {
+  const _LearningLink({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final PulseAccent accent;
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = accent.colors(Theme.of(context).brightness);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colors.background,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(icon, size: 30, color: colors.foreground),
+        title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        subtitle: Text(description),
+        trailing: const Icon(Icons.arrow_forward_rounded),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+const _topics = [
+  (
+    title: 'Préparation et matériel',
+    icon: Icons.checklist_rounded,
+    accent: PulseAccent.teal,
+    gameIds: {
+      'ma-palanquee',
+      'briefing-de-plongee',
+      'controle-materiel',
+      'montage-materiel',
+    },
+  ),
+  (
+    title: 'Technique de plongée',
+    icon: Icons.explore_outlined,
+    accent: PulseAccent.blue,
+    gameIds: {
+      'signes-de-plongee',
+      'maitrise-ton-gilet',
+      'poumon-ballast',
+      'mission-orientation',
+      'laboratoire-physique',
+    },
+  ),
+  (
+    title: 'Planification et sécurité',
+    icon: Icons.shield_outlined,
+    accent: PulseAccent.purple,
+    gameIds: {
+      'risques-de-plongee',
+      'gestion-des-gaz',
+      'mission-dtr',
+      'ordinateur-virtuel',
+      'profil-de-plongee',
+      'detective-des-incidents',
+      'mission-rifap',
+      'qui-peut-plonger-ou',
+      'nitrox-challenge',
+    },
+  ),
+  (
+    title: 'Milieu marin',
+    icon: Icons.waves_rounded,
+    accent: PulseAccent.teal,
+    gameIds: {'biologie-marine', 'ecoplongee'},
+  ),
+  (
+    title: 'Missions plongée',
+    icon: Icons.scuba_diving_outlined,
+    accent: PulseAccent.blue,
+    gameIds: {'mission-preparation', 'season-preparation'},
+  ),
+];
 
 class _Catalogue extends StatefulWidget {
   const _Catalogue({super.key, required this.clubId, this.api});
@@ -232,31 +261,63 @@ class _CatalogueState extends State<_Catalogue> {
             child: const Text('Activités indisponibles · Réessayer'),
           );
         }
-        final entries = snapshot.data!.where(
-          (entry) =>
-              entry['prerequisiteId'] == null &&
-              academyDestinations.containsKey(entry['id']),
-        );
+        final entries = snapshot.data!
+            .where(
+              (entry) =>
+                  entry['prerequisiteId'] == null &&
+                  academyDestinations.containsKey(entry['id']),
+            )
+            .toList();
+        if (entries.isEmpty) {
+          return const Text('Aucune activité disponible pour le moment.');
+        }
+        final groupedIds = _topics.expand((topic) => topic.gameIds).toSet();
+        final other = entries
+            .where((entry) => !groupedIds.contains(entry['id']))
+            .toList();
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final entry in entries)
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.school_outlined),
-                  title: Text(entry['title']),
-                  subtitle: Text(entry['levels']),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          academyDestinations[entry['id']]!(widget.clubId),
-                    ),
-                  ),
+            Semantics(
+              header: true,
+              child: Text(
+                'Thèmes à explorer',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text('Ouvre un thème pour choisir une activité.'),
+            const SizedBox(height: 14),
+            for (final topic in _topics)
+              if (entries.any((entry) => topic.gameIds.contains(entry['id'])))
+                _AcademyTopic(
+                  title: topic.title,
+                  icon: topic.icon,
+                  accent: topic.accent,
+                  entries: entries
+                      .where((entry) => topic.gameIds.contains(entry['id']))
+                      .toList(),
+                  onOpen: _open,
                 ),
+            if (other.isNotEmpty)
+              _AcademyTopic(
+                title: 'Autres activités',
+                icon: Icons.apps_outlined,
+                accent: PulseAccent.blue,
+                entries: other,
+                onOpen: _open,
               ),
           ],
         );
       },
+    );
+  }
+
+  void _open(Json entry) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => academyDestinations[entry['id']]!(widget.clubId),
+      ),
     );
   }
 }
@@ -329,15 +390,15 @@ class _AcademyHero extends StatelessWidget {
 class _AcademyTopic extends StatelessWidget {
   const _AcademyTopic({
     required this.title,
-    required this.subtitle,
-    required this.detail,
+    required this.entries,
+    required this.onOpen,
     required this.icon,
     required this.accent,
   });
 
   final String title;
-  final String subtitle;
-  final String detail;
+  final List<Json> entries;
+  final ValueChanged<Json> onOpen;
   final IconData icon;
   final PulseAccent accent;
 
@@ -350,7 +411,7 @@ class _AcademyTopic extends StatelessWidget {
       side: BorderSide(color: theme.colorScheme.outlineVariant),
     );
     return Card(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 10),
       elevation: 0,
       shape: shape,
       clipBehavior: Clip.antiAlias,
@@ -371,11 +432,25 @@ class _AcademyTopic extends StatelessWidget {
           ),
         ),
         title: Text(title, style: theme.textTheme.titleMedium),
-        subtitle: Text(subtitle),
+        subtitle: Text(
+          entries.length == 1 ? '1 activité' : '${entries.length} activités',
+        ),
         expandedAlignment: AlignmentDirectional.centerStart.resolve(
           Directionality.of(context),
         ),
-        children: [Text(detail)],
+        children: [
+          for (final entry in entries)
+            ListTile(
+              contentPadding: const EdgeInsetsDirectional.only(
+                start: 4,
+                end: 4,
+              ),
+              title: Text(entry['title']),
+              subtitle: Text(entry['levels']),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => onOpen(entry),
+            ),
+        ],
       ),
     );
   }

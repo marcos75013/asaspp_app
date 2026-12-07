@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
@@ -167,10 +168,9 @@ class _DiveProfilePageState extends State<DiveProfilePage> {
       data: theme,
       child: Scaffold(
         backgroundColor: water,
-        appBar: AppBar(
-          title: const Text('Profil de plongée'),
+        appBar: AcademyActivityHeader(
+          title: 'Profil de plongée',
           backgroundColor: water,
-          scrolledUnderElevation: 0,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(

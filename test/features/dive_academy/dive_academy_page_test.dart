@@ -23,13 +23,23 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Dive Academy', findRichText: true), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
-        expect(find.text('Thèmes à explorer'), findsOneWidget);
-        final topic = find.text('Préparation et matériel');
-        await tester.scrollUntilVisible(topic.hitTestable(), 100);
-        await tester.tap(topic);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('découverte du matériel'), findsOneWidget);
+        if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
+          await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
+          final topic = find.text('Préparation et matériel');
+          await tester.scrollUntilVisible(topic.hitTestable(), 100);
+          expect(find.text('Check ton matériel'), findsNothing);
+          await tester.tap(topic);
+          await tester.pumpAndSettle();
+          expect(find.text('Check ton matériel'), findsOneWidget);
+        } else {
+          expect(find.text('Thèmes à explorer'), findsNothing);
+          expect(
+            find.text(
+              'Le catalogue de ton club apparaîtra ici à son ouverture.',
+            ),
+            findsOneWidget,
+          );
+        }
       },
     );
   }
@@ -78,8 +88,15 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     api.response.complete(_clubs());
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
-    expect(find.text('Thèmes à explorer'), findsOneWidget);
+    if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
+      await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
+      expect(find.text('Thèmes à explorer'), findsOneWidget);
+    } else {
+      expect(
+        find.text('Le catalogue de ton club apparaîtra ici à son ouverture.'),
+        findsOneWidget,
+      );
+    }
   });
   if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
     testWidgets('lists the preparation but sends immersion through its plan', (
@@ -89,6 +106,14 @@ void main() {
       await _open(tester, api, associationId: 1);
       api.response.complete(_clubs());
       await tester.pumpAndSettle();
+      final missions = find.text('Missions plongée');
+      await tester.scrollUntilVisible(missions.hitTestable(), 100);
+      await tester.tap(missions);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Première saison · Préparation'),
+        100,
+      );
       expect(find.text('Première saison · Préparation'), findsOneWidget);
       expect(find.text('Première saison · Immersion'), findsNothing);
     });
@@ -165,6 +190,11 @@ class _SelectedClub extends Fake implements AuthStorage {
 class _CatalogueApi extends Fake implements AcademyGameApi {
   @override
   Future<List<Json>> catalogue() async => [
+    {
+      'id': 'controle-materiel',
+      'title': 'Check ton matériel',
+      'levels': 'Tous niveaux',
+    },
     {
       'id': 'season-preparation',
       'title': 'Première saison · Préparation',

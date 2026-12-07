@@ -58,6 +58,7 @@ flutter:
     - assets/gallery/
     - assets/annonces/
     - assets/dive_academy/marine/
+    - assets/dive_academy/academy-cover.webp
 
 # ⚠️ configuration flutter_native_splash
 flutter_native_splash:

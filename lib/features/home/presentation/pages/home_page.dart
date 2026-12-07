@@ -101,6 +101,16 @@ class HomePage extends StatelessWidget {
                       const PulseSectionTitle('Prochain rendez-vous'),
                       const NextEventsCarousel(),
                     ],
+                    if (contextState.status == ContextStatus.loaded &&
+                        association?.diveAcademyEnabled == true) ...[
+                      const PulseSectionTitle('Dive Academy'),
+                      _DiveAcademyCover(
+                        onTap: () => context.push(
+                          DiveAcademyPage.path,
+                          extra: ClubAlertsScope.of(context),
+                        ),
+                      ),
+                    ],
                     const PulseSectionTitle('Accès rapides'),
                     LayoutBuilder(
                       builder: (context, constraints) {
@@ -115,19 +125,6 @@ class HomePage extends StatelessWidget {
                             columns;
                         final brightness = theme.brightness;
                         final shortcutsList = [
-                          if (contextState.status == ContextStatus.loaded &&
-                              association?.diveAcademyEnabled == true)
-                            PulseShortcutTile(
-                              label: 'Dive Academy',
-                              icon: Icons.water,
-                              accent: PulseAccent.teal
-                                  .colors(brightness)
-                                  .foreground,
-                              onTap: () => context.push(
-                                DiveAcademyPage.path,
-                                extra: ClubAlertsScope.of(context),
-                              ),
-                            ),
                           for (final service in shortcuts)
                             PulseServiceTile(service: service, compact: true),
                           if (association != null) ...[
@@ -242,6 +239,85 @@ class HomePage extends StatelessWidget {
       },
     );
   }
+}
+
+class _DiveAcademyCover extends StatelessWidget {
+  const _DiveAcademyCover({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    key: const ValueKey('home-academy-cover'),
+    borderRadius: PulseTheme.cardRadius,
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/dive_academy/academy-cover.webp',
+            excludeFromSemantics: true,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            errorBuilder: (_, _, _) =>
+                const ColoredBox(color: Color(0xff103547)),
+          ),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xee071c30)],
+                stops: [.28, 1],
+              ),
+            ),
+          ),
+        ),
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 106, 18, 18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Explorer les activités',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Jeux de plongée, progression et révisions',
+                          style: TextStyle(color: Color(0xffdbf2f1)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const CircleAvatar(
+                    backgroundColor: Color(0xff71e6d3),
+                    foregroundColor: Color(0xff082735),
+                    child: Icon(Icons.arrow_forward_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ForumPreview extends StatefulWidget {

@@ -36,11 +36,14 @@ import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 
 class _DemoContext extends ContextCubit {
-  _DemoContext({bool marketplace = true, String role = 'ADMIN'})
-    : super(
-        contextApiService: MobileContextApiService(ApiClient(AuthStorage())),
-        authStorage: AuthStorage(),
-      ) {
+  _DemoContext({
+    bool marketplace = true,
+    bool academy = false,
+    String role = 'ADMIN',
+  }) : super(
+         contextApiService: MobileContextApiService(ApiClient(AuthStorage())),
+         authStorage: AuthStorage(),
+       ) {
     emit(
       ContextState(
         status: ContextStatus.loaded,
@@ -52,6 +55,7 @@ class _DemoContext extends ContextCubit {
               'name': 'Club Pulse',
               'logoUrl': '/association-test/logo.png',
               'role': role,
+              'diveAcademyEnabled': academy,
               'modules': [
                 'QUIZ',
                 'DOCUMENT_LIBRARY',
@@ -70,6 +74,41 @@ class _DemoContext extends ContextCubit {
 }
 
 void main() {
+  for (final academy in [false, true]) {
+    testWidgets('La couverture Academy suit le club actif ($academy)', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
+      final api = ApiClient(AuthStorage());
+      api.dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) => handler.resolve(
+            Response(requestOptions: request, data: <dynamic>[]),
+          ),
+        ),
+      );
+      final cubit = _DemoContext(academy: academy);
+      addTearDown(cubit.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BlocProvider<ContextCubit>.value(
+            value: cubit,
+            child: MainScaffold(apiClient: api),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cover = find.byKey(const ValueKey('home-academy-cover'));
+      expect(cover, academy ? findsOneWidget : findsNothing);
+      final shortcuts = find.byKey(const PageStorageKey('home-quick-access'));
+      expect(
+        find.descendant(of: shortcuts, matching: find.text('Dive Academy')),
+        findsNothing,
+      );
+    });
+  }
+
   testWidgets('le démarrage attend le club avant de montrer les raccourcis', (
     tester,
   ) async {

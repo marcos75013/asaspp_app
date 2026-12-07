@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
@@ -82,7 +83,7 @@ class _DivingSignsPageState extends State<DivingSignsPage> {
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Les signes de plongée')),
+        appBar: const AcademyActivityHeader(title: 'Les signes de plongée'),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(

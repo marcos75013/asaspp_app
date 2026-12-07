@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
@@ -131,10 +132,9 @@ class _BriefingPageState extends State<BriefingPage> {
       data: theme,
       child: Scaffold(
         backgroundColor: water,
-        appBar: AppBar(
-          title: const Text('Organise ton briefing'),
+        appBar: AcademyActivityHeader(
+          title: 'Organise ton briefing',
           backgroundColor: water,
-          scrolledUnderElevation: 0,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(

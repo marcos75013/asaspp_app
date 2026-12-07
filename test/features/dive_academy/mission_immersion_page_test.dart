@@ -71,6 +71,9 @@ void main() {
           expect(find.text('Compas · 65°'), findsOneWidget);
           Future<void> tap(String label) async {
             final finder = find.text(label);
+            if (finder.evaluate().isEmpty) {
+              await t.scrollUntilVisible(finder, 100);
+            }
             await t.ensureVisible(finder);
             await t.pumpAndSettle();
             await t.tap(finder);

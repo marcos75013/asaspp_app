@@ -28,7 +28,9 @@ class EquipmentDiagram extends StatelessWidget {
               for (final id in ids)
                 Positioned(
                   left: bounds.maxWidth * _positions[id]!.dx - 24,
-                  top: bounds.maxHeight * _positions[id]!.dy - 24,
+                  top: (bounds.maxHeight * _positions[id]!.dy - 24)
+                      .clamp(0, bounds.maxHeight - 48)
+                      .toDouble(),
                   width: 48,
                   height: 48,
                   child: marker(id),
@@ -67,6 +69,28 @@ class _RigPainter extends CustomPainter {
     for (var y = 20.0; y < 220; y += 20) {
       canvas.drawLine(Offset(0, y), Offset(360, y), grid);
     }
+    final guides = Paint()
+      ..color = const Color(0x6871d5cc)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+    const frame = Rect.fromLTWH(13, 13, 334, 194);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(frame, const Radius.circular(9)),
+      guides,
+    );
+    for (final (x, y) in [
+      (25.0, 25.0),
+      (335.0, 25.0),
+      (25.0, 195.0),
+      (335.0, 195.0),
+    ]) {
+      canvas.drawLine(Offset(x - 5, y), Offset(x + 5, y), guides);
+      canvas.drawLine(Offset(x, y - 5), Offset(x, y + 5), guides);
+    }
+    canvas.drawOval(
+      const Rect.fromLTWH(98, 178, 165, 25),
+      Paint()..color = const Color(0x55101f2b),
+    );
     final vest = Path()
       ..moveTo(173, 53)
       ..cubicTo(145, 44, 131, 53, 117, 90)
@@ -77,7 +101,13 @@ class _RigPainter extends CustomPainter {
       ..lineTo(243, 89)
       ..cubicTo(232, 59, 218, 48, 199, 53)
       ..close();
-    canvas.drawPath(vest, Paint()..color = const Color(0xff245569));
+    canvas.drawPath(
+      vest,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xff263f54), Color(0xff367d87), Color(0xff263f54)],
+        ).createShader(vest.getBounds()),
+    );
     canvas.drawPath(
       vest,
       Paint()

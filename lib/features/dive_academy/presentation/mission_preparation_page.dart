@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 import 'mission_immersion_page.dart';
 
 class MissionPreparationPage extends StatefulWidget {
@@ -140,6 +141,7 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
   }
 
   Widget _feedback(Json entry) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
     child: ListTile(
       leading: Icon(
         entry['prudent'] == true
@@ -156,272 +158,220 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final base = PulseTheme.build(Theme.of(context).brightness);
-    final theme = base.copyWith(
-      textTheme: base.textTheme.copyWith(
-        headlineMedium: TextStyle(
-          fontSize: 30,
-          fontWeight: FontWeight.w800,
-          color: base.colorScheme.onSurface,
-        ),
-        headlineSmall: TextStyle(
-          fontSize: 25,
-          fontWeight: FontWeight.w700,
-          color: base.colorScheme.onSurface,
-        ),
-        titleLarge: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: base.colorScheme.onSurface,
-        ),
-        titleMedium: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: base.colorScheme.onSurface,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: 16,
-          height: 1.45,
-          color: base.colorScheme.onSurface,
-        ),
-        bodySmall: TextStyle(
-          fontSize: 12,
-          height: 1.4,
-          color: base.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
+  Widget build(BuildContext context) =>
+      AcademyGameFrame(title: 'Mission plongée', builder: _content);
+
+  Widget _content(BuildContext context) {
+    final theme = Theme.of(context);
     final heading = switch (outcome) {
       'PREPARED' => 'Préparation partagée',
       'POSTPONED' => 'Un report prudent',
       _ => 'Reprenons la préparation',
     };
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Mission plongée')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : board == null
-                  ? (busy
-                        ? const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement de la mission',
-                          )
-                        : TextButton(
-                            onPressed: _load,
-                            child: const Text(
-                              'Mission indisponible · Réessayer',
-                            ),
-                          ))
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        Text(
-                          'DIVE ACADEMY · N3',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
+    if (changedClub) {
+      return const Text('Le club actif a changé. Reviens à ton accueil.');
+    }
+    if (board == null) {
+      return Center(
+        child: busy
+            ? const CircularProgressIndicator(
+                semanticsLabel: 'Chargement de la mission',
+              )
+            : TextButton(
+                onPressed: _load,
+                child: const Text('Mission indisponible · Réessayer'),
+              ),
+      );
+    }
+    return ListView(
+      controller: scroll,
+      padding: PulseTheme.pagePadding,
+      children: [
+        AcademyGameIntro(
+          title: board!['title'],
+          level: 'N3',
+          description: scene == null
+              ? 'Carnet de préparation · bilan'
+              : 'Préparation · ${scene!['step']} sur 6',
+        ),
+        const SizedBox(height: 16),
+        LinearProgressIndicator(
+          value: scene == null ? 1 : (scene!['step'] - 1) / 6,
+          semanticsLabel: 'Étapes de préparation',
+        ),
+        const SizedBox(height: 16),
+        _WreckIllustration(season: widget.season),
+        const SizedBox(height: 12),
+        if (scene != null) ...[
+          if (decisions.isNotEmpty) _feedback(decisions.last),
+          Semantics(
+            liveRegion: true,
+            header: true,
+            child: Text(scene!['title'], style: theme.textTheme.titleLarge),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 18,
+                        child: Text(
+                          (scene!['speaker'] as String).substring(0, 1),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          board!['title'],
-                          style: theme.textTheme.headlineMedium,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          scene!['speaker'],
+                          style: theme.textTheme.titleMedium,
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          scene == null
-                              ? 'Carnet de préparation · bilan'
-                              : 'Préparation · ${scene!['step']} sur 6',
-                        ),
-                        const SizedBox(height: 12),
-                        LinearProgressIndicator(
-                          value: scene == null ? 1 : (scene!['step'] - 1) / 6,
-                          semanticsLabel: 'Étapes de préparation',
-                        ),
-                        const SizedBox(height: 16),
-                        _WreckIllustration(season: widget.season),
-                        const SizedBox(height: 12),
-                        if (scene != null) ...[
-                          if (decisions.isNotEmpty) _feedback(decisions.last),
-                          Semantics(
-                            liveRegion: true,
-                            header: true,
-                            child: Text(
-                              scene!['title'],
-                              style: theme.textTheme.titleLarge,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(18),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 18,
-                                        child: Text(
-                                          (scene!['speaker'] as String)
-                                              .substring(0, 1),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          scene!['speaker'],
-                                          style: theme.textTheme.titleMedium,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(scene!['clue']),
-                                ],
-                              ),
-                            ),
-                          ),
-                          RadioGroup<String>(
-                            groupValue: selected,
-                            onChanged: (v) {
-                              if (!busy) setState(() => selected = v);
-                            },
-                            child: Column(
-                              children: [
-                                for (final option in List<Json>.from(
-                                  scene!['options'],
-                                ))
-                                  Card(
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                      side: BorderSide(
-                                        color: selected == option['id']
-                                            ? theme.colorScheme.primary
-                                            : theme.dividerColor,
-                                        width: selected == option['id'] ? 2 : 1,
-                                      ),
-                                    ),
-                                    child: RadioListTile<String>(
-                                      value: option['id'],
-                                      title: Text(option['label']),
-                                      enabled: !busy,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (failed)
-                            const Text(
-                              'Vérification indisponible. Ta décision est conservée.',
-                            ),
-                          const SizedBox(height: 8),
-                          FilledButton(
-                            onPressed: busy || selected == null
-                                ? null
-                                : _choose,
-                            child: Text(
-                              busy ? 'Vérification…' : 'Confirmer ma décision',
-                            ),
-                          ),
-                        ] else ...[
-                          Semantics(
-                            liveRegion: true,
-                            header: true,
-                            child: Text(
-                              heading,
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                          ),
-                          Text(
-                            outcome == 'PREPARED'
-                                ? 'Le projet est partagé avec le DP. La palanquée peut commencer l’immersion fictive.'
-                                : outcome == 'POSTPONED'
-                                ? 'L’équipe reporte la sortie avec le DP. Prendre cette décision fait partie d’une préparation réussie.'
-                                : 'Relis les conséquences de tes choix, puis explore une autre préparation.',
-                          ),
-                          if (plan != null)
-                            Card(
-                              child: ListTile(
-                                leading: const Icon(Icons.map_outlined),
-                                title: const Text('Plan retenu'),
-                                subtitle: Text(plan!),
-                              ),
-                            ),
-                          if (outcome == 'PREPARED')
-                            FilledButton.icon(
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => MissionImmersionPage(
-                                    api: api,
-                                    season: widget.season,
-                                    preparation: List.unmodifiable(path),
-                                    preparationVersion:
-                                        board!['contentVersion'],
-                                  ),
-                                ),
-                              ),
-                              icon: const Icon(Icons.scuba_diving),
-                              label: const Text('Commencer l’immersion'),
-                            ),
-                          for (final decision in decisions) _feedback(decision),
-                          FilledButton.icon(
-                            onPressed: _restart,
-                            icon: const Icon(Icons.replay),
-                            label: const Text('Rejouer la préparation'),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        ExpansionTile(
-                          title: const Text('Dossier du DP et équipiers'),
-                          initiallyExpanded: path.isEmpty,
-                          children: [
-                            Text(board!['context']),
-                            for (final instruction in List<String>.from(
-                              board!['instructions'],
-                            ))
-                              ListTile(
-                                leading: const Icon(Icons.fact_check_outlined),
-                                title: Text(instruction),
-                              ),
-                            for (final crew in List<Json>.from(board!['crew']))
-                              ListTile(
-                                leading: CircleAvatar(
-                                  child: Text((crew['name'] as String)[0]),
-                                ),
-                                title: Text(
-                                  '${crew['name']} · ${crew['level']}',
-                                ),
-                                subtitle: Text(crew['recentDive']),
-                              ),
-                          ],
-                        ),
-                        TextButton.icon(
-                          onPressed: _source,
-                          icon: const Icon(Icons.open_in_new),
-                          label: Text(board!['source']['title']),
-                        ),
-                        Text(
-                          board!['source']['version'],
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Recette locale · Données fictives · Validation pédagogique en attente.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(scene!['clue']),
+                ],
+              ),
             ),
           ),
+          const SizedBox(height: 12),
+          RadioGroup<String>(
+            groupValue: selected,
+            onChanged: (v) {
+              if (!busy) setState(() => selected = v);
+            },
+            child: Column(
+              children: [
+                for (final option in List<Json>.from(scene!['options']))
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    color: selected == option['id']
+                        ? theme.colorScheme.primaryContainer
+                        : null,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: selected == option['id']
+                            ? theme.colorScheme.primary
+                            : theme.dividerColor,
+                        width: selected == option['id'] ? 2 : 1,
+                      ),
+                    ),
+                    child: RadioListTile<String>(
+                      value: option['id'],
+                      title: Text(option['label']),
+                      enabled: !busy,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (failed)
+            const Text('Vérification indisponible. Ta décision est conservée.'),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: busy || selected == null ? null : _choose,
+            child: Text(busy ? 'Vérification…' : 'Confirmer ma décision'),
+          ),
+        ] else ...[
+          Semantics(
+            liveRegion: true,
+            header: true,
+            child: Text(heading, style: theme.textTheme.headlineSmall),
+          ),
+          Text(
+            outcome == 'PREPARED'
+                ? 'Le projet est partagé avec le DP. La palanquée peut commencer l’immersion fictive.'
+                : outcome == 'POSTPONED'
+                ? 'L’équipe reporte la sortie avec le DP. Prendre cette décision fait partie d’une préparation réussie.'
+                : 'Relis les conséquences de tes choix, puis explore une autre préparation.',
+          ),
+          const SizedBox(height: 12),
+          if (plan != null)
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                leading: const Icon(Icons.map_outlined),
+                title: const Text('Plan retenu'),
+                subtitle: Text(plan!),
+              ),
+            ),
+          if (outcome == 'PREPARED')
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => MissionImmersionPage(
+                    api: api,
+                    season: widget.season,
+                    preparation: List.unmodifiable(path),
+                    preparationVersion: board!['contentVersion'],
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.scuba_diving),
+              label: const Text('Commencer l’immersion'),
+            ),
+          const SizedBox(height: 12),
+          for (final decision in decisions) _feedback(decision),
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            onPressed: _restart,
+            icon: const Icon(Icons.replay),
+            label: const Text('Rejouer la préparation'),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Card(
+          child: ExpansionTile(
+            title: const Text('Dossier du DP et équipiers'),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            initiallyExpanded: path.isEmpty,
+            children: [
+              Text(board!['context']),
+              for (final instruction in List<String>.from(
+                board!['instructions'],
+              ))
+                ListTile(
+                  leading: const Icon(Icons.fact_check_outlined),
+                  title: Text(instruction),
+                ),
+              for (final crew in List<Json>.from(board!['crew']))
+                ListTile(
+                  leading: CircleAvatar(
+                    child: Text((crew['name'] as String)[0]),
+                  ),
+                  title: Text('${crew['name']} · ${crew['level']}'),
+                  subtitle: Text(crew['recentDive']),
+                ),
+            ],
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        const AcademyGameLesson(
+          title: 'Préparer un projet commun',
+          paragraphs: [
+            'Avant de retenir un parcours, écoute le briefing et recueille les attentes des équipiers.',
+            'Un report fait aussi partie des issues prévues. Le bilan explique les décisions prises.',
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: _source,
+          icon: const Icon(Icons.open_in_new),
+          label: Text(board!['source']['title']),
+        ),
+        Text(board!['source']['version'], style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        Text(
+          'Recette locale · Données fictives · Validation pédagogique en attente.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }
@@ -473,6 +423,17 @@ class _WreckPainter extends CustomPainter {
         Paint()..color = const Color(0xff89e4de).withValues(alpha: .05),
       );
     }
+    final waterline = Path()
+      ..moveTo(0, 13)
+      ..quadraticBezierTo(130, 23, 260, 12)
+      ..quadraticBezierTo(465, 2, 600, 13);
+    canvas.drawPath(
+      waterline,
+      Paint()
+        ..color = const Color(0x706de3d5)
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke,
+    );
     final ground = Path()
       ..moveTo(0, 145)
       ..quadraticBezierTo(130, 105, 230, 150)

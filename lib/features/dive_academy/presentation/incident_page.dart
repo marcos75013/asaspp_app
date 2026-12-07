@@ -115,6 +115,7 @@ class _IncidentPageState extends State<IncidentPage> {
   Widget _feedback(Json entry) {
     final prudent = entry['prudent'] == true;
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: Icon(
           prudent ? Icons.check_circle_outline : Icons.lightbulb_outline,
@@ -166,7 +167,13 @@ class _IncidentPageState extends State<IncidentPage> {
                   ),
                 ),
             ] else ...[
-              Text(file!['title'], style: theme.textTheme.headlineMedium),
+              AcademyGameIntro(
+                title: file!['title'],
+                level: 'N2–N4',
+                description: scene == null
+                    ? 'Relis les faits et les conséquences de tes décisions.'
+                    : 'Observe les indices avant de choisir.',
+              ),
               const SizedBox(height: 8),
               LinearProgressIndicator(
                 value: path.length / 2,
@@ -227,14 +234,32 @@ class _IncidentPageState extends State<IncidentPage> {
                     style: theme.textTheme.titleLarge,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.fact_check_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${decisions.where((entry) => entry['prudent'] == true).length} / ${decisions.length} décisions prudentes',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 for (final entry in decisions) _feedback(entry),
+                const SizedBox(height: 4),
                 FilledButton.icon(
                   onPressed: () => _open(file),
                   icon: const Icon(Icons.replay),
                   label: const Text('Explorer une autre branche'),
                 ),
               ],
-              TextButton(
+              const SizedBox(height: 12),
+              OutlinedButton(
                 onPressed: busy ? null : () => _open(null),
                 child: const Text('Tous les dossiers'),
               ),

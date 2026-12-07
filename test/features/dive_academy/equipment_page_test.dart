@@ -4,11 +4,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _EquipmentApi extends Fake implements AcademyGameApi {
+  _EquipmentApi({this.scenarios = false});
+
+  final bool scenarios;
   Json? submission;
 
   @override
   Future<Json> equipmentBoard(String game) async => {
     'contentVersion': 1,
+    if (scenarios)
+      'scenarios': [
+        for (final (id, title) in [('board', 'Départ'), ('pret', 'Bloc prêté')])
+          {
+            'id': id,
+            'title': title,
+            'context': 'Contrôle fictif.',
+            'zones': [
+              {
+                'id': 'valve',
+                'label': 'Robinetterie',
+                'observation': 'Vérification $id',
+              },
+            ],
+          },
+      ],
+
     if (game == 'controle-materiel')
       'zones': [
         {
@@ -113,6 +133,12 @@ void main() {
       (tester) async {
         final api = _EquipmentApi();
         await _open(tester, brightness, EquipmentGame.assembly, api);
+        final slots = find.widgetWithText(OutlinedButton, 'Fixation · vide');
+        final support = find.widgetWithText(OutlinedButton, 'Support · vide');
+        expect(
+          tester.getTopLeft(support).dy - tester.getBottomLeft(slots).dy,
+          greaterThanOrEqualTo(8),
+        );
         await _tap(tester, find.text('Gilet'));
         await _tap(tester, find.text('Support · vide'));
         await _tap(tester, find.text('Retirer la dernière pièce'));
@@ -138,6 +164,25 @@ void main() {
       },
     );
   }
+
+  testWidgets('Changer de situation remet les choix à zéro', (tester) async {
+    final api = _EquipmentApi(scenarios: true);
+    await _open(tester, Brightness.dark, EquipmentGame.inspection, api);
+    await _tap(tester, find.byTooltip('Robinetterie'));
+    await _tap(tester, find.text('Signaler une anomalie'));
+
+    await _tap(tester, find.byType(DropdownButtonFormField<int>));
+    await _tap(tester, find.text('2 · Bloc prêté').last);
+    expect(find.text('0 / 1 zones contrôlées'), findsOneWidget);
+    await _tap(tester, find.byTooltip('Robinetterie'));
+    expect(find.text('Vérification pret'), findsOneWidget);
+    await _tap(tester, find.text('Rien à signaler'));
+    await _tap(tester, find.text('Valider l’inspection'));
+    expect(api.submission, {
+      'scenarioId': 'pret',
+      'decisions': {'valve': false},
+    });
+  });
 
   testWidgets('Glisser une pièce vers une cible illustrée', (tester) async {
     final api = _EquipmentApi();

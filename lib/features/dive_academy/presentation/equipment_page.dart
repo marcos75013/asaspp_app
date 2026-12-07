@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 import 'equipment_diagram.dart';
 
 enum EquipmentGame {
@@ -49,6 +50,9 @@ class _EquipmentPageState extends State<EquipmentPage> {
   bool failed = false;
   bool clubChanged = false;
   int round = 0;
+  int caseIndex = 0;
+
+  List<Json> get scenarios => List<Json>.from(board?['scenarios'] ?? []);
 
   @override
   void initState() {
@@ -71,11 +75,11 @@ class _EquipmentPageState extends State<EquipmentPage> {
   });
 
   Future<void> _submit(Json answers) => _request(() async {
-    final value = await api.checkEquipment(
-      widget.game.id,
-      board!['contentVersion'],
-      answers,
-    );
+    final value = await api
+        .checkEquipment(widget.game.id, board!['contentVersion'], {
+          ...answers,
+          if (scenarios.isNotEmpty) 'scenarioId': scenarios[caseIndex]['id'],
+        });
     if (mounted) setState(() => result = value);
   });
 
@@ -94,82 +98,134 @@ class _EquipmentPageState extends State<EquipmentPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: Text(widget.game.title)),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: clubChanged
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : board == null
-                  ? failed
-                        ? TextButton(
-                            onPressed: _load,
-                            child: const Text('Jeu indisponible · Réessayer'),
-                          )
-                        : const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement du jeu',
-                          )
-                  : ListView(
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        Text(
-                          'DÉMO LOCALE',
-                          style: TextStyle(
-                            color: PulseAccent.teal
-                                .colors(theme.brightness)
-                                .foreground,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        if (widget.game == EquipmentGame.inspection)
-                          _Inspection(
-                            key: ValueKey(round),
-                            board: board!,
-                            result: result,
-                            locked: busy || result != null,
-                            submit: _submit,
-                          )
-                        else
-                          _Assembly(
-                            key: ValueKey(round),
-                            board: board!,
-                            result: result,
-                            locked: busy || result != null,
-                            submit: _submit,
-                          ),
-                        if (busy)
-                          const LinearProgressIndicator(
-                            semanticsLabel: 'Correction en cours',
-                          ),
-                        if (failed)
-                          const Text(
-                            'La vérification a échoué. Tes choix sont conservés. Réessaie.',
-                          ),
-                        if (result != null)
-                          OutlinedButton(
-                            onPressed: () => setState(() {
-                              result = null;
-                              round++;
-                            }),
-                            child: const Text('Rejouer'),
-                          ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Matériel fictif · Entraînement à revoir avec ton moniteur.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-            ),
+  Widget build(BuildContext context) =>
+      AcademyGameFrame(title: widget.game.title, builder: _content);
+
+  Widget _content(BuildContext context) {
+    final theme = Theme.of(context);
+    if (clubChanged) {
+      return const Text('Le club actif a changé. Reviens à ton accueil.');
+    }
+    if (board == null) {
+      return failed
+          ? Center(
+              child: TextButton(
+                onPressed: _load,
+                child: const Text('Jeu indisponible · Réessayer'),
+              ),
+            )
+          : const Center(
+              child: CircularProgressIndicator(
+                semanticsLabel: 'Chargement du jeu',
+              ),
+            );
+    }
+    final inspection = widget.game == EquipmentGame.inspection;
+    final cases = scenarios;
+    final scenario = cases.isEmpty ? null : cases[caseIndex];
+    final activeBoard = <String, dynamic>{
+      ...board!,
+      if (scenario != null) ...scenario,
+    };
+    return SingleChildScrollView(
+      padding: PulseTheme.pagePadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AcademyGameIntro(
+            title: scenario?['title'] ?? widget.game.title,
+            level: inspection ? 'TOUS NIVEAUX' : 'N1–N2',
+            description: scenario?['context'] ?? widget.game.subtitle,
           ),
-        ),
+          const SizedBox(height: 16),
+          if (cases.length > 1) ...[
+            DropdownButtonFormField<int>(
+              initialValue: caseIndex,
+              decoration: const InputDecoration(labelText: 'Situation'),
+              isExpanded: true,
+              items: [
+                for (final (index, item) in cases.indexed)
+                  DropdownMenuItem(
+                    value: index,
+                    child: Text(
+                      '${index + 1} · ${item['title']}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: busy
+                  ? null
+                  : (index) {
+                      if (index == null || index == caseIndex) return;
+                      setState(() {
+                        caseIndex = index;
+                        result = null;
+                        failed = false;
+                        round++;
+                      });
+                    },
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (inspection)
+            _Inspection(
+              key: ValueKey(round),
+              board: activeBoard,
+              result: result,
+              locked: busy || result != null,
+              submit: _submit,
+            )
+          else
+            _Assembly(
+              key: ValueKey(round),
+              board: activeBoard,
+              result: result,
+              locked: busy || result != null,
+              submit: _submit,
+            ),
+          if (busy) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(
+              semanticsLabel: 'Correction en cours',
+            ),
+          ],
+          if (failed) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'La vérification a échoué. Tes choix sont conservés. Réessaie.',
+            ),
+          ],
+          if (result != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () => setState(() {
+                result = null;
+                round++;
+              }),
+              child: const Text('Rejouer'),
+            ),
+          ],
+          const SizedBox(height: 16),
+          AcademyGameLesson(
+            title: inspection
+                ? 'Lire une fiche de contrôle'
+                : 'Comprendre le puzzle',
+            paragraphs: inspection
+                ? const [
+                    'Compare l’observation au contrôle attendu sur la fiche. Une vérification manquante doit être signalée.',
+                    'Consulte chaque correction pour savoir quel indice a déterminé la décision.',
+                  ]
+                : const [
+                    'Associe les pièces à leurs repères puis suis les contraintes du scénario.',
+                    'Le bilan distingue les emplacements et l’ordre du puzzle. Les règles du banc sont fictives.',
+                  ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Matériel fictif · Entraînement à revoir avec ton moniteur.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }
@@ -228,7 +284,7 @@ class _InspectionState extends State<_Inspection> {
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
-          runSpacing: 4,
+          runSpacing: 8,
           children: [
             for (final id in ids)
               ChoiceChip(
@@ -260,6 +316,7 @@ class _InspectionState extends State<_Inspection> {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       for (final (flag, label) in [
                         (true, 'Signaler une anomalie'),
@@ -295,6 +352,7 @@ class _InspectionState extends State<_Inspection> {
         ] else ...[
           const SizedBox(height: 10),
           Text('${decisions.length} / ${ids.length} zones contrôlées'),
+          const SizedBox(height: 10),
           FilledButton(
             onPressed: widget.locked || decisions.length != ids.length
                 ? null
@@ -375,7 +433,7 @@ class _AssemblyState extends State<_Assembly> {
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
-          runSpacing: 4,
+          runSpacing: 8,
           children: [
             for (final piece in pieces.entries)
               LongPressDraggable<String>(
@@ -402,24 +460,29 @@ class _AssemblyState extends State<_Assembly> {
         ),
         const SizedBox(height: 12),
         for (final slot in slots.entries)
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              alignment: AlignmentDirectional.centerStart,
-            ),
-            onPressed: widget.locked || selected == null
-                ? null
-                : () => _place(selected!, slot.key),
-            child: Text(
-              "${slot.value} · ${pieces[bySlot[slot.key]] ?? 'vide'}",
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                alignment: AlignmentDirectional.centerStart,
+                minimumSize: const Size.fromHeight(44),
+              ),
+              onPressed: widget.locked || selected == null
+                  ? null
+                  : () => _place(selected!, slot.key),
+              child: Text(
+                "${slot.value} · ${pieces[bySlot[slot.key]] ?? 'vide'}",
+              ),
             ),
           ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text('${placements.length} / ${pieces.length} pièces placées'),
         if (placements.isNotEmpty)
           Text(
             'Ordre de pose · ${placements.keys.map((id) => pieces[id]).join(' → ')}',
           ),
         if (graded == null) ...[
+          const SizedBox(height: 12),
           TextButton(
             onPressed: widget.locked || placements.isEmpty
                 ? null
@@ -429,6 +492,7 @@ class _AssemblyState extends State<_Assembly> {
                   }),
             child: const Text('Retirer la dernière pièce'),
           ),
+          const SizedBox(height: 10),
           FilledButton(
             onPressed: widget.locked || placements.length != pieces.length
                 ? null

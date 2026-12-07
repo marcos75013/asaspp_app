@@ -28,7 +28,7 @@ final academyDestinations =
       'ma-palanquee': (clubId, {exerciseId, api}) =>
           PalanqueePage(clubId: clubId, api: api, exerciseId: exerciseId),
       'signes-de-plongee': (clubId, {exerciseId, api}) =>
-          DivingSignsPage(clubId: clubId, api: api),
+          DivingSignsPage(clubId: clubId, api: api, exerciseId: exerciseId),
       'briefing-de-plongee': (clubId, {exerciseId, api}) =>
           BriefingPage(clubId: clubId, api: api, exerciseId: exerciseId),
       'risques-de-plongee': (clubId, {exerciseId, api}) =>

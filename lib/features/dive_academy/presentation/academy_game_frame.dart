@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/pulse_theme.dart';
 
-class BuoyancyGameFrame extends StatelessWidget {
-  const BuoyancyGameFrame({
+class AcademyGameFrame extends StatelessWidget {
+  const AcademyGameFrame({
     super.key,
     required this.title,
     required this.builder,
@@ -78,15 +78,17 @@ class BuoyancyGameFrame extends StatelessWidget {
   }
 }
 
-class BuoyancyIntro extends StatelessWidget {
-  const BuoyancyIntro({
+class AcademyGameIntro extends StatelessWidget {
+  const AcademyGameIntro({
     super.key,
     required this.title,
     required this.description,
+    this.level = 'N1–N2',
   });
 
   final String title;
   final String description;
+  final String level;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +97,7 @@ class BuoyancyIntro extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'DIVE ACADEMY · N1–N2',
+          'DIVE ACADEMY · $level',
           style: TextStyle(
             color: theme.colorScheme.primary,
             fontWeight: FontWeight.w800,
@@ -116,8 +118,8 @@ class BuoyancyIntro extends StatelessWidget {
   }
 }
 
-class BuoyancyLesson extends StatelessWidget {
-  const BuoyancyLesson({
+class AcademyGameLesson extends StatelessWidget {
+  const AcademyGameLesson({
     super.key,
     required this.title,
     required this.paragraphs,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
-import 'buoyancy_game_frame.dart';
+import 'academy_game_frame.dart';
 import 'buoyancy_scene.dart';
 
 class BuoyancyPage extends StatefulWidget {
@@ -116,7 +116,7 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
   }
 
   @override
-  Widget build(BuildContext context) => BuoyancyGameFrame(
+  Widget build(BuildContext context) => AcademyGameFrame(
     title: 'Maîtrise ton gilet',
     builder: (context) => changedClub
         ? const Text('Le club actif a changé. Reviens à ton accueil.')
@@ -147,7 +147,7 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
       controller: scroll,
       padding: PulseTheme.pagePadding,
       children: [
-        const BuoyancyIntro(
+        const AcademyGameIntro(
           title: 'Trouve l’équilibre',
           description:
               'Observe le plongeur puis ajuste son gilet virtuel. Trois observations stables valident la situation.',
@@ -297,7 +297,7 @@ class _BuoyancyPageState extends State<BuoyancyPage> {
           label: const Text('Recommencer cette situation'),
         ),
         const SizedBox(height: 12),
-        const BuoyancyLesson(
+        const AcademyGameLesson(
           title: 'Comprendre les réactions du gilet',
           paragraphs: [
             'Le volume du gilet change avec l’air qu’il contient. À quantité d’air égale, une pression ambiante plus faible laisse le gaz se dilater, et une pression plus forte le comprime.',

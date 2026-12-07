@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 
 class IncidentPage extends StatefulWidget {
   const IncidentPage({
@@ -126,139 +127,137 @@ class _IncidentPageState extends State<IncidentPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Détective des incidents')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : files.isEmpty
-                  ? (busy
-                        ? const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement des dossiers',
-                          )
-                        : TextButton(
-                            onPressed: _load,
-                            child: const Text('Jeu indisponible · Réessayer'),
-                          ))
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        if (file == null) ...[
-                          Text(
-                            'Carnet d’enquête',
-                            style: theme.textTheme.headlineMedium,
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: "Détective des incidents",
+    builder: (context) => _content(Theme.of(context)),
+  );
+
+  Widget _content(ThemeData theme) => changedClub
+      ? const Text('Le club actif a changé. Reviens à ton accueil.')
+      : files.isEmpty
+      ? (busy
+            ? const CircularProgressIndicator(
+                semanticsLabel: 'Chargement des dossiers',
+              )
+            : TextButton(
+                onPressed: _load,
+                child: const Text('Jeu indisponible · Réessayer'),
+              ))
+      : ListView(
+          controller: scroll,
+          padding: PulseTheme.pagePadding,
+          children: [
+            if (file == null) ...[
+              const AcademyGameIntro(
+                title: 'Carnet d’enquête',
+                level: 'N2–N4',
+                description:
+                    'Choisis un dossier fictif. Tes décisions déterminent les indices que tu découvriras.',
+              ),
+              const SizedBox(height: 12),
+              for (final (i, dossier) in files.indexed)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: CircleAvatar(child: Text('${i + 1}')),
+                    title: Text(dossier['title']),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _open(dossier),
+                  ),
+                ),
+            ] else ...[
+              Text(file!['title'], style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: path.length / 2,
+                semanticsLabel: 'Décisions prises',
+              ),
+              const SizedBox(height: 16),
+              if (scene != null) ...[
+                if (decisions.isNotEmpty) _feedback(decisions.last),
+                AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  child: _EvidenceCard(
+                    key: ValueKey((file!['id'], path.length)),
+                    step: path.length + 1,
+                    clue: scene!['clue'],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                RadioGroup<String>(
+                  groupValue: selected,
+                  onChanged: (value) {
+                    if (!busy) setState(() => selected = value);
+                  },
+                  child: Column(
+                    children: [
+                      for (final option in List<Json>.from(scene!['options']))
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          color: selected == option['id']
+                              ? theme.colorScheme.primaryContainer
+                              : null,
+                          child: RadioListTile<String>(
+                            value: option['id'],
+                            title: Text(option['label']),
+                            enabled: !busy,
                           ),
-                          const Text(
-                            'Choisis un dossier fictif. Tes décisions déterminent les indices que tu découvriras.',
-                          ),
-                          const SizedBox(height: 12),
-                          for (final (i, dossier) in files.indexed)
-                            Card(
-                              child: ListTile(
-                                leading: CircleAvatar(child: Text('${i + 1}')),
-                                title: Text(dossier['title']),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => _open(dossier),
-                              ),
-                            ),
-                        ] else ...[
-                          Text(
-                            file!['title'],
-                            style: theme.textTheme.headlineMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          LinearProgressIndicator(
-                            value: path.length / 2,
-                            semanticsLabel: 'Décisions prises',
-                          ),
-                          const SizedBox(height: 16),
-                          if (scene != null) ...[
-                            if (decisions.isNotEmpty) _feedback(decisions.last),
-                            _EvidenceCard(
-                              step: path.length + 1,
-                              clue: scene!['clue'],
-                            ),
-                            const SizedBox(height: 12),
-                            RadioGroup<String>(
-                              groupValue: selected,
-                              onChanged: (value) {
-                                if (!busy) setState(() => selected = value);
-                              },
-                              child: Column(
-                                children: [
-                                  for (final option in List<Json>.from(
-                                    scene!['options'],
-                                  ))
-                                    Card(
-                                      child: RadioListTile<String>(
-                                        value: option['id'],
-                                        title: Text(option['label']),
-                                        enabled: !busy,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (failed)
-                              const Text(
-                                'Vérification indisponible. Ta décision est conservée.',
-                              ),
-                            FilledButton(
-                              onPressed: busy || selected == null
-                                  ? null
-                                  : _choose,
-                              child: Text(
-                                busy
-                                    ? 'Vérification…'
-                                    : 'Choisir cette décision',
-                              ),
-                            ),
-                          ] else ...[
-                            Semantics(
-                              liveRegion: true,
-                              header: true,
-                              child: Text(
-                                'Débrief de l’enquête',
-                                style: theme.textTheme.titleLarge,
-                              ),
-                            ),
-                            for (final entry in decisions) _feedback(entry),
-                            FilledButton.icon(
-                              onPressed: () => _open(file),
-                              icon: const Icon(Icons.replay),
-                              label: const Text('Explorer une autre branche'),
-                            ),
-                          ],
-                          TextButton(
-                            onPressed: busy ? null : () => _open(null),
-                            child: const Text('Tous les dossiers'),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Text(
-                          'Recette locale · N2–N4. Situations fictives en cours de validation pédagogique.',
-                          style: theme.textTheme.bodySmall,
                         ),
-                      ],
-                    ),
+                    ],
+                  ),
+                ),
+                if (failed)
+                  const Text(
+                    'Vérification indisponible. Ta décision est conservée.',
+                  ),
+                FilledButton(
+                  onPressed: busy || selected == null ? null : _choose,
+                  child: Text(
+                    busy ? 'Vérification…' : 'Choisir cette décision',
+                  ),
+                ),
+              ] else ...[
+                Semantics(
+                  liveRegion: true,
+                  header: true,
+                  child: Text(
+                    'Débrief de l’enquête',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                for (final entry in decisions) _feedback(entry),
+                FilledButton.icon(
+                  onPressed: () => _open(file),
+                  icon: const Icon(Icons.replay),
+                  label: const Text('Explorer une autre branche'),
+                ),
+              ],
+              TextButton(
+                onPressed: busy ? null : () => _open(null),
+                child: const Text('Tous les dossiers'),
+              ),
+            ],
+            const SizedBox(height: 12),
+            const AcademyGameLesson(
+              title: 'Construire un débrief à partir des faits',
+              paragraphs: [
+                "Distingue ce qu’une personne a observé, ce qu’elle a entendu et ce qu’elle suppose. Note la source et le moment si tu les connais.",
+                "Une donnée inconnue peut rester inconnue. Rejoue l’autre branche du dossier pour comparer les informations révélées par tes choix.",
+              ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
+            const SizedBox(height: 12),
+            Text(
+              'Recette locale · N2–N4. Situations fictives en cours de validation pédagogique.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        );
 }
 
 class _EvidenceCard extends StatelessWidget {
-  const _EvidenceCard({required this.step, required this.clue});
+  const _EvidenceCard({super.key, required this.step, required this.clue});
   final int step;
   final String clue;
 

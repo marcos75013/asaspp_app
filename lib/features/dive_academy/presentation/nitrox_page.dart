@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 
 class NitroxPage extends StatefulWidget {
   const NitroxPage({
@@ -133,120 +134,112 @@ class _NitroxPageState extends State<NitroxPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Nitrox Challenge')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : questions.isEmpty
-                  ? (busy
-                        ? const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement des exercices',
-                          )
-                        : TextButton(
-                            onPressed: _load,
-                            child: const Text('Jeu indisponible · Réessayer'),
-                          ))
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        Text(
-                          'DÉMO LOCALE · NITROX',
-                          style: TextStyle(
-                            color: PulseAccent.teal
-                                .colors(theme.brightness)
-                                .foreground,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        LinearProgressIndicator(
-                          value: feedback.length / questions.length,
-                          semanticsLabel: 'Étapes vérifiées',
-                        ),
-                        const SizedBox(height: 16),
-                        if (index == questions.length) ...[
-                          Text(
-                            'Ton bilan',
-                            style: theme.textTheme.headlineMedium,
-                          ),
-                          Text(
-                            '${feedback.where((f) => f['correct'] == true).length} / ${questions.length} réponses justes',
-                          ),
-                          for (var i = 0; i < feedback.length; i++)
-                            ListTile(
-                              leading: Icon(
-                                feedback[i]['correct']
-                                    ? Icons.check_circle_outline
-                                    : Icons.info_outline,
-                                semanticLabel: feedback[i]['correct']
-                                    ? 'Juste'
-                                    : 'À revoir',
-                              ),
-                              title: Text(questions[i]['title']),
-                              subtitle: Text(
-                                '${feedback[i]['expected']} ${feedback[i]['unit']} · ${feedback[i]['explanation']}',
-                              ),
-                            ),
-                          FilledButton(
-                            onPressed: () => _advance(restart: true),
-                            child: const Text('Rejouer'),
-                          ),
-                        ] else
-                          ..._exercise(theme),
-                        const SizedBox(height: 16),
-                        Text('Sources consultées le $checkedOn'),
-                        for (final source in sources)
-                          ListTile(
-                            title: Text(source['title']),
-                            subtitle: Text(source['version']),
-                            trailing: const Icon(Icons.open_in_new),
-                            onTap: () async {
-                              try {
-                                if (await launchUrl(
-                                  Uri.parse(source['url']),
-                                  mode: LaunchMode.externalApplication,
-                                )) {
-                                  return;
-                                }
-                              } catch (_) {}
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Impossible d’ouvrir cette source.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Données fictives · Modèle hydrostatique simplifié à 1 bar en surface. Revue pédagogique en attente. Ce jeu ne valide aucun mélange ni aucune plongée réelle.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: "Nitrox Challenge",
+    builder: (context) => _content(context, Theme.of(context)),
+  );
+
+  Widget _content(BuildContext context, ThemeData theme) => changedClub
+      ? const Text('Le club actif a changé. Reviens à ton accueil.')
+      : questions.isEmpty
+      ? (busy
+            ? const CircularProgressIndicator(
+                semanticsLabel: 'Chargement des exercices',
+              )
+            : TextButton(
+                onPressed: _load,
+                child: const Text('Jeu indisponible · Réessayer'),
+              ))
+      : ListView(
+          controller: scroll,
+          padding: PulseTheme.pagePadding,
+          children: [
+            const AcademyGameIntro(
+              title: 'Analyse le mélange',
+              level: 'NITROX',
+              description:
+                  'Travaille les fractions, les pressions du modèle et la lecture d’une fiche fictive.',
             ),
-          ),
-        ),
-      ),
-    );
-  }
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: feedback.length / questions.length,
+              semanticsLabel: 'Étapes vérifiées',
+            ),
+            const SizedBox(height: 16),
+            if (index == questions.length) ...[
+              Text('Ton bilan', style: theme.textTheme.headlineMedium),
+              Text(
+                '${feedback.where((f) => f['correct'] == true).length} / ${questions.length} réponses justes',
+              ),
+              for (var i = 0; i < feedback.length; i++)
+                ListTile(
+                  leading: Icon(
+                    feedback[i]['correct']
+                        ? Icons.check_circle_outline
+                        : Icons.info_outline,
+                    semanticLabel: feedback[i]['correct']
+                        ? 'Juste'
+                        : 'À revoir',
+                  ),
+                  title: Text(questions[i]['title']),
+                  subtitle: Text(
+                    '${feedback[i]['expected']} ${feedback[i]['unit']} · ${feedback[i]['explanation']}',
+                  ),
+                ),
+              FilledButton(
+                onPressed: () => _advance(restart: true),
+                child: const Text('Rejouer'),
+              ),
+            ] else
+              ..._exercise(theme),
+            const SizedBox(height: 16),
+            const AcademyGameLesson(
+              title: 'Comprendre les calculs du jeu',
+              paragraphs: [
+                "Pour convertir un pourcentage en fraction, divise par 100. Dans le modèle binaire, les parts d’oxygène et d’azote totalisent 100 %.",
+                "À pression absolue donnée, la pression partielle d’un gaz vaut sa fraction multipliée par la pression absolue. La limite donnée dans un exercice sert uniquement au calcul simulé.",
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text('Sources consultées le $checkedOn'),
+            for (final source in sources)
+              ListTile(
+                title: Text(source['title']),
+                subtitle: Text(source['version']),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () async {
+                  try {
+                    if (await launchUrl(
+                      Uri.parse(source['url']),
+                      mode: LaunchMode.externalApplication,
+                    )) {
+                      return;
+                    }
+                  } catch (_) {}
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Impossible d’ouvrir cette source.'),
+                      ),
+                    );
+                  }
+                },
+              ),
+            const SizedBox(height: 16),
+            Text(
+              'Données fictives · Modèle hydrostatique simplifié à 1 bar en surface. Revue pédagogique en attente. Ce jeu ne valide aucun mélange ni aucune plongée réelle.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        );
 
   List<Widget> _exercise(ThemeData theme) {
     final question = questions[index];
     final accent = PulseAccent.teal.colors(theme.brightness);
     final options = List<Json>.from(question['options']);
+    final oxygen =
+        question['oxygenPercent'] as int? ??
+        (question['id'] == 'fraction' ? 32 : null);
     return [
       Text('Étape ${index + 1} sur ${questions.length}'),
       const SizedBox(height: 4),
@@ -255,7 +248,13 @@ class _NitroxPageState extends State<NitroxPage> {
         child: Text(question['title'], style: theme.textTheme.headlineMedium),
       ),
       const SizedBox(height: 12),
-      if (index == 0) const _MixFigure(),
+      if (oxygen != null) ...[
+        _MixFigure(
+          oxygen: oxygen,
+          showNitrogen: question['id'] != 'complement',
+        ),
+        const SizedBox(height: 12),
+      ],
       LayoutBuilder(
         builder: (_, constraints) {
           final width = constraints.maxWidth < 260
@@ -323,10 +322,16 @@ class _NitroxPageState extends State<NitroxPage> {
           child: Column(
             children: [
               for (final option in options)
-                RadioListTile<String>(
-                  value: option['id'],
-                  title: Text(option['label']),
-                  enabled: !busy && !checked,
+                Card(
+                  color: selected == option['id']
+                      ? theme.colorScheme.primaryContainer
+                      : null,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: RadioListTile<String>(
+                    value: option['id'],
+                    title: Text(option['label']),
+                    enabled: !busy && !checked,
+                  ),
                 ),
             ],
           ),
@@ -403,28 +408,59 @@ class _NitroxPageState extends State<NitroxPage> {
 }
 
 class _MixFigure extends StatelessWidget {
-  const _MixFigure();
+  const _MixFigure({required this.oxygen, required this.showNitrogen});
+
+  final int oxygen;
+  final bool showNitrogen;
+
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Mélange fictif : 32 pour cent oxygène, 68 pour cent azote',
-      child: const Center(
+    final nitrogen = 100 - oxygen;
+    final reducedMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    return Card(
+      child: Semantics(
+        image: true,
+        label: showNitrogen
+            ? 'Mélange fictif · $oxygen pour cent oxygène et $nitrogen pour cent azote'
+            : 'Mélange fictif · $oxygen pour cent oxygène',
+        excludeSemantics: true,
         child: Padding(
-          padding: EdgeInsets.all(16),
-          child: SizedBox(
-            width: 160,
-            height: 160,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CustomPaint(size: Size(160, 160), painter: _MixPainter()),
-                Text(
-                  '32 %\nO₂ fictif',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              SizedBox.square(
+                dimension: 132,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: oxygen / 100),
+                      duration: reducedMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 320),
+                      builder: (_, fraction, _) => CustomPaint(
+                        size: const Size.square(132),
+                        painter: _MixPainter(fraction),
+                      ),
+                    ),
+                    Text(
+                      '$oxygen %\nO₂ fictif',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              if (showNitrogen) ...[
+                const SizedBox(height: 8),
+                Text('O₂ $oxygen %  ·  N₂ $nitrogen %'),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -433,29 +469,26 @@ class _MixFigure extends StatelessWidget {
 }
 
 class _MixPainter extends CustomPainter {
-  const _MixPainter();
+  const _MixPainter(this.fraction);
+  final double fraction;
+
   @override
   void paint(Canvas canvas, Size size) {
     final rect = (Offset.zero & size).deflate(9);
     final pen = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 16;
+      ..strokeWidth = 13;
+    canvas.drawOval(rect, pen..color = const Color(0xff36506a));
     canvas.drawArc(
       rect,
       -math.pi / 2,
-      math.pi * 2,
+      math.pi * 2 * fraction,
       false,
-      pen..color = const Color(0xff36506a),
-    );
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      math.pi * 2 * .32,
-      false,
-      pen..color = const Color(0xff00c8ab),
+      pen..color = const Color(0xff00a895),
     );
   }
 
   @override
-  bool shouldRepaint(_MixPainter oldDelegate) => false;
+  bool shouldRepaint(_MixPainter oldDelegate) =>
+      oldDelegate.fraction != fraction;
 }

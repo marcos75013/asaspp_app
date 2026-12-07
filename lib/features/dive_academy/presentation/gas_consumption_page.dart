@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
@@ -145,11 +146,9 @@ class _GasConsumptionPageState extends State<GasConsumptionPage> {
       data: theme,
       child: Scaffold(
         backgroundColor: water,
-        appBar: AppBar(
-          title: const Text('Gestion des gaz'),
+        appBar: AcademyActivityHeader(
+          title: 'Gestion des gaz',
           backgroundColor: water,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(

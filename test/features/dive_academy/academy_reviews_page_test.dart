@@ -51,6 +51,7 @@ class ReviewApi extends Fake implements AcademyGameApi {
   }
 
   bool active = true;
+  bool due = true;
 
   @override
   Future<void> pauseReview(String game, String exercise) async {
@@ -72,7 +73,7 @@ class ReviewApi extends Fake implements AcademyGameApi {
         'prompt': 'Retrouve le volume du gaz.',
         'dueAt': '2026-12-01T10:00:00Z',
         'active': active,
-        'due': true,
+        'due': due,
         'stage': 0,
       },
     ];
@@ -139,6 +140,19 @@ void main() {
       },
     );
   }
+  testWidgets('A future review has a date and no start button', (t) async {
+    final api = ReviewApi()
+      ..loads = 1
+      ..active = false
+      ..due = false;
+    await t.pumpWidget(
+      MaterialApp(home: AcademyReviewsPage(clubId: 1, api: api)),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Tu es à jour'), findsOneWidget);
+    expect(find.text('Prévue le 01/12/2026'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Réviser'), findsNothing);
+  });
   testWidgets('A late review from another club is ignored', (t) async {
     SharedPreferences.setMockInitialValues({'active_association_id': 1});
     final api = ReviewApi()..pending = Completer<List<Json>>();

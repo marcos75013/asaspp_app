@@ -85,7 +85,9 @@ void main() {
         await t.tap(find.byTooltip('Actualiser'));
         await t.pumpAndSettle();
         expect(find.text('10 XP'), findsOneWidget);
-        expect(find.text('Activités affectées'), findsOneWidget);
+        expect(find.text('Ta prochaine étape'), findsOneWidget);
+        expect(find.text('Ouvrir l’activité'), findsOneWidget);
+        expect(find.text('Activité proposée par ton club.'), findsOneWidget);
         expect(find.text('Les lois physiques'), findsWidgets);
         await t.scrollUntilVisible(
           find.text('Obtenu'),

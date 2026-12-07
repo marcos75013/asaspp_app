@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 
 import '../../../core/storage/auth_storage.dart';
 import '../data/academy_game_api.dart';
@@ -111,14 +112,9 @@ class _PalanqueePageState extends State<PalanqueePage> {
       data: base.copyWith(colorScheme: colors),
       child: Scaffold(
         backgroundColor: water,
-        appBar: AppBar(
-          title: const Text('Ma palanquée'),
-          centerTitle: false,
+        appBar: AcademyActivityHeader(
+          title: 'Ma palanquée',
           backgroundColor: water,
-          foregroundColor: colors.onSurface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(

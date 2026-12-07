@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 
 class MissionImmersionPage extends StatefulWidget {
   const MissionImmersionPage({
@@ -70,163 +71,151 @@ class _MissionImmersionPageState extends State<MissionImmersionPage> {
     }
   }
 
+  Widget _retryButton() => OutlinedButton.icon(
+    onPressed: busy ? null : () => _load(retry!),
+    icon: const Icon(Icons.refresh),
+    label: const Text('Connexion interrompue · Réessayer'),
+  );
+
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: widget.season ? 'Première plongée de saison' : 'L’épave mystérieuse',
+    builder: _content,
+  );
+
+  Widget _content(BuildContext context) {
+    if (changedClub) {
+      return const Text('Le club actif a changé. Reviens à ton accueil.');
+    }
+    final theme = Theme.of(context);
     final Json? scene = result?['scene'];
     final journal = List<Json>.from(result?['journal'] ?? []);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            widget.season
-                ? 'Première plongée de saison'
-                : 'L’épave mystérieuse',
+    return ListView(
+      controller: scroll,
+      padding: PulseTheme.pagePadding,
+      children: [
+        if (busy)
+          const LinearProgressIndicator(
+            semanticsLabel: 'Chargement de la scène',
           ),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        if (busy)
-                          const LinearProgressIndicator(
-                            semanticsLabel: 'Chargement de la scène',
-                          ),
-                        if (retry != null)
-                          OutlinedButton.icon(
-                            onPressed: () => _load(retry!),
-                            icon: const Icon(Icons.refresh),
-                            label: const Text(
-                              'Connexion interrompue · Réessayer',
-                            ),
-                          ),
-                        if (result != null) ...[
-                          Text(
-                            scene == null
-                                ? 'Débriefing de la palanquée'
-                                : scene['title'],
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 26,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(result!['plan']),
-                          const SizedBox(height: 14),
-                          if (scene != null) ...[
-                            _DivePanel(scene: scene, season: widget.season),
-                            const SizedBox(height: 14),
-                            if (journal.isNotEmpty)
-                              Text(journal.last['consequence']),
-                            Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(18),
-                                child: Semantics(
-                                  liveRegion: true,
-                                  child: Text(
-                                    scene['event'],
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            for (final option in List<Json>.from(
-                              scene['options'],
-                            ))
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.all(16),
-                                  ),
-                                  onPressed: busy
-                                      ? null
-                                      : () => _load([...path, option['id']]),
-                                  child: Text(
-                                    option['label'],
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                          ] else ...[
-                            Text(
-                              switch (result!['outcome']) {
-                                'REVIEW' => 'Décision à revoir',
-                                'INTERRUPTED' => 'Interruption prudente',
-                                _ => 'Retour de la palanquée confirmé',
-                              },
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 20,
-                              ),
-                            ),
-                            for (final note in journal)
-                              Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        note['phase'],
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Text(note['decision']),
-                                      const SizedBox(height: 6),
-                                      Text(note['consequence']),
-                                      if (note['revision'] != null)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 8,
-                                          ),
-                                          child: Text(
-                                            'À réviser · ${note['revision']}',
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            FilledButton.icon(
-                              onPressed: busy ? null : () => _load([]),
-                              icon: const Icon(Icons.replay),
-                              label: const Text('Rejouer avec ce plan'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('Revenir à la préparation'),
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Données fictives · Revue pédagogique en attente.',
-                          ),
-                        ],
-                      ],
-                    ),
+        if (retry != null && result == null) _retryButton(),
+        if (result != null) ...[
+          AcademyGameIntro(
+            title: scene == null
+                ? 'Débriefing de la palanquée'
+                : scene['title'],
+            level: 'N3',
+            description: result!['plan'],
+          ),
+          const SizedBox(height: 16),
+          if (scene != null) ...[
+            AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              child: _DivePanel(
+                key: ValueKey(path.length),
+                scene: scene,
+                season: widget.season,
+              ),
             ),
+            const SizedBox(height: 14),
+            if (journal.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(journal.last['consequence']),
+              ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    scene['event'],
+                    style: const TextStyle(fontSize: 18, height: 1.4),
+                  ),
+                ),
+              ),
+            ),
+            for (final option in List<Json>.from(scene['options']))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.all(16),
+                  ),
+                  onPressed: busy ? null : () => _load([...path, option['id']]),
+                  child: Text(option['label'], textAlign: TextAlign.center),
+                ),
+              ),
+            if (retry != null) ...[const SizedBox(height: 12), _retryButton()],
+          ] else ...[
+            Text(
+              switch (result!['outcome']) {
+                'REVIEW' => 'Décision à revoir',
+                'INTERRUPTED' => 'Interruption prudente',
+                _ => 'Retour de la palanquée confirmé',
+              },
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
+            const SizedBox(height: 12),
+            for (final note in journal)
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        note['phase'],
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Text(note['decision']),
+                      const SizedBox(height: 6),
+                      Text(note['consequence']),
+                      if (note['revision'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text('À réviser · ${note['revision']}'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            FilledButton.icon(
+              onPressed: busy ? null : () => _load([]),
+              icon: const Icon(Icons.replay),
+              label: const Text('Rejouer avec ce plan'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Revenir à la préparation'),
+            ),
+            if (retry != null) ...[const SizedBox(height: 12), _retryButton()],
+          ],
+          const SizedBox(height: 12),
+          const AcademyGameLesson(
+            title: 'Relire la décision de la palanquée',
+            paragraphs: [
+              'Relis le plan choisi au briefing et distingue la situation observée de la décision prise ensemble.',
+              'Les valeurs affichées font partie du scénario. Le débrief relie chaque conséquence au choix qui l’a déclenchée.',
+            ],
           ),
-        ),
-      ),
+          const SizedBox(height: 12),
+          Text(
+            'Données fictives · Revue pédagogique en attente.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ],
     );
   }
 }
 
 class _DivePanel extends StatelessWidget {
-  const _DivePanel({required this.scene, required this.season});
+  const _DivePanel({super.key, required this.scene, required this.season});
   final bool season;
   final Json scene;
   @override
@@ -251,9 +240,12 @@ class _DivePanel extends StatelessWidget {
                 spacing: 18,
                 runSpacing: 8,
                 children: [
-                  Text('Profondeur ${scene['depth']} m'),
-                  Text('Temps ${scene['minutes']} min'),
-                  Text('Pression mini ${scene['lowestPressure']} bar'),
+                  _reading('Profondeur ${scene['depth']} m', Icons.height),
+                  _reading('Temps ${scene['minutes']} min', Icons.schedule),
+                  _reading(
+                    'Pression mini ${scene['lowestPressure']} bar',
+                    Icons.speed,
+                  ),
                   Text('Repère · ${scene['landmark']}'),
                   if (scene['heading'] != null)
                     Text('Compas · ${scene['heading']}°'),
@@ -261,6 +253,24 @@ class _DivePanel extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _reading(String label, IconData icon) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0xff174859),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: const Color(0xff70ecda)),
+          const SizedBox(width: 8),
+          Flexible(child: Text(label)),
         ],
       ),
     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 
 import 'dtr_calculation.dart';
 
@@ -274,7 +275,7 @@ class _DtrWorkshopPageState extends State<DtrWorkshopPage> {
     final theme = Theme.of(context);
     final result = _result;
     return Scaffold(
-      appBar: AppBar(title: const Text('Atelier Mission DTR')),
+      appBar: const AcademyActivityHeader(title: 'Atelier Mission DTR'),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

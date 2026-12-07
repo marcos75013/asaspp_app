@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'academy_destinations.dart';
+import 'academy_game_frame.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
@@ -57,194 +58,287 @@ class _AcademyProgressPageState extends State<AcademyProgressPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: PulseTheme.build(Theme.of(context).brightness),
-    child: Scaffold(
-      appBar: AppBar(
-        title: const Text('Ma progression'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser',
-            onPressed: busy || changedClub ? null : _load,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: 'Ma progression',
+    actions: [
+      IconButton(
+        tooltip: 'Actualiser',
+        onPressed: busy || changedClub ? null : _load,
+        icon: const Icon(Icons.refresh),
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: changedClub
-                ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                : ListView(
-                    padding: PulseTheme.pagePadding,
-                    children: [
-                      if (busy)
-                        const LinearProgressIndicator(
-                          semanticsLabel: 'Chargement de la progression',
-                        ),
-                      if (failed)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: OutlinedButton(
-                            onPressed: _load,
-                            child: const Text(
-                              'Progression indisponible · Réessayer',
-                            ),
-                          ),
-                        ),
-                      if (progress != null) ..._content(progress!),
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  List<Widget> _content(Json data) {
-    final completed = data['completedExercises'] as int;
-    final total = data['totalExercises'] as int;
-    final assigned = Set<String>.from(data['assignedGameIds'] ?? const []);
-    final activities = List<Json>.from(data['activities']);
-    return [
-      if (assigned.isNotEmpty) ...[
-        Text(
-          'Activités affectées',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        for (final activity in activities.where(
-          (a) => assigned.contains(a['id']),
-        ))
-          Card(
-            child: ListTile(
-              title: Text(activity['title']),
-              subtitle: Text(
-                "${activity['completed']} / ${activity['total']} exercices réussis",
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: academyDestinations.containsKey(activity['id'])
-                  ? () async {
-                      final destination = academyDestinations[activity['id']]!;
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => destination(widget.clubId),
-                        ),
-                      );
-                      if (mounted && !changedClub) await _load();
-                    }
-                  : null,
-            ),
-          ),
-      ],
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    ],
+    builder: (context) => changedClub
+        ? const Center(
+            child: Text('Le club actif a changé. Reviens à ton accueil.'),
+          )
+        : ListView(
+            padding: PulseTheme.pagePadding,
             children: [
-              const Text(
-                'DIVE ACADEMY',
-                style: TextStyle(letterSpacing: 2, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                "${data['xp']} XP",
-                style: const TextStyle(
-                  fontSize: 44,
-                  fontWeight: FontWeight.w800,
+              if (busy)
+                const LinearProgressIndicator(
+                  semanticsLabel: 'Chargement de la progression',
                 ),
-              ),
-              Text('$completed / $total exercices réussis'),
-              const SizedBox(height: 14),
-              LinearProgressIndicator(
-                value: total == 0 ? 0 : completed / total,
-                semanticsLabel: 'Exercices réussis',
-              ),
-              const SizedBox(height: 12),
-              Text("${data['completedActivities']} activités complétées"),
+              if (failed)
+                OutlinedButton(
+                  onPressed: _load,
+                  child: const Text('Progression indisponible · Réessayer'),
+                ),
+              if (progress != null) ..._content(context, progress!),
             ],
           ),
-        ),
+  );
+
+  Future<void> _open(Json activity) async {
+    final destination = academyDestinations[activity['id']];
+    if (destination == null || changedClub) return;
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => destination(widget.clubId)));
+    if (mounted && !changedClub) await _load();
+  }
+
+  List<Widget> _content(BuildContext context, Json data) {
+    final theme = Theme.of(context);
+    final assigned = Set<String>.from(data['assignedGameIds'] ?? const []);
+    final activities = List<Json>.from(data['activities']);
+    final reachable = activities.where(
+      (a) => academyDestinations.containsKey(a['id']),
+    );
+    final pending = reachable.where(
+      (a) => (a['completed'] as int) < (a['total'] as int),
+    );
+    final next =
+        pending.where((a) => assigned.contains(a['id'])).firstOrNull ??
+        pending.where((a) => (a['completed'] as int) > 0).firstOrNull ??
+        pending.firstOrNull;
+    final trophies = List<Json>.from(data['trophies']);
+    final earned = trophies.where((trophy) => trophy['earned'] == true).length;
+    final assignedActivities = activities.where(
+      (activity) => activity != next && assigned.contains(activity['id']),
+    );
+    return [
+      _ProgressOverview(
+        xp: data['xp'],
+        completed: data['completedExercises'],
+        total: data['totalExercises'],
+        activities: data['completedActivities'],
       ),
-      const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16),
-        child: Text(
-          'Chaque exercice réussi rapporte 10 XP une seule fois dans ce club. '
-          'Tu peux rejouer et corriger tes erreurs. Reporter ou interrompre prudemment une mission compte aussi.',
-        ),
-      ),
-      const Text(
-        'Mes trophées',
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-      ),
-      for (final trophy in List<Json>.from(data['trophies']))
+      if (next != null) ...[
+        const SizedBox(height: 18),
+        Text('Ta prochaine étape', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 8),
         Card(
+          color: theme.colorScheme.primaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  label: trophy['earned'] == true
-                      ? 'Trophée obtenu'
-                      : 'Trophée à débloquer',
-                  child: SizedBox(
-                    width: 64,
-                    height: 72,
-                    child: CustomPaint(
-                      painter: _MedalPainter(
-                        trophy['id'],
-                        trophy['earned'] == true,
-                      ),
-                    ),
+                Text(
+                  next['title'],
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        trophy['title'],
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(trophy['description']),
-                      const SizedBox(height: 4),
-                      Text(trophy['earned'] == true ? 'Obtenu' : 'À débloquer'),
-                    ],
+                const SizedBox(height: 6),
+                Text(
+                  assigned.contains(next['id'])
+                      ? 'Activité proposée par ton club.'
+                      : next['completed'] == 0
+                      ? 'Une activité à découvrir.'
+                      : '${next['total'] - next['completed']} exercices restent à réussir.',
+                  style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => _open(next),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    next['completed'] == 0
+                        ? 'Commencer l’activité'
+                        : 'Ouvrir l’activité',
                   ),
                 ),
               ],
             ),
           ),
         ),
-      const SizedBox(height: 20),
-      const Text(
-        'Mes activités',
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-      ),
-      for (final game in List<Json>.from(data['activities']))
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          title: Text(game['title']),
-          subtitle: Text(
-            "${game['completed']} / ${game['total']} exercices réussis",
-          ),
-          trailing: game['completed'] == game['total']
-              ? const Icon(
-                  Icons.check_circle_outline,
-                  semanticLabel: 'Activité complétée',
-                )
+      ],
+      if (assignedActivities.isNotEmpty) ...[
+        const SizedBox(height: 18),
+        Text('Activités affectées', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 8),
+        for (final activity in assignedActivities) _activity(context, activity),
+      ],
+      const SizedBox(height: 22),
+      Text('Mes trophées', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 4),
+      Text('$earned / ${trophies.length} obtenus'),
+      const SizedBox(height: 8),
+      for (final trophy in trophies)
+        Card(
+          margin: const EdgeInsets.only(bottom: 10),
+          color: trophy['earned'] == true
+              ? theme.colorScheme.primaryContainer
               : null,
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(14),
+            leading: Semantics(
+              label: trophy['earned'] == true
+                  ? 'Trophée obtenu'
+                  : 'Trophée à débloquer',
+              child: SizedBox(
+                width: 44,
+                height: 52,
+                child: CustomPaint(
+                  painter: _MedalPainter(
+                    trophy['id'],
+                    trophy['earned'] == true,
+                  ),
+                ),
+              ),
+            ),
+            title: Text(trophy['title'], style: theme.textTheme.titleMedium),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(trophy['description']),
+                const SizedBox(height: 4),
+                Text(trophy['earned'] == true ? 'Obtenu' : 'À débloquer'),
+              ],
+            ),
+          ),
         ),
       const SizedBox(height: 16),
-      const Text(
-        'Progression personnelle de recette · Les XP et trophées ne valent pas une qualification de plongée.',
+      Text('Mes activités', style: theme.textTheme.titleLarge),
+      const SizedBox(height: 8),
+      for (final game in activities) _activity(context, game),
+      const SizedBox(height: 16),
+      const AcademyGameLesson(
+        title: 'Comment je gagne des XP ?',
+        paragraphs: [
+          'Une première réussite rapporte 10 XP dans ton club. Rejouer sert à consolider ce que tu as appris.',
+          'Les trophées marquent des étapes dans Dive Academy. Les décisions prudentes comptent aussi dans les missions.',
+        ],
       ),
     ];
+  }
+
+  Widget _activity(BuildContext context, Json activity) {
+    final completed = activity['completed'] as int;
+    final total = activity['total'] as int;
+    final complete = total > 0 && completed >= total;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        leading: Icon(
+          complete ? Icons.check_circle_outline : Icons.school_outlined,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        title: Text(activity['title']),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$completed / $total exercices réussis'),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: total > 0 ? (completed / total).clamp(0, 1).toDouble() : 0,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ],
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: academyDestinations.containsKey(activity['id'])
+            ? () => _open(activity)
+            : null,
+      ),
+    );
+  }
+}
+
+class _ProgressOverview extends StatelessWidget {
+  const _ProgressOverview({
+    required this.xp,
+    required this.completed,
+    required this.total,
+    required this.activities,
+  });
+
+  final int xp;
+  final int completed;
+  final int total;
+  final int activities;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final value = total > 0 ? (completed / total).clamp(0, 1).toDouble() : 0.0;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 450);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [Color(0xff10263f), Color(0xff234b69), Color(0xff423563)],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 70,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: value),
+                    duration: duration,
+                    builder: (_, progress, _) => CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 6,
+                      color: const Color(0xff82eddb),
+                      backgroundColor: const Color(0xff456178),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.workspace_premium_outlined,
+                    color: Color(0xffa4fae8),
+                    size: 31,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$xp XP',
+                    style: text.headlineLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    '$completed / $total exercices réussis',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$activities ${activities == 1 ? 'activité terminée' : 'activités terminées'}',
+                    style: const TextStyle(color: Color(0xffd5e7ee)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

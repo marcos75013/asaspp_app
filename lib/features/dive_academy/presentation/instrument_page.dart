@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
@@ -134,10 +135,9 @@ class _InstrumentPageState extends State<InstrumentPage> {
       data: theme,
       child: Scaffold(
         backgroundColor: water,
-        appBar: AppBar(
-          title: Text(widget.game.title),
+        appBar: AcademyActivityHeader(
+          title: widget.game.title,
           backgroundColor: water,
-          scrolledUnderElevation: 0,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(

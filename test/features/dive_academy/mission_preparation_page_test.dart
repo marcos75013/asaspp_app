@@ -154,7 +154,7 @@ void main() {
           expect(find.text('Plan abrité'), findsOneWidget);
           await tap(t, 'Commencer l’immersion');
           expect(find.text('Descente au mouillage'), findsOneWidget);
-          await t.pageBack();
+          await t.tap(find.byTooltip('Retour'));
           await t.pumpAndSettle();
           await tap(t, 'Rejouer la préparation');
           await tap(t, 'Reporter la plongée avec le DP');

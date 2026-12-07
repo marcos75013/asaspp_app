@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'academy_activity_header.dart';
 
 import '../../../core/theme/pulse_theme.dart';
 
@@ -7,10 +8,12 @@ class AcademyGameFrame extends StatelessWidget {
     super.key,
     required this.title,
     required this.builder,
+    this.actions = const [],
   });
 
   final String title;
   final WidgetBuilder builder;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -51,10 +54,10 @@ class AcademyGameFrame extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: water,
-        appBar: AppBar(
-          title: Text(title),
+        appBar: AcademyActivityHeader(
+          title: title,
           backgroundColor: water,
-          scrolledUnderElevation: 0,
+          actions: actions,
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(
@@ -97,7 +100,7 @@ class AcademyGameIntro extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'DIVE ACADEMY · $level',
+          level,
           style: TextStyle(
             color: theme.colorScheme.primary,
             fontWeight: FontWeight.w800,

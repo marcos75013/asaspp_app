@@ -20,6 +20,7 @@ import '../../../../core/widgets/pulse_page_header.dart';
 import 'package:go_router/go_router.dart';
 import '../../../context/cubit/context_cubit.dart';
 import '../../../dive_academy/presentation/dive_academy_page.dart';
+import '../../../dive_academy/presentation/academy_wordmark.dart';
 import '../../../context/cubit/context_state.dart';
 import '../../../messages/presentation/cubit/message_cubit.dart';
 import '../../../notifications/presentation/pages/club_alerts_pages.dart';
@@ -101,6 +102,16 @@ class HomePage extends StatelessWidget {
                       const PulseSectionTitle('Prochain rendez-vous'),
                       const NextEventsCarousel(),
                     ],
+                    if (contextState.status == ContextStatus.loaded &&
+                        association?.diveAcademyEnabled == true) ...[
+                      const SizedBox(height: 24),
+                      _DiveAcademyCover(
+                        onTap: () => context.push(
+                          DiveAcademyPage.path,
+                          extra: ClubAlertsScope.of(context),
+                        ),
+                      ),
+                    ],
                     const PulseSectionTitle('Accès rapides'),
                     LayoutBuilder(
                       builder: (context, constraints) {
@@ -115,19 +126,6 @@ class HomePage extends StatelessWidget {
                             columns;
                         final brightness = theme.brightness;
                         final shortcutsList = [
-                          if (contextState.status == ContextStatus.loaded &&
-                              association?.diveAcademyEnabled == true)
-                            PulseShortcutTile(
-                              label: 'Dive Academy',
-                              icon: Icons.water,
-                              accent: PulseAccent.teal
-                                  .colors(brightness)
-                                  .foreground,
-                              onTap: () => context.push(
-                                DiveAcademyPage.path,
-                                extra: ClubAlertsScope.of(context),
-                              ),
-                            ),
                           for (final service in shortcuts)
                             PulseServiceTile(service: service, compact: true),
                           if (association != null) ...[
@@ -242,6 +240,92 @@ class HomePage extends StatelessWidget {
       },
     );
   }
+}
+
+class _DiveAcademyCover extends StatelessWidget {
+  const _DiveAcademyCover({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    key: const ValueKey('home-academy-cover'),
+    borderRadius: PulseTheme.cardRadius,
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/dive_academy/academy-cover.webp',
+            excludeFromSemantics: true,
+            fit: BoxFit.cover,
+            alignment: Alignment.centerRight,
+            errorBuilder: (_, _, _) =>
+                const ColoredBox(color: Color(0xff103547)),
+          ),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xf00a2131),
+                  Color(0xbf0a2131),
+                  Color(0x000a2131),
+                ],
+                stops: [0, .45, .90],
+              ),
+            ),
+          ),
+        ),
+        Semantics(
+          button: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 168),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.water,
+                              color: Color(0xff62e1ce),
+                              size: 28,
+                            ),
+                            SizedBox(height: 10),
+                            AcademyWordmark(),
+                            SizedBox(height: 6),
+                            Text(
+                              'Apprends la plongée en jouant',
+                              style: TextStyle(color: Color(0xffdbf2f1)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      CircleAvatar(
+                        backgroundColor: Color(0xff71e6d3),
+                        foregroundColor: Color(0xff082735),
+                        child: Icon(Icons.arrow_forward_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _ForumPreview extends StatefulWidget {

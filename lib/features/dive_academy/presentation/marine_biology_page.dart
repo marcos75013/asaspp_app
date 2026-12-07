@@ -5,6 +5,7 @@ import '../data/academy_game_api.dart';
 import 'academy_game_frame.dart';
 import 'marine_figure.dart';
 import 'marine_memory.dart';
+import 'marine_photo_credits.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MarineBiologyPage extends StatefulWidget {
@@ -285,12 +286,20 @@ class _MarineBiologyPageState extends State<MarineBiologyPage> {
               title: 'Observer avant d’identifier',
               paragraphs: [
                 "Compare la silhouette, les appendices, les marques et le milieu. Plusieurs indices sont plus utiles qu’une couleur isolée.",
-                "En mode Habitats, tu retrouves le milieu cité dans la fiche. En mode Memory, tu associes les illustrations par paires.",
+                "En mode Habitats, tu retrouves le milieu cité dans la fiche. En mode Memory, tu associes les photos par paires.",
               ],
             ),
             const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => showMarinePhotoCredits(context),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: const Text('Crédits photographiques'),
+              ),
+            ),
             Text(
-              'Illustrations originales en cours de revue naturaliste. Observe les organismes en gardant tes distances.',
+              'Observe les organismes en gardant tes distances.',
               style: theme.textTheme.bodySmall,
             ),
           ],

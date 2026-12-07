@@ -57,6 +57,7 @@ flutter:
     - assets/pngs/
     - assets/gallery/
     - assets/annonces/
+    - assets/dive_academy/marine/
 
 # ⚠️ configuration flutter_native_splash
 flutter_native_splash:

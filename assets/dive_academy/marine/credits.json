@@ -1,0 +1,398 @@
+[
+  {
+    "id": "v01",
+    "species_fr": "Mérou brun",
+    "species_scientific": "Epinephelus marginatus",
+    "photographer": "Pierre mkrs",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Dusky_grouper_%28Epinephelus_marginatus%29.jpg",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "original_observation_url": "https://commons.wikimedia.org/wiki/File:Dusky_grouper_%28Epinephelus_marginatus%29.jpg",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/5/55/Dusky_grouper_%28Epinephelus_marginatus%29.jpg",
+    "file_title": "Dusky grouper (Epinephelus marginatus).jpg",
+    "source_dimensions": [
+      2048,
+      1536
+    ],
+    "original_dimensions": [
+      2048,
+      1536
+    ],
+    "source_type": "Original",
+    "crop_xywh": [
+      0,
+      227,
+      2048,
+      1152
+    ],
+    "output_dimensions": [
+      1600,
+      900
+    ],
+    "modifications": "Recadrage 16:9, réduction et conversion WebP. Licence de la photographie conservée.",
+    "review": "Juvénile en Grèce. Profil, taches pâles, queue arrondie et rocher visibles."
+  },
+  {
+    "id": "v02",
+    "species_fr": "Murène commune",
+    "species_scientific": "Muraena helena",
+    "photographer": "Waielbi",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Muraena_helena_%28Linnaeus%2C_1758%29.jpg",
+    "license": "CC BY-SA 3.0 Unported",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "original_observation_url": "https://commons.wikimedia.org/wiki/File:Muraena_helena_%28Linnaeus%2C_1758%29.jpg",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Muraena_helena_%28Linnaeus%2C_1758%29.jpg",
+    "file_title": "Muraena helena (Linnaeus, 1758).jpg",
+    "source_dimensions": [
+      4000,
+      3000
+    ],
+    "original_dimensions": [
+      4000,
+      3000
+    ],
+    "source_type": "Original",
+    "crop_xywh": [
+      0,
+      503,
+      4000,
+      2250
+    ],
+    "output_dimensions": [
+      1600,
+      900
+    ],
+    "modifications": "Recadrage 16:9, réduction et conversion WebP. Licence de la photographie conservée.",
+    "review": "Murène dans une faille. Tête et marbrures visibles. Site précis non renseigné sur la fiche Commons."
+  },
+  {
+    "id": "v03",
+    "species_fr": "Poulpe commun",
+    "species_scientific": "Octopus vulgaris",
+    "photographer": "Karim saari",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Common_octopus_%28Octopus_vulgaris%29_moving_on_sandy_seabed_during_Sentinelle_4_project_-_Mus%C3%A9e_Subaquatique_de_Marseille_-_Anse_des_Catalans_-_2025.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "original_observation_url": "https://commons.wikimedia.org/wiki/File:Common_octopus_%28Octopus_vulgaris%29_moving_on_sandy_seabed_during_Sentinelle_4_project_-_Mus%C3%A9e_Subaquatique_de_Marseille_-_Anse_des_Catalans_-_2025.jpg",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Common_octopus_%28Octopus_vulgaris%29_moving_on_sandy_seabed_during_Sentinelle_4_project_-_Mus%C3%A9e_Subaquatique_de_Marseille_-_Anse_des_Catalans_-_2025.jpg",
+    "file_title": "Common octopus (Octopus vulgaris) moving on sandy seabed during Sentinelle 4 project - Musée Subaquatique de Marseille - Anse des Catalans - 2025.jpg",
+    "source_dimensions": [
+      3840,
+      2397
+    ],
+    "original_dimensions": [
+      4015,
+      2506
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      197,
+      252,
+      3488,
+      1962
+    ],
+    "output_dimensions": [
+      1600,
+      900
+    ],
+    "modifications": "Recadrage 16:9, réduction et conversion WebP. Licence de la photographie conservée.",
+    "review": "Anse des Catalans, Marseille. Les bras sont déployés et quelques ventouses sont visibles."
+  },
+  {
+    "id": "v04",
+    "species_fr": "Congre",
+    "species_scientific": "Conger conger",
+    "photographer": "Chris Taklis",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Conger_conger_55103542.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "original_observation_url": "https://www.inaturalist.org/observations/34969356",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Conger_conger_55103542.jpg",
+    "file_title": "Conger conger 55103542.jpg",
+    "source_dimensions": [
+      2048,
+      1536
+    ],
+    "original_dimensions": [
+      2048,
+      1536
+    ],
+    "source_type": "Original",
+    "crop_xywh": [
+      87,
+      407,
+      1792,
+      1008
+    ],
+    "output_dimensions": [
+      1600,
+      900
+    ],
+    "modifications": "Recadrage 16:9, réduction et conversion WebP. Licence de la photographie conservée.",
+    "review": "Fond rocheux en Grèce. Le cadrage conserve la tête, les lèvres et la zone pectorale."
+  },
+  {
+    "id": "v05",
+    "species_fr": "Sar commun",
+    "species_scientific": "Diplodus sargus",
+    "photographer": "jujurenoult (Julien Renoult)",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Diplodus_sargus_Corse.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "original_observation_url": "https://www.inaturalist.org/observations/90198288",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Diplodus_sargus_Corse.jpg",
+    "file_title": "Diplodus sargus Corse.jpg",
+    "source_dimensions": [
+      1280,
+      853
+    ],
+    "original_dimensions": [
+      2048,
+      1365
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      0,
+      17,
+      1280,
+      720
+    ],
+    "output_dimensions": [
+      1280,
+      720
+    ],
+    "modifications": "Recadrage 16:9 et conversion WebP. Licence de la photographie conservée.",
+    "review": "Bonifacio, Corse. Le cadrage conserve le profil et la selle sombre à la base de la queue."
+  },
+  {
+    "id": "v06",
+    "species_fr": "Dorade royale",
+    "species_scientific": "Sparus aurata",
+    "photographer": "Julien Renoult (jujurenoult)",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sparus_aurata_France.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "original_observation_url": "https://www.inaturalist.org/observations/86634885",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Sparus_aurata_France.jpg",
+    "file_title": "Sparus aurata France.jpg",
+    "source_dimensions": [
+      1280,
+      960
+    ],
+    "original_dimensions": [
+      2048,
+      1536
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      50,
+      235,
+      1216,
+      684
+    ],
+    "output_dimensions": [
+      1216,
+      684
+    ],
+    "modifications": "Recadrage 16:9 et conversion WebP. Licence de la photographie conservée.",
+    "review": "Cerbère-Banyuls. Le cadrage privilégie le poisson, la bande frontale et l’opercule."
+  },
+  {
+    "id": "v07",
+    "species_fr": "Grande rascasse rouge",
+    "species_scientific": "Scorpaena scrofa",
+    "photographer": "Carrara Guido - And family",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Scorfano_rosso%2C_Cala_Spalmatoio%2C_Giannutri_Island.jpg",
+    "license": "CC BY 2.0 Generic",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "original_observation_url": "https://www.flickr.com/photos/144752224@N06/50716533692/",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Scorfano_rosso%2C_Cala_Spalmatoio%2C_Giannutri_Island.jpg",
+    "file_title": "Scorfano rosso, Cala Spalmatoio, Giannutri Island.jpg",
+    "source_dimensions": [
+      1280,
+      851
+    ],
+    "original_dimensions": [
+      3807,
+      2532
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      0,
+      80,
+      1280,
+      720
+    ],
+    "output_dimensions": [
+      1280,
+      720
+    ],
+    "modifications": "Recadrage 16:9 et conversion WebP. Licence de la photographie conservée.",
+    "review": "Giannutri, Italie. Vue de trois quarts sur le rocher avec le relief de la tête et les épines dorsales."
+  },
+  {
+    "id": "v08",
+    "species_fr": "Flabelline mauve",
+    "species_scientific": "Flabellina affinis",
+    "photographer": "Géry PARENT",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Flabellina_affinis_%28Gmelin%2C_1791%29_0.jpg",
+    "license": "Domaine public (déclaration de l’auteur)",
+    "license_url": "https://commons.wikimedia.org/wiki/Template:PD-self",
+    "original_observation_url": "https://commons.wikimedia.org/wiki/File:Flabellina_affinis_%28Gmelin%2C_1791%29_0.jpg",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Flabellina_affinis_%28Gmelin%2C_1791%29_0.jpg",
+    "file_title": "Flabellina affinis (Gmelin, 1791) 0.jpg",
+    "source_dimensions": [
+      1280,
+      1011
+    ],
+    "original_dimensions": [
+      1304,
+      1030
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      0,
+      96,
+      1280,
+      720
+    ],
+    "output_dimensions": [
+      1280,
+      720
+    ],
+    "modifications": "Recadrage 16:9 et conversion WebP. Licence de la photographie conservée.",
+    "review": "Banyuls-sur-Mer. Macro sur les rhinophores et les papilles dorsales."
+  },
+  {
+    "id": "v09",
+    "species_fr": "Posidonie",
+    "species_scientific": "Posidonia oceanica",
+    "photographer": "Melina Marcou",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Posidonia_oceanica_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "original_observation_url": "https://commons.wikimedia.org/wiki/File:Posidonia_oceanica_2.jpg",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Posidonia_oceanica_2.jpg",
+    "file_title": "Posidonia oceanica 2.jpg",
+    "source_dimensions": [
+      4019,
+      2264
+    ],
+    "original_dimensions": [
+      4019,
+      2264
+    ],
+    "source_type": "Original",
+    "crop_xywh": [
+      2,
+      4,
+      4016,
+      2259
+    ],
+    "output_dimensions": [
+      1600,
+      900
+    ],
+    "modifications": "Recadrage 16:9, réduction et conversion WebP. Licence de la photographie conservée.",
+    "review": "Herbier en milieu naturel. Les faisceaux de feuilles en rubans sont visibles."
+  },
+  {
+    "id": "v10",
+    "species_fr": "Gorgone pourpre",
+    "species_scientific": "Paramuricea clavata",
+    "photographer": "Donald Davesne",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Paramuricea_clavata_266786220.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "original_observation_url": "https://www.inaturalist.org/observations/154402902",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Paramuricea_clavata_266786220.jpg",
+    "file_title": "Paramuricea clavata 266786220.jpg",
+    "source_dimensions": [
+      2048,
+      1536
+    ],
+    "original_dimensions": [
+      2048,
+      1536
+    ],
+    "source_type": "Original",
+    "crop_xywh": [
+      0,
+      0,
+      2048,
+      1152
+    ],
+    "output_dimensions": [
+      1600,
+      900
+    ],
+    "modifications": "Recadrage 16:9, réduction et conversion WebP. Licence de la photographie conservée.",
+    "review": "Provence-Alpes-Côte d’Azur. Vue de la colonie pourpre en éventail sur sa paroi."
+  },
+  {
+    "id": "v11",
+    "species_fr": "Corail rouge",
+    "species_scientific": "Corallium rubrum",
+    "photographer": "Géry PARENT",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Corallium_rubrum_%28Linnaeus%2C_1758%29_11.jpg",
+    "license": "CC BY-SA 3.0 Unported",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "original_observation_url": "https://commons.wikimedia.org/wiki/File:Corallium_rubrum_%28Linnaeus%2C_1758%29_11.jpg",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Corallium_rubrum_%28Linnaeus%2C_1758%29_11.jpg",
+    "file_title": "Corallium rubrum (Linnaeus, 1758) 11.jpg",
+    "source_dimensions": [
+      1280,
+      888
+    ],
+    "original_dimensions": [
+      3071,
+      2131
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      0,
+      60,
+      1280,
+      720
+    ],
+    "output_dimensions": [
+      1280,
+      720
+    ],
+    "modifications": "Recadrage 16:9 et conversion WebP. Licence de la photographie conservée.",
+    "review": "Sec de Rédéris à Banyuls. Branches rouges et polypes blancs déployés."
+  },
+  {
+    "id": "v12",
+    "species_fr": "Hippocampe moucheté",
+    "species_scientific": "Hippocampus guttulatus",
+    "photographer": "Olivier Dugornay (Ifremer)",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Rencontre_entre_des_plongeurs_et_un_hippocampe_mouchet%C3%A9_%28Hippocampus_guttulatus%29_%28Ifremer_00560-67192_-_21919%29.jpg",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "original_observation_url": "https://image.ifremer.fr/data/00560/67192",
+    "original_file_url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Rencontre_entre_des_plongeurs_et_un_hippocampe_mouchet%C3%A9_%28Hippocampus_guttulatus%29_%28Ifremer_00560-67192_-_21919%29.jpg",
+    "file_title": "Rencontre entre des plongeurs et un hippocampe moucheté (Hippocampus guttulatus) (Ifremer 00560-67192 - 21919).jpg",
+    "source_dimensions": [
+      3840,
+      2563
+    ],
+    "original_dimensions": [
+      7360,
+      4912
+    ],
+    "source_type": "Version source grand format",
+    "crop_xywh": [
+      1150,
+      970,
+      1408,
+      792
+    ],
+    "output_dimensions": [
+      1408,
+      792
+    ],
+    "modifications": "Recadrage 16:9 et conversion WebP. Licence de la photographie conservée.",
+    "review": "Prairie de zostères documentée par l’Ifremer. Profil, museau et queue préhensile visibles. Prise de vue atlantique en milieu naturel."
+  }
+]

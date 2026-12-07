@@ -57,7 +57,7 @@ class _MarineMemoryState extends State<MarineMemory> {
         '${matched.length ~/ 2} / ${deck.length ~/ 2} paires · $tries essais',
       ),
       const Text(
-        'Retrouve les deux dessins identiques. Les cartes restent visibles après une erreur jusqu’à ce que tu les masques.',
+        'Retrouve les deux photos identiques. Les cartes restent visibles après une erreur jusqu’à ce que tu les masques.',
       ),
       const SizedBox(height: 12),
       if (deck.isEmpty) const Text('Aucune carte disponible.'),
@@ -81,7 +81,7 @@ class _MarineMemoryState extends State<MarineMemory> {
                 child: revealed
                     ? MarineFigure(
                         figure: deck[i],
-                        description: 'Dessin de la carte ${i + 1}',
+                        description: 'Photo de la carte ${i + 1}',
                       )
                     : const Center(child: Icon(Icons.waves, size: 40)),
               ),

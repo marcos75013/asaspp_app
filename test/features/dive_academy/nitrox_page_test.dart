@@ -26,6 +26,7 @@ class _Api extends Fake implements AcademyGameApi {
             'title': 'Situation $i',
             'prompt': 'Réponds au scénario',
             'readings': <Json>[],
+            if (i == 0) 'oxygenPercent': 28,
             'unit': i < 3 ? 'nombre' : '',
             'options': i < 3
                 ? <Json>[]
@@ -75,8 +76,9 @@ void main() {
         await t.pumpAndSettle();
         Future<void> tap(String text) async {
           final target = find.text(text);
-          if (target.evaluate().isEmpty)
+          if (target.evaluate().isEmpty) {
             await t.scrollUntilVisible(target, 150);
+          }
           await t.ensureVisible(target);
           await t.pumpAndSettle();
           await t.tap(target);
@@ -84,6 +86,7 @@ void main() {
         }
 
         await tap('Jeu indisponible · Réessayer');
+        expect(find.text('O₂ 28 %  ·  N₂ 72 %'), findsOneWidget);
         for (var i = 0; i < 5; i++) {
           if (i < 3) {
             await t.ensureVisible(find.byType(TextField));

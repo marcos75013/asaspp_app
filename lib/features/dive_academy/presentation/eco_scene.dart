@@ -125,6 +125,16 @@ class _EcoPainter extends CustomPainter {
           colors: [Color(0xff18556a), Color(0xff091f31)],
         ).createShader(const Rect.fromLTWH(0, 0, 320, 180)),
     );
+    final surface = Path()
+      ..moveTo(0, 18)
+      ..cubicTo(94, 29, 208, 6, 320, 17);
+    c.drawPath(
+      surface,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0x998adbd9),
+    );
     final seabed = Path()
       ..moveTo(0, 151)
       ..quadraticBezierTo(80, 140, 165, 155)
@@ -276,6 +286,111 @@ class _EcoPainter extends CustomPainter {
         c.drawOval(
           const Rect.fromLTWH(101, 148, 15, 12),
           Paint()..color = const Color(0xffc2ab80),
+        );
+        break;
+      case 'photo':
+        diver(c, const Offset(45, 54));
+        for (var i = 0; i < 6; i++) {
+          final x = 206 + i * 16.0;
+          line(
+            c,
+            Offset(x, 160),
+            Offset(x - 13, 105 + (i.isOdd ? 18 : 0)),
+            const Color(0xff66ac80),
+            5,
+          );
+        }
+        final seahorse = Path()
+          ..moveTo(248, 106)
+          ..quadraticBezierTo(236, 113, 249, 124)
+          ..cubicTo(263, 140, 230, 150, 233, 131)
+          ..quadraticBezierTo(235, 125, 241, 130);
+        c.drawPath(
+          seahorse,
+          Paint()
+            ..color = const Color(0xfff0bd85)
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = 6,
+        );
+        c.drawCircle(
+          const Offset(249, 101),
+          7,
+          Paint()..color = const Color(0xfff0bd85),
+        );
+        line(
+          c,
+          const Offset(252, 102),
+          const Offset(265, 105),
+          const Color(0xfff0bd85),
+          4,
+        );
+        break;
+      case 'sediments':
+        diver(c, const Offset(34, 52));
+        for (var i = 0; i < 18; i++) {
+          c.drawCircle(
+            Offset(180 + (i * 43) % 103, 113 + (i * 19) % 39),
+            2 + i % 4,
+            Paint()..color = const Color(0x66D9B995),
+          );
+        }
+        break;
+      case 'galet':
+        diver(c, const Offset(42, 59));
+        c.drawOval(
+          const Rect.fromLTWH(213, 122, 67, 25),
+          Paint()..color = const Color(0xff849795),
+        );
+        for (var i = 0; i < 5; i++) {
+          line(
+            c,
+            Offset(241 + i * 3, 144),
+            Offset(231 + i * 9, 154),
+            const Color(0xffe399a8),
+            3,
+          );
+        }
+        break;
+      case 'nourrissage':
+        diver(c, const Offset(30, 65));
+        for (final (x, y) in [(198.0, 77.0), (248.0, 115.0), (276.0, 62.0)]) {
+          c.drawOval(
+            Rect.fromCenter(center: Offset(x, y), width: 35, height: 15),
+            Paint()..color = const Color(0xfff0bd85),
+          );
+          c.drawPath(
+            Path()
+              ..moveTo(x - 10, y)
+              ..lineTo(x - 26, y - 10)
+              ..lineTo(x - 26, y + 10)
+              ..close(),
+            Paint()..color = const Color(0xfff0bd85),
+          );
+          c.drawCircle(Offset(x + 10, y - 2), 2, Paint()..color = ink);
+        }
+        break;
+      case 'equipement-photo':
+        final camera = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(79, 45, 137, 65),
+          const Radius.circular(12),
+        );
+        c.drawRRect(camera, Paint()..color = const Color(0xff93adba));
+        c.drawCircle(const Offset(150, 78), 26, Paint()..color = ink);
+        c.drawCircle(
+          const Offset(150, 78),
+          16,
+          Paint()..color = const Color(0xff4b8aa3),
+        );
+        final strap = Path()
+          ..moveTo(202, 106)
+          ..cubicTo(270, 147, 136, 176, 175, 109);
+        c.drawPath(
+          strap,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5
+            ..color = const Color(0xfff0bd85),
         );
         break;
       case 'zone':

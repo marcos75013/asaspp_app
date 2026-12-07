@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class PrerogativesPage extends StatefulWidget {
@@ -98,45 +99,32 @@ class _PrerogativesPageState extends State<PrerogativesPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Qui peut plonger où ?')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: clubChanged
-                  ? const Center(
-                      child: Text(
-                        'Le club actif a changé. Reviens à ton accueil.',
-                      ),
-                    )
-                  : board == null
-                  ? Center(
-                      child: failed
-                          ? TextButton(
-                              onPressed: _load,
-                              child: const Text(
-                                'Plateau indisponible · Réessayer',
-                              ),
-                            )
-                          : const CircularProgressIndicator(
-                              semanticsLabel: 'Chargement du tableau',
-                            ),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, bounds) =>
-                          _game(context, theme, bounds.maxWidth),
-                    ),
-            ),
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: 'Qui peut plonger où ?',
+    builder: (context) => clubChanged
+        ? const Text('Le club actif a changé. Reviens à ton accueil.')
+        : board == null
+        ? (failed
+              ? TextButton(
+                  onPressed: _load,
+                  child: const Text('Plateau indisponible · Réessayer'),
+                )
+              : const CircularProgressIndicator(
+                  semanticsLabel: 'Chargement du tableau',
+                ))
+        : LayoutBuilder(
+            builder: (context, bounds) =>
+                _game(context, Theme.of(context), bounds.maxWidth),
           ),
-        ),
-      ),
-    );
-  }
+  );
+
+  void _selectRound(int index) => setState(() {
+    round = index;
+    links.clear();
+    result = null;
+    selected = null;
+    failed = false;
+  });
 
   Widget _game(BuildContext context, ThemeData theme, double width) {
     final left = List<Json>.from(board!['left']);
@@ -147,8 +135,8 @@ class _PrerogativesPageState extends State<PrerogativesPage> {
       for (final item in corrections)
         if (!item['correct']) item['leftId'],
     };
-    final accents = PulseAccent.teal.colors(theme.brightness);
-    final color = accents.foreground;
+    final color = theme.colorScheme.primary;
+    final rounds = List<Json>.from(catalogue!['rounds']);
     const connectorWidth = 42.0;
     final labelWidth = math.max(
       1.0,
@@ -174,185 +162,205 @@ class _PrerogativesPageState extends State<PrerogativesPage> {
       }
     }
     measure.dispose();
-    return ListView(
+    return SingleChildScrollView(
       padding: PulseTheme.pagePadding,
-      children: [
-        Text(
-          'DÉMO LOCALE · TOUS NIVEAUX',
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Connais tes prérogatives',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Touche une carte à gauche, puis sa correspondance à droite. Tu peux modifier chaque lien avant de vérifier.',
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final (i, item) in List<Json>.from(
-              catalogue!['rounds'],
-            ).indexed)
-              ChoiceChip(
-                label: Text(item['title']),
-                selected: round == i,
-                onSelected: loading
-                    ? null
-                    : (_) => setState(() {
-                        round = i;
-                        links.clear();
-                        result = null;
-                        selected = null;
-                        failed = false;
-                      }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(board!['context']),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AcademyGameIntro(
+            title: 'Connais tes prérogatives',
+            level: 'TOUS NIVEAUX',
+            description:
+                'Touche une carte à gauche, puis sa correspondance à droite. Tu peux modifier chaque lien avant de vérifier.',
           ),
-        ),
-        const SizedBox(height: 18),
-        Text(
-          result == null
-              ? '${links.length} / ${left.length} liens tracés'
-              : '${result!['score']} / ${result!['total']} liens corrects',
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                children: [
-                  for (final card in left)
-                    _card(
-                      label: card['label'],
-                      labelStyle: labelStyle,
-                      height: rowHeight,
-                      sign: card['id'],
-                      color: color,
-                      active: selected == card['id'],
-                      target: rightLabels[links[card['id']]],
-                      onTap: loading || result != null
-                          ? null
-                          : () => setState(() => selected = card['id']),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: connectorWidth,
-              height: rowHeight * left.length,
-              child: CustomPaint(
-                painter: _Links(
-                  [
-                    for (var index = 0; index < left.length; index++)
-                      if (links.containsKey(left[index]['id']))
-                        (
-                          from: index,
-                          to: right.indexWhere(
-                            (card) => card['id'] == links[left[index]['id']],
-                          ),
-                          wrong: wrong.contains(left[index]['id']),
-                        ),
-                  ],
-                  rowHeight,
-                  color,
-                  theme.colorScheme.error,
+          const SizedBox(height: 12),
+          if (rounds.length > 3)
+            DropdownButtonFormField<int>(
+              key: ValueKey(round),
+              initialValue: round,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: 'Série ${round + 1} sur ${rounds.length}',
+                filled: true,
+                fillColor: theme.colorScheme.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
+              items: [
+                for (final (index, item) in rounds.indexed)
+                  DropdownMenuItem(value: index, child: Text(item['title'])),
+              ],
+              onChanged: loading
+                  ? null
+                  : (index) {
+                      if (index != null) _selectRound(index);
+                    },
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final (index, item) in rounds.indexed)
+                  ChoiceChip(
+                    label: Text(item['title']),
+                    selected: round == index,
+                    onSelected: loading ? null : (_) => _selectRound(index),
+                  ),
+              ],
             ),
-            Expanded(
-              child: Column(
-                children: [
-                  for (final card in right)
-                    _card(
-                      label: card['label'],
-                      labelStyle: labelStyle,
-                      height: rowHeight,
-                      color: color,
-                      active: false,
-                      onTap: selected == null || loading || result != null
-                          ? null
-                          : () => _connect(card['id']),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (failed)
-          const Text(
-            'La vérification a échoué. Tes liens sont conservés. Réessaie.',
-          ),
-        if (result != null)
-          for (var index = 0; index < corrections.length; index++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                "${corrections[index]['correct'] ? 'Correct' : 'À revoir'} · ${left[index]['label']} → ${rightLabels[corrections[index]['expectedRightId']]}",
-              ),
-            ),
-        if (result != null)
+          const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(result!['explanation']),
+              child: Text(board!['context']),
             ),
           ),
-        FilledButton(
-          onPressed: loading || (result == null && links.length != left.length)
-              ? null
-              : result == null
-              ? _grade
-              : () => setState(() {
-                  result = null;
-                  links.clear();
-                }),
-          child: Text(
-            loading
-                ? 'Vérification…'
-                : result == null
-                ? 'Vérifier les liens'
-                : 'Rejouer',
+          const SizedBox(height: 18),
+          Text(
+            result == null
+                ? '${links.length} / ${left.length} liens tracés'
+                : '${result!['score']} / ${result!['total']} liens corrects',
+            style: TextStyle(color: color, fontWeight: FontWeight.bold),
           ),
-        ),
-        const SizedBox(height: 12),
-        Text("Sources consultées le ${board!['checkedOn']}"),
-        for (final source in List<Json>.from(board!['sources']))
-          ListTile(
-            title: Text(source['title']),
-            subtitle: Text(source['version']),
-            trailing: const Icon(Icons.open_in_new),
-            onTap: () async {
-              final opened = await launchUrl(
-                Uri.parse(source['url']),
-                mode: LaunchMode.externalApplication,
-              );
-              if (!opened && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Impossible d’ouvrir cette source.'),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final card in left)
+                      _card(
+                        label: card['label'],
+                        labelStyle: labelStyle,
+                        height: rowHeight,
+                        sign: card['id'],
+                        color: color,
+                        active: selected == card['id'],
+                        target: rightLabels[links[card['id']]],
+                        onTap: loading || result != null
+                            ? null
+                            : () => setState(() => selected = card['id']),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: connectorWidth,
+                height: rowHeight * left.length,
+                child: CustomPaint(
+                  painter: _Links(
+                    [
+                      for (var index = 0; index < left.length; index++)
+                        if (links.containsKey(left[index]['id']))
+                          (
+                            from: index,
+                            to: right.indexWhere(
+                              (card) => card['id'] == links[left[index]['id']],
+                            ),
+                            wrong: wrong.contains(left[index]['id']),
+                          ),
+                    ],
+                    rowHeight,
+                    color,
+                    theme.colorScheme.error,
                   ),
-                );
-              }
-            },
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final card in right)
+                      _card(
+                        label: card['label'],
+                        labelStyle: labelStyle,
+                        height: rowHeight,
+                        color: color,
+                        active: false,
+                        onTap: selected == null || loading || result != null
+                            ? null
+                            : () => _connect(card['id']),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        const SizedBox(height: 12),
-        Text(
-          'Recette locale · Contenu à revoir avec un moniteur. Le cadre affiché concerne les situations de ce jeu.',
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
+          const SizedBox(height: 16),
+          if (failed)
+            const Text(
+              'La vérification a échoué. Tes liens sont conservés. Réessaie.',
+            ),
+          if (result != null)
+            for (var index = 0; index < corrections.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  "${corrections[index]['correct'] ? 'Correct' : 'À revoir'} · ${left[index]['label']} → ${rightLabels[corrections[index]['expectedRightId']]}",
+                ),
+              ),
+          if (result != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(result!['explanation']),
+              ),
+            ),
+          FilledButton(
+            onPressed:
+                loading || (result == null && links.length != left.length)
+                ? null
+                : result == null
+                ? _grade
+                : () => setState(() {
+                    result = null;
+                    links.clear();
+                  }),
+            child: Text(
+              loading
+                  ? 'Vérification…'
+                  : result == null
+                  ? 'Vérifier les liens'
+                  : 'Rejouer',
+            ),
+          ),
+          const SizedBox(height: 12),
+          const AcademyGameLesson(
+            title: 'Distinguer aptitude et cadre de la sortie',
+            paragraphs: [
+              'PE indique une évolution encadrée et PA l’autonomie dans l’espace associé. Le numéro désigne la profondeur maximale de cet espace.',
+              'Le directeur de plongée fixe les caractéristiques de la sortie. Une palanquée tient compte des conditions les plus restrictives applicables à ses membres et à ses mélanges.',
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text("Sources consultées le ${board!['checkedOn']}"),
+          for (final source in List<Json>.from(board!['sources']))
+            ListTile(
+              title: Text(source['title']),
+              subtitle: Text(source['version']),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () async {
+                final opened = await launchUrl(
+                  Uri.parse(source['url']),
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!opened && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Impossible d’ouvrir cette source.'),
+                    ),
+                  );
+                }
+              },
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Recette locale · Contenu à revoir avec un moniteur. Le cadre affiché concerne les situations de ce jeu.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 

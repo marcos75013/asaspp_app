@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/storage/auth_storage.dart';
 import '../../../core/theme/pulse_theme.dart';
 import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
 import 'eco_scene.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -96,181 +97,167 @@ class _EcoDivingPageState extends State<EcoDivingPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = PulseTheme.build(Theme.of(context).brightness);
-    return Theme(
-      data: theme,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Écoplongée')),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: changedClub
-                  ? const Text('Le club actif a changé. Reviens à ton accueil.')
-                  : questions.isEmpty
-                  ? (busy
-                        ? const CircularProgressIndicator(
-                            semanticsLabel: 'Chargement du jeu',
-                          )
-                        : TextButton(
-                            onPressed: _load,
-                            child: const Text('Jeu indisponible · Réessayer'),
-                          ))
-                  : ListView(
-                      controller: scroll,
-                      padding: PulseTheme.pagePadding,
-                      children: [
-                        const Text('DÉMO LOCALE · TOUS NIVEAUX'),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Protège les fonds',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Observe chaque scène et choisis le comportement adapté. Les situations sont fictives et leurs références ont été consultées le 5 décembre 2026.',
-                        ),
-                        const SizedBox(height: 14),
-                        if (index == questions.length) ...[
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              "${feedback.where((f) => f['correct'] == true).length} / ${questions.length} réponses justes",
-                              style: theme.textTheme.titleLarge,
-                            ),
-                          ),
-                          for (final (i, answer) in feedback.indexed)
-                            Card(
-                              child: ListTile(
-                                leading: Icon(
-                                  answer['correct']
-                                      ? Icons.check_circle_outline
-                                      : Icons.info_outline,
-                                  semanticLabel: answer['correct']
-                                      ? 'Juste'
-                                      : 'À revoir',
-                                ),
-                                title: Text(questions[i]['prompt']),
-                                subtitle: Text(answer['explanation']),
-                              ),
-                            ),
-                          FilledButton(
-                            onPressed: () => _advance(restart: true),
-                            child: const Text('Rejouer'),
-                          ),
-                        ] else ...[
-                          EcoScene(
-                            scene: questions[index]['figure'],
-                            description: questions[index]['clue'],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(questions[index]['clue']),
-                          const SizedBox(height: 12),
-                          LinearProgressIndicator(
-                            value: feedback.length / questions.length,
-                            semanticsLabel: 'Questions vérifiées',
-                          ),
-                          const SizedBox(height: 10),
-                          Text('Question ${index + 1} sur ${questions.length}'),
-                          Text(
-                            questions[index]['prompt'],
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          RadioGroup<String>(
-                            groupValue: selected,
-                            onChanged: (value) {
-                              if (!busy && !checked) {
-                                setState(() => selected = value);
-                              }
-                            },
-                            child: Column(
-                              children: [
-                                for (final option in List<Json>.from(
-                                  questions[index]['options'],
-                                ))
-                                  RadioListTile<String>(
-                                    value: option['id'],
-                                    title: Text(option['label']),
-                                    enabled: !busy && !checked,
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (failed)
-                            const Text(
-                              'Vérification indisponible. Ta sélection est conservée. Réessaie.',
-                            ),
-                          if (checked) ...[
-                            Semantics(
-                              liveRegion: true,
-                              child: Card(
-                                child: ListTile(
-                                  title: Text(
-                                    feedback.last['correct']
-                                        ? 'Bonne réponse'
-                                        : 'À revoir',
-                                  ),
-                                  subtitle: Text(feedback.last['explanation']),
-                                ),
-                              ),
-                            ),
-                            ListTile(
-                              title: Text(feedback.last['source']['title']),
-                              subtitle: Text(
-                                feedback.last['source']['version'],
-                              ),
-                              trailing: const Icon(Icons.open_in_new),
-                              onTap: () async {
-                                try {
-                                  if (await launchUrl(
-                                    Uri.parse(feedback.last['source']['url']),
-                                    mode: LaunchMode.externalApplication,
-                                  )) {
-                                    return;
-                                  }
-                                } catch (_) {}
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Impossible d’ouvrir cette source.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              },
-                            ),
-                            FilledButton(
-                              onPressed: _advance,
-                              child: Text(
-                                index + 1 == questions.length
-                                    ? 'Voir mon bilan'
-                                    : 'Continuer',
-                              ),
-                            ),
-                          ] else
-                            FilledButton(
-                              onPressed: busy || selected == null
-                                  ? null
-                                  : _check,
-                              child: Text(busy ? 'Vérification…' : 'Vérifier'),
-                            ),
-                        ],
-                        const SizedBox(height: 12),
-                        Text(
-                          'Recette locale · Scènes pédagogiques en cours de revue. Les conditions du site et les consignes de l’équipe complètent ces situations.',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: "Écoplongée",
+    builder: (context) => _content(context, Theme.of(context)),
+  );
+
+  Widget _content(BuildContext context, ThemeData theme) => changedClub
+      ? const Text('Le club actif a changé. Reviens à ton accueil.')
+      : questions.isEmpty
+      ? (busy
+            ? const CircularProgressIndicator(
+                semanticsLabel: 'Chargement du jeu',
+              )
+            : TextButton(
+                onPressed: _load,
+                child: const Text('Jeu indisponible · Réessayer'),
+              ))
+      : ListView(
+          controller: scroll,
+          padding: PulseTheme.pagePadding,
+          children: [
+            const AcademyGameIntro(
+              title: 'Protège les fonds',
+              level: 'TOUS NIVEAUX',
+              description:
+                  'Observe la scène et choisis le comportement adapté à cette situation fictive.',
             ),
-          ),
-        ),
-      ),
-    );
-  }
+            const SizedBox(height: 14),
+            if (index == questions.length) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  "${feedback.where((f) => f['correct'] == true).length} / ${questions.length} réponses justes",
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              for (final (i, answer) in feedback.indexed)
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      answer['correct']
+                          ? Icons.check_circle_outline
+                          : Icons.info_outline,
+                      semanticLabel: answer['correct'] ? 'Juste' : 'À revoir',
+                    ),
+                    title: Text(questions[i]['prompt']),
+                    subtitle: Text(answer['explanation']),
+                  ),
+                ),
+              FilledButton(
+                onPressed: () => _advance(restart: true),
+                child: const Text('Rejouer'),
+              ),
+            ] else ...[
+              EcoScene(
+                scene: questions[index]['figure'],
+                description: questions[index]['clue'],
+              ),
+              const SizedBox(height: 10),
+              Text(questions[index]['clue']),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: feedback.length / questions.length,
+                semanticsLabel: 'Questions vérifiées',
+              ),
+              const SizedBox(height: 10),
+              Text('Question ${index + 1} sur ${questions.length}'),
+              Text(
+                questions[index]['prompt'],
+                style: theme.textTheme.titleLarge,
+              ),
+              RadioGroup<String>(
+                groupValue: selected,
+                onChanged: (value) {
+                  if (!busy && !checked) {
+                    setState(() => selected = value);
+                  }
+                },
+                child: Column(
+                  children: [
+                    for (final option in List<Json>.from(
+                      questions[index]['options'],
+                    ))
+                      Card(
+                        color: selected == option['id']
+                            ? theme.colorScheme.primaryContainer
+                            : null,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: RadioListTile<String>(
+                          value: option['id'],
+                          title: Text(option['label']),
+                          enabled: !busy && !checked,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (failed)
+                const Text(
+                  'Vérification indisponible. Ta sélection est conservée. Réessaie.',
+                ),
+              if (checked) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Card(
+                    child: ListTile(
+                      title: Text(
+                        feedback.last['correct'] ? 'Bonne réponse' : 'À revoir',
+                      ),
+                      subtitle: Text(feedback.last['explanation']),
+                    ),
+                  ),
+                ),
+                ListTile(
+                  title: Text(feedback.last['source']['title']),
+                  subtitle: Text(feedback.last['source']['version']),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () async {
+                    try {
+                      if (await launchUrl(
+                        Uri.parse(feedback.last['source']['url']),
+                        mode: LaunchMode.externalApplication,
+                      )) {
+                        return;
+                      }
+                    } catch (_) {}
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Impossible d’ouvrir cette source.'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                FilledButton(
+                  onPressed: _advance,
+                  child: Text(
+                    index + 1 == questions.length
+                        ? 'Voir mon bilan'
+                        : 'Continuer',
+                  ),
+                ),
+              ] else
+                FilledButton(
+                  onPressed: busy || selected == null ? null : _check,
+                  child: Text(busy ? 'Vérification…' : 'Vérifier'),
+                ),
+            ],
+            const SizedBox(height: 12),
+            const AcademyGameLesson(
+              title: 'Observer sans perturber le milieu',
+              paragraphs: [
+                "Laisse de l’espace aux organismes, évite les appuis et garde les accessoires près du corps pour réduire les contacts.",
+                "Les consignes locales et le briefing aident à décider lorsque les conditions changent. La correction explique l’effet de chaque décision sur le milieu.",
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Recette locale · Scènes pédagogiques en cours de revue. Les conditions du site et les consignes de l’équipe complètent ces situations.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        );
 }

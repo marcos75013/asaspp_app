@@ -368,7 +368,7 @@ class _MissionPreparationPageState extends State<MissionPreparationPage> {
         Text(board!['source']['version'], style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         Text(
-          'Recette locale · Données fictives · Validation pédagogique en attente.',
+          'Recette pédagogique · Données fictives · Validation pédagogique en attente.',
           style: theme.textTheme.bodySmall,
         ),
       ],

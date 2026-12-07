@@ -274,7 +274,7 @@ class _IncidentPageState extends State<IncidentPage> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Recette locale · N2–N4. Situations fictives en cours de validation pédagogique.',
+              'Recette pédagogique · N2–N4. Situations fictives en cours de validation pédagogique.',
               style: theme.textTheme.bodySmall,
             ),
           ],

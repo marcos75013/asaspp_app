@@ -86,10 +86,18 @@ class AcademyGameApi {
     return board;
   }
 
-  Future<Json> checkSigns(int version, Map<String, String> links) async {
+  Future<Json> checkSigns(
+    int version,
+    Map<String, String> links, {
+    String? roundId,
+  }) async {
     final response = await client.dio.post<Json>(
       '$_signs/check',
-      data: {'contentVersion': version, 'links': links},
+      data: {
+        'contentVersion': version,
+        'links': links,
+        if (roundId != null) 'roundId': roundId,
+      },
       options: await _options(),
     );
     return response.data!;

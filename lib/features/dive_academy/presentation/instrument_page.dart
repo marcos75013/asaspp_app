@@ -39,6 +39,7 @@ class _InstrumentPageState extends State<InstrumentPage> {
   List<Json> rounds = [];
   int version = 0, index = 0, score = 0;
   bool busy = true, failed = false, switched = false;
+  bool workshopAvailable = false;
   String? selected;
   bool get computer => widget.game == InstrumentGame.computer;
   Json? feedback;
@@ -66,6 +67,7 @@ class _InstrumentPageState extends State<InstrumentPage> {
     });
     try {
       final board = await api.exerciseBoard(widget.game.id);
+      workshopAvailable = board['workshopAvailable'] == true;
       rounds = exerciseItems(board, 'rounds', widget.exerciseId);
       if (rounds.isEmpty) throw const FormatException('Exercice vide');
       version = board['contentVersion'];
@@ -367,7 +369,7 @@ class _InstrumentPageState extends State<InstrumentPage> {
           ),
         ),
       ],
-      if (!computer && const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
+      if (workshopAvailable) ...[
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push(

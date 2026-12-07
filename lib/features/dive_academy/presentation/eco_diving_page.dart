@@ -255,7 +255,7 @@ class _EcoDivingPageState extends State<EcoDivingPage> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Recette locale · Scènes pédagogiques en cours de revue. Les conditions du site et les consignes de l’équipe complètent ces situations.',
+              'Situations pédagogiques fictives. Tiens compte des consignes de l’équipe et des conditions du site.',
               style: theme.textTheme.bodySmall,
             ),
           ],

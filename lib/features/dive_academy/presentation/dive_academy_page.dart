@@ -93,7 +93,6 @@ class _AcademyHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
@@ -101,44 +100,36 @@ class _AcademyHome extends StatelessWidget {
           padding: PulseTheme.pagePadding,
           children: [
             const _AcademyHero(),
-            if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) ...[
-              const SizedBox(height: 16),
-              _LearningLink(
-                icon: Icons.event_repeat_rounded,
-                accent: PulseAccent.teal,
-                title: 'Mes révisions',
-                description: 'Les exercices à rejouer aujourd’hui',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AcademyReviewsPage(clubId: clubId),
-                  ),
+            const SizedBox(height: 16),
+            _LearningLink(
+              icon: Icons.event_repeat_rounded,
+              accent: PulseAccent.teal,
+              title: 'Mes révisions',
+              description: 'Les exercices à rejouer aujourd’hui',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AcademyReviewsPage(clubId: clubId),
                 ),
               ),
-              const SizedBox(height: 10),
-              _LearningLink(
-                icon: Icons.workspace_premium_outlined,
-                accent: PulseAccent.purple,
-                title: 'Ma progression',
-                description: 'Tes réussites et la prochaine activité',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AcademyProgressPage(clubId: clubId),
-                  ),
+            ),
+            const SizedBox(height: 10),
+            _LearningLink(
+              icon: Icons.workspace_premium_outlined,
+              accent: PulseAccent.purple,
+              title: 'Ma progression',
+              description: 'Tes réussites et la prochaine activité',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AcademyProgressPage(clubId: clubId),
                 ),
               ),
-              const SizedBox(height: 24),
-              _Catalogue(
-                key: ValueKey(clubId),
-                clubId: clubId,
-                api: catalogueApi,
-              ),
-            ] else ...[
-              const SizedBox(height: 16),
-              Text(
-                'Le catalogue de ton club apparaîtra ici à son ouverture.',
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
+            ),
+            const SizedBox(height: 24),
+            _Catalogue(
+              key: ValueKey(clubId),
+              clubId: clubId,
+              api: catalogueApi,
+            ),
           ],
         ),
       ),

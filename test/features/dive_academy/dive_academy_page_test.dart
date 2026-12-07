@@ -24,38 +24,28 @@ void main() {
 
         final wordmark = find.text('DIVE Academy', findRichText: true);
         expect(wordmark, findsOneWidget);
-        if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
-          final revisions = find.widgetWithText(Card, 'Mes révisions');
-          expect(
-            tester.getTopLeft(revisions).dy -
-                tester
-                    .getBottomLeft(
-                      find
-                          .ancestor(
-                            of: wordmark,
-                            matching: find.byType(ClipRRect),
-                          )
-                          .first,
-                    )
-                    .dy,
-            greaterThanOrEqualTo(16),
-          );
-          await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
-          final topic = find.text('Préparation et matériel');
-          await tester.scrollUntilVisible(topic.hitTestable(), 100);
-          expect(find.text('Check ton matériel'), findsNothing);
-          await tester.tap(topic);
-          await tester.pumpAndSettle();
-          expect(find.text('Check ton matériel'), findsOneWidget);
-        } else {
-          expect(find.text('Thèmes à explorer'), findsNothing);
-          expect(
-            find.text(
-              'Le catalogue de ton club apparaîtra ici à son ouverture.',
-            ),
-            findsOneWidget,
-          );
-        }
+        final revisions = find.widgetWithText(Card, 'Mes révisions');
+        expect(
+          tester.getTopLeft(revisions).dy -
+              tester
+                  .getBottomLeft(
+                    find
+                        .ancestor(
+                          of: wordmark,
+                          matching: find.byType(ClipRRect),
+                        )
+                        .first,
+                  )
+                  .dy,
+          greaterThanOrEqualTo(16),
+        );
+        await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
+        final topic = find.text('Préparation et matériel');
+        await tester.scrollUntilVisible(topic.hitTestable(), 100);
+        expect(find.text('Check ton matériel'), findsNothing);
+        await tester.tap(topic);
+        await tester.pumpAndSettle();
+        expect(find.text('Check ton matériel'), findsOneWidget);
       },
     );
   }
@@ -104,36 +94,27 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     api.response.complete(_clubs());
     await tester.pumpAndSettle();
-    if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
-      await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
-      expect(find.text('Thèmes à explorer'), findsOneWidget);
-    } else {
-      expect(
-        find.text('Le catalogue de ton club apparaîtra ici à son ouverture.'),
-        findsOneWidget,
-      );
-    }
+    await tester.scrollUntilVisible(find.text('Thèmes à explorer'), 100);
+    expect(find.text('Thèmes à explorer'), findsOneWidget);
   });
-  if (const bool.fromEnvironment('ACADEMY_LOCAL_DEMO')) {
-    testWidgets('lists the preparation but sends immersion through its plan', (
-      tester,
-    ) async {
-      final api = _ContextApi();
-      await _open(tester, api, associationId: 1);
-      api.response.complete(_clubs());
-      await tester.pumpAndSettle();
-      final missions = find.text('Missions plongée');
-      await tester.scrollUntilVisible(missions.hitTestable(), 100);
-      await tester.tap(missions);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Première saison · Préparation'),
-        100,
-      );
-      expect(find.text('Première saison · Préparation'), findsOneWidget);
-      expect(find.text('Première saison · Immersion'), findsNothing);
-    });
-  }
+  testWidgets('lists the preparation but sends immersion through its plan', (
+    tester,
+  ) async {
+    final api = _ContextApi();
+    await _open(tester, api, associationId: 1);
+    api.response.complete(_clubs());
+    await tester.pumpAndSettle();
+    final missions = find.text('Missions plongée');
+    await tester.scrollUntilVisible(missions.hitTestable(), 100);
+    await tester.tap(missions);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Première saison · Préparation'),
+      100,
+    );
+    expect(find.text('Première saison · Préparation'), findsOneWidget);
+    expect(find.text('Première saison · Immersion'), findsNothing);
+  });
 }
 
 Future<void> _open(

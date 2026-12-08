@@ -1,16 +1,54 @@
-# asaspp_app
+# ASASPP App
 
-A new Flutter project.
+Application mobile MultiAsso — branche `feature/mobile-session`.
 
-## Getting Started
+## Connexion au backend en ligne
 
-This project is a starting point for a Flutter application.
+Le backend utilisé par défaut est **https://multi-asso-api.onrender.com**.
+Aucun serveur local ni tunnel USB vers un backend local n’est nécessaire.
 
-A few resources to get you started if this is your first Flutter project:
+### VS Code
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+1. Ouvrir ce dépôt sur la branche `feature/mobile-session`.
+2. Choisir le téléphone ou l’émulateur dans VS Code.
+3. Dans « Exécuter et déboguer », choisir **Flutter — backend Render**, puis lancer.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Cette configuration fournit explicitement l’adresse Render à Flutter et n’exécute
+pas de tâche `adb reverse` vers un serveur local.
+
+### Ligne de commande
+
+```bash
+flutter pub get
+flutter run --dart-define=API_BASE_URL=https://multi-asso-api.onrender.com
+```
+
+L’adresse est fixée à la compilation. Après un changement d’adresse ou de
+configuration de lancement, arrêter complètement l’application et la relancer :
+un simple hot reload ne suffit pas. Une ancienne option
+`--dart-define=API_BASE_URL=...` dans une configuration personnelle peut remplacer
+l’adresse par défaut ; utiliser la configuration Render fournie ci-dessus.
+
+### APK Android
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=https://multi-asso-api.onrender.com
+```
+
+Le manifeste principal déclare la permission Internet, y compris pour les APK de
+production. La permission du manifeste debug seule ne suffit pas pour un APK
+release.
+
+Utiliser un compte membre créé sur le BO en ligne. Le mot de passe demandé est
+celui du compte membre, pas celui de PostgreSQL/Neon.
+
+## Vérifications
+
+```bash
+flutter analyze
+flutter test
+```
+
+L’API de connexion mobile est `POST /api/mobile/auth/token`. Le profil et le
+contexte sont ensuite récupérés auprès du même backend. Cette configuration ne
+change ni la base de données ni les mots de passe.

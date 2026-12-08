@@ -5,6 +5,9 @@ class MobileUserModel {
   final String lastName;
   final String? phone;
   final String? avatarUrl;
+  final DateTime? birthDate;
+  final bool shareBirthday;
+  final bool profileSetupPending;
 
   const MobileUserModel({
     required this.id,
@@ -13,6 +16,9 @@ class MobileUserModel {
     required this.lastName,
     this.phone,
     this.avatarUrl,
+    this.birthDate,
+    this.shareBirthday = false,
+    this.profileSetupPending = false,
   });
 
   factory MobileUserModel.fromJson(Map<String, dynamic> json) {
@@ -23,6 +29,9 @@ class MobileUserModel {
       lastName: json['lastName'] ?? '',
       phone: json['phone'],
       avatarUrl: json['avatarUrl'],
+      birthDate: DateTime.tryParse(json['birthDate'] as String? ?? ''),
+      shareBirthday: json['shareBirthday'] == true,
+      profileSetupPending: json['profileSetupPending'] == true,
     );
   }
 }

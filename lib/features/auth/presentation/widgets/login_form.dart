@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 
@@ -15,194 +16,161 @@ class _LoginFormState extends State<LoginForm> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
-  bool _showPassword = false;
+  bool _passwordVisible = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.authenticated) {
-          context.go('/home');
-        }
-
-        if (state.status == AuthStatus.selectAssociation &&
+          final association = state.mobileContext?.associations.firstOrNull;
+          if (association == null) {
+            context.go('/home');
+          } else {
+            context.go('/association-welcome', extra: association);
+          }
+        } else if (state.status == AuthStatus.selectAssociation &&
             state.mobileContext != null) {
-          context.go(
-            '/association-selection',
-            extra: state.mobileContext,
-          );
-        }
-
-        if (state.status == AuthStatus.error) {
+          context.go('/association-selection', extra: state.mobileContext);
+        } else if (state.status == AuthStatus.error) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: Colors.redAccent,
-              content: Text(state.errorMessage ?? "Erreur"),
+              backgroundColor: Theme.of(context).colorScheme.error,
+              content: Text(state.errorMessage ?? 'Erreur'),
             ),
           );
         }
       },
-      builder: (context, state) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(25),
-          child: Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(25),
-
-              /// 🎨 Glass effect optimisé (sans blur runtime)
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(0.85),
-                  Colors.white.withOpacity(0.75),
-                ],
+      builder: (context, state) => Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
               ),
-
-              /// 💡 Ombre douce
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 25,
-                  offset: const Offset(0, 15),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Image.asset(
+                  'assets/pngs/logo_multiasso.png',
+                  width: 190,
                 ),
-              ],
-
-              /// Bordure légère
-              border: Border.all(
-                color: Colors.white.withOpacity(0.4),
-                width: 1.2,
               ),
             ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  /// 🐠 Logo
-                  Image.asset(
-                    'assets/pngs/logo_asaspp.png',
-                    width: 120,
-                    filterQuality: FilterQuality.low, // ⚡ optimisation
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  const Text(
-                    "Connexion",
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  /// 📧 Email
-                  _buildTextField(
-                    controller: _emailController,
-                    hint: "Email",
-                    icon: Icons.mail_outline,
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  /// 🔒 Password
-                  _buildTextField(
-                    controller: _passwordController,
-                    hint: "Mot de passe",
-                    icon: Icons.lock_outline,
-                    isPassword: true,
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  /// 🔵 Bouton
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blueAccent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        elevation: 6,
+            const SizedBox(height: 20),
+            Text(
+              'Connexion',
+              style: Theme.of(context).textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            _field(
+              controller: _emailController,
+              hint: 'Adresse e-mail',
+              icon: Icons.mail_outline,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+            ),
+            const SizedBox(height: 16),
+            _field(
+              controller: _passwordController,
+              hint: 'Mot de passe',
+              icon: Icons.lock_outline,
+              obscure: !_passwordVisible,
+              autofillHints: const [AutofillHints.password],
+              suffixIcon: IconButton(
+                tooltip: _passwordVisible
+                    ? 'Masquer le mot de passe'
+                    : 'Afficher le mot de passe',
+                icon: Icon(
+                  _passwordVisible ? Icons.visibility_off : Icons.visibility,
+                ),
+                onPressed: () => setState(() {
+                  _passwordVisible = !_passwordVisible;
+                }),
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: state.status == AuthStatus.loading
+                    ? null
+                    : () => context.push(
+                        '/forgot-password',
+                        extra: _emailController.text.trim(),
                       ),
-                      onPressed: state.status == AuthStatus.loading
-                          ? null
-                          : () {
+                child: const Text('Mot de passe oublié ?'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: state.status == AuthStatus.loading
+                    ? null
+                    : () {
                         if (_formKey.currentState!.validate()) {
                           context.read<AuthCubit>().login(
-                            email:
-                            _emailController.text.trim(),
-                            password:
-                            _passwordController.text.trim(),
-                            preferredAssociationId: int.tryParse(
-                              GoRouterState.of(context).uri.queryParameters['associationId'] ?? '',
-                            ),
+                            email: _emailController.text.trim(),
+                            password: _passwordController.text,
                           );
                         }
                       },
-                      child: state.status == AuthStatus.loading
-                          ? const SizedBox(
+                child: state.status == AuthStatus.loading
+                    ? const SizedBox(
                         height: 22,
                         width: 22,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2.5,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
-                          : const Text(
-                        "Se connecter",
+                    : const Text(
+                        'Se connecter',
                         style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                  ),
-                ],
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildTextField({
+  Widget _field({
     required TextEditingController controller,
     required String hint,
     required IconData icon,
-    bool isPassword = false,
+    TextInputType? keyboardType,
+    Iterable<String>? autofillHints,
+    Widget? suffixIcon,
+    bool obscure = false,
   }) {
     return TextFormField(
       controller: controller,
-      obscureText: isPassword && !_showPassword,
-      style: const TextStyle(color: Colors.black87),
+      keyboardType: keyboardType,
+      autofillHints: autofillHints,
+      obscureText: obscure,
       validator: (value) =>
-      value == null || value.isEmpty ? "Champ requis" : null,
+          value == null || value.trim().isEmpty ? 'Champ requis' : null,
       decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white.withOpacity(0.7),
-        prefixIcon: Icon(icon, color: Colors.blueGrey),
-        suffixIcon: isPassword
-            ? IconButton(
-                tooltip: _showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe',
-                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
-                onPressed: () => setState(() => _showPassword = !_showPassword),
-              )
-            : null,
-        hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black45),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(30),
-          borderSide: BorderSide.none,
-        ),
+        labelText: hint,
+        prefixIcon: Icon(icon),
+        suffixIcon: suffixIcon,
+        contentPadding: const EdgeInsets.symmetric(vertical: 20),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

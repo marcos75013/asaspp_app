@@ -1,0 +1,382 @@
+import 'package:flutter/material.dart';
+import '../../../core/storage/auth_storage.dart';
+import '../../../core/theme/pulse_theme.dart';
+import '../data/academy_game_api.dart';
+import 'academy_game_frame.dart';
+
+class MissionImmersionPage extends StatefulWidget {
+  const MissionImmersionPage({
+    super.key,
+    required this.api,
+    this.season = false,
+    required this.preparation,
+    required this.preparationVersion,
+  });
+  final AcademyGameApi api;
+  final bool season;
+  final List<String> preparation;
+  final int preparationVersion;
+  @override
+  State<MissionImmersionPage> createState() => _MissionImmersionPageState();
+}
+
+class _MissionImmersionPageState extends State<MissionImmersionPage> {
+  List<String> path = [];
+  Json? result;
+  bool busy = false, changedClub = false;
+  List<String>? retry;
+  final scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    AuthStorage.associationChanges.addListener(_clubChanged);
+    _load([]);
+  }
+
+  void _clubChanged() => setState(() => changedClub = true);
+  @override
+  void dispose() {
+    AuthStorage.associationChanges.removeListener(_clubChanged);
+    scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(List<String> next) async {
+    if (busy || changedClub) return;
+    setState(() {
+      busy = true;
+      retry = null;
+    });
+    try {
+      final state = await widget.api.checkExercise(
+        widget.season ? 'season-immersion' : 'mission-immersion',
+        1,
+        {
+          'preparationVersion': widget.preparationVersion,
+          'preparationPath': widget.preparation,
+          'path': next,
+        },
+      );
+      if (!mounted || changedClub) return;
+      if (scroll.hasClients) scroll.jumpTo(0);
+      setState(() {
+        result = state;
+        path = next;
+      });
+    } catch (_) {
+      if (mounted) setState(() => retry = next);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _retryButton() => OutlinedButton.icon(
+    onPressed: busy ? null : () => _load(retry!),
+    icon: const Icon(Icons.refresh),
+    label: const Text('Connexion interrompue · Réessayer'),
+  );
+
+  @override
+  Widget build(BuildContext context) => AcademyGameFrame(
+    title: widget.season ? 'Première plongée de saison' : 'L’épave mystérieuse',
+    builder: _content,
+  );
+
+  Widget _content(BuildContext context) {
+    if (changedClub) {
+      return const Text('Le club actif a changé. Reviens à ton accueil.');
+    }
+    final theme = Theme.of(context);
+    final Json? scene = result?['scene'];
+    final journal = List<Json>.from(result?['journal'] ?? []);
+    return ListView(
+      controller: scroll,
+      padding: PulseTheme.pagePadding,
+      children: [
+        if (busy)
+          const LinearProgressIndicator(
+            semanticsLabel: 'Chargement de la scène',
+          ),
+        if (retry != null && result == null) _retryButton(),
+        if (result != null) ...[
+          AcademyGameIntro(
+            title: scene == null
+                ? 'Débriefing de la palanquée'
+                : scene['title'],
+            level: 'N3',
+            description: result!['plan'],
+          ),
+          const SizedBox(height: 16),
+          if (scene != null) ...[
+            AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              child: _DivePanel(
+                key: ValueKey(path.length),
+                scene: scene,
+                season: widget.season,
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (journal.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(journal.last['consequence']),
+              ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    scene['event'],
+                    style: const TextStyle(fontSize: 18, height: 1.4),
+                  ),
+                ),
+              ),
+            ),
+            for (final option in List<Json>.from(scene['options']))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.all(16),
+                  ),
+                  onPressed: busy ? null : () => _load([...path, option['id']]),
+                  child: Text(option['label'], textAlign: TextAlign.center),
+                ),
+              ),
+            if (retry != null) ...[const SizedBox(height: 12), _retryButton()],
+          ] else ...[
+            Text(
+              switch (result!['outcome']) {
+                'REVIEW' => 'Décision à revoir',
+                'INTERRUPTED' => 'Interruption prudente',
+                _ => 'Retour de la palanquée confirmé',
+              },
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
+            const SizedBox(height: 12),
+            for (final note in journal)
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        note['phase'],
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Text(note['decision']),
+                      const SizedBox(height: 6),
+                      Text(note['consequence']),
+                      if (note['revision'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text('À réviser · ${note['revision']}'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            FilledButton.icon(
+              onPressed: busy ? null : () => _load([]),
+              icon: const Icon(Icons.replay),
+              label: const Text('Rejouer avec ce plan'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Revenir à la préparation'),
+            ),
+            if (retry != null) ...[const SizedBox(height: 12), _retryButton()],
+          ],
+          const SizedBox(height: 12),
+          const AcademyGameLesson(
+            title: 'Relire la décision de la palanquée',
+            paragraphs: [
+              'Relis le plan choisi au briefing et distingue la situation observée de la décision prise ensemble.',
+              'Les valeurs affichées font partie du scénario. Le débrief relie chaque conséquence au choix qui l’a déclenchée.',
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Données fictives · Revue pédagogique en attente.',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _DivePanel extends StatelessWidget {
+  const _DivePanel({super.key, required this.scene, required this.season});
+  final bool season;
+  final Json scene;
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(20),
+    child: ColoredBox(
+      color: const Color(0xff103748),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: SizedBox(
+              width: double.infinity,
+              height: 130,
+              child: CustomPaint(painter: _SitePainter(scene['depth'], season)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: DefaultTextStyle(
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+              child: Wrap(
+                spacing: 18,
+                runSpacing: 8,
+                children: [
+                  _reading('Profondeur ${scene['depth']} m', Icons.height),
+                  _reading('Temps ${scene['minutes']} min', Icons.schedule),
+                  _reading(
+                    'Pression mini ${scene['lowestPressure']} bar',
+                    Icons.speed,
+                  ),
+                  Text('Repère · ${scene['landmark']}'),
+                  if (scene['heading'] != null)
+                    Text('Compas · ${scene['heading']}°'),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _reading(String label, IconData icon) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0xff174859),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: const Color(0xff70ecda)),
+          const SizedBox(width: 8),
+          Flexible(child: Text(label)),
+        ],
+      ),
+    ),
+  );
+}
+
+// A cross section of the fictional site. The three divers move together at the scripted depth.
+class _SitePainter extends CustomPainter {
+  const _SitePainter(this.depth, this.season);
+  final bool season;
+  final int depth;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 400, size.height / 130);
+    const sea = Rect.fromLTWH(0, 0, 400, 130);
+    final brush = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xff18798b), Color(0xff0a2439)],
+      ).createShader(sea);
+    canvas.drawRect(sea, brush);
+    brush.shader = null;
+    canvas.drawLine(
+      const Offset(90, 14),
+      const Offset(90, 116),
+      brush
+        ..color = const Color(0xff83bbc1)
+        ..strokeWidth = 2,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(56, 8)
+        ..lineTo(112, 8)
+        ..lineTo(101, 18)
+        ..lineTo(66, 18)
+        ..close(),
+      brush..color = const Color(0xffffd18a),
+    );
+    if (season) {
+      for (var i = 0; i < 4; i++) {
+        canvas.drawOval(
+          Rect.fromLTWH(240.0 + i * 35, 95 - i * 3.0, 45, 28),
+          brush..color = const Color(0xff417e83),
+        );
+      }
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(250, 102)
+          ..lineTo(362, 96)
+          ..lineTo(345, 117)
+          ..lineTo(263, 120)
+          ..close(),
+        brush..color = const Color(0xff6a969d),
+      );
+      canvas.drawRect(const Rect.fromLTWH(285, 84, 38, 17), brush);
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 114)
+        ..quadraticBezierTo(80, 100, 169, 121)
+        ..quadraticBezierTo(242, 111, 316, 117)
+        ..lineTo(400, 110)
+        ..lineTo(400, 130)
+        ..lineTo(0, 130)
+        ..close(),
+      brush..color = const Color(0xff184751),
+    );
+    for (var i = 0; i < 3; i++) {
+      if (depth == 0) {
+        final x = 70.0 + 13 * i;
+        canvas.drawCircle(
+          Offset(x, 3),
+          2.5,
+          brush..color = const Color(0xfff8ca9e),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(x - 3, 5, 6, 3),
+          brush..color = const Color(0xff6ce3d0),
+        );
+        continue;
+      }
+      final x = 115.0 + i * 35, y = 18.0 + depth * 3.7 + (i.isOdd ? 5 : 0);
+      canvas.drawOval(
+        Rect.fromLTWH(x, y, 17, 7),
+        brush..color = const Color(0xff6ce3d0),
+      );
+      canvas.drawCircle(
+        Offset(x + 20, y + 1),
+        4,
+        brush..color = const Color(0xfff8ca9e),
+      );
+      canvas.drawLine(
+        Offset(x + 2, y + 4),
+        Offset(x - 10, y + 8),
+        brush
+          ..color = const Color(0xff95bcff)
+          ..strokeWidth = 3,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_SitePainter oldDelegate) =>
+      oldDelegate.depth != depth || oldDelegate.season != season;
+}

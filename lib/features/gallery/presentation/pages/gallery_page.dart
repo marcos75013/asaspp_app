@@ -1,63 +1,108 @@
+import '../../../notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../../notifications/presentation/pages/club_alerts_pages.dart';
+import '../../../../core/theme/pulse_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:intl/intl.dart';
-import 'package:shimmer/shimmer.dart';
-import '../../data/models/gallery_mock_data.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
 import '../../data/models/gallery_model.dart';
+import '../../data/services/gallery_repository.dart';
+import '../../data/services/mobile_gallery_api_service.dart';
+import '../widgets/album_cover.dart';
 import 'gallery_detail_page.dart';
 
 class GalleryPage extends StatefulWidget {
-  const GalleryPage({super.key});
+  final GalleryRepository? repository;
+
+  final MobileAssociationModel? association;
+  final ClubAlertsCubit? alerts;
+
+  const GalleryPage({
+    super.key,
+    this.repository,
+    this.association,
+    this.alerts,
+  });
 
   @override
   State<GalleryPage> createState() => _GalleryPageState();
 }
 
 class _GalleryPageState extends State<GalleryPage> {
+  final _search = TextEditingController();
   String searchQuery = '';
   DateTimeRange? selectedRange;
   String selectedType = 'Tous';
   bool isLoading = true;
+  String? errorMessage;
+  List<GalleryModel> galleries = const [];
 
-  final List<String> types = [
+  List<String> get types => [
     'Tous',
-    'Mer',
-    'Fosse',
-    'Carrière',
-    'Nuit',
-    'Apéro'
+    ...{for (final gallery in galleries) gallery.type}.toList()..sort(),
   ];
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 800), () {
-      setState(() => isLoading = false);
+    unawaited(loadGalleries());
+  }
+
+  Future<void> loadGalleries() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+      galleries = const [];
     });
+
+    try {
+      final repository =
+          widget.repository ??
+          MobileGalleryApiService(ApiClient(AuthStorage()));
+      final albums = await repository.getPublishedAlbums();
+      if (!mounted) return;
+      setState(() {
+        galleries = albums;
+        if (!types.contains(selectedType)) selectedType = 'Tous';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => errorMessage = 'Impossible de charger les albums.');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   List<GalleryModel> get filteredGalleries {
-    return mockGalleries.where((gallery) {
-      final matchesName =
-      gallery.title.toLowerCase().contains(searchQuery.toLowerCase());
+    return galleries.where((gallery) {
+      final matchesName = gallery.title.toLowerCase().contains(
+        searchQuery.toLowerCase(),
+      );
 
       final matchesType =
           selectedType == 'Tous' || gallery.type == selectedType;
 
-      final matchesDate = selectedRange == null ||
+      final matchesDate =
+          selectedRange == null ||
           (gallery.date.isAfter(
-              selectedRange!.start.subtract(const Duration(days: 1))) &&
+                selectedRange!.start.subtract(const Duration(days: 1)),
+              ) &&
               gallery.date.isBefore(
-                  selectedRange!.end.add(const Duration(days: 1))));
+                selectedRange!.end.add(const Duration(days: 1)),
+              ));
 
       return matchesName && matchesDate && matchesType;
-    }).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    }).toList()..sort((a, b) => b.date.compareTo(a.date));
   }
 
-  bool isNew(GalleryModel gallery) {
-    return DateTime.now().difference(gallery.date).inDays <= 30;
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> pickDateRange() async {
@@ -66,34 +111,16 @@ class _GalleryPageState extends State<GalleryPage> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
       initialDateRange: selectedRange,
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: Color(0xFF005C97), // bleu sélection
-              onPrimary: Colors.white,
-              surface: Color(0xFF002B4F), // fond calendrier
-              onSurface: Colors.white,
-            ),
-            dialogBackgroundColor: const Color(0xFF001F3F),
-            textButtonTheme: TextButtonThemeData(
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-              ),
-            ),
-          ),
-          child: child!,
-        );
-      },
+      builder: (context, child) => Theme(data: _pulse, child: child!),
     );
 
-    if (range != null) {
+    if (mounted && range != null) {
       setState(() => selectedRange = range);
     }
   }
 
-
   void resetFilters() {
+    _search.clear();
     setState(() {
       searchQuery = '';
       selectedRange = null;
@@ -101,122 +128,124 @@ class _GalleryPageState extends State<GalleryPage> {
     });
   }
 
+  ThemeData get _pulse => PulseTheme.build(Theme.of(context).brightness);
+  ColorScheme get _colors => _pulse.colorScheme;
+
   @override
   Widget build(BuildContext context) {
     final galleries = filteredGalleries;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Image.asset(
-              'assets/pngs/logo_asaspp.png',
-              height: 40,
-              errorBuilder: (_, __, ___) =>
-              const Icon(Icons.image_not_supported),
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                "On s'éclate à l'Asaspp",
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+    return Theme(
+      data: _pulse,
+      child: Scaffold(
+        appBar: PulsePageHeader(
+          title: 'Galerie',
+          associationName: widget.association?.associationName,
+          logoUrl: widget.association?.logoUrl,
+          backLabel: 'Retour au club',
+          actions: [ClubAlertsAction(alerts: widget.alerts)],
         ),
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color(0xFF001F3F),
-              Color(0xFF003B6F),
-              Color(0xFF005C97),
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-
-              /// FILTER BAR
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 12),
-                  child: Column(
-                    children: [
-                      buildSearchField(),
-                      const SizedBox(height: 12),
-                      buildFiltersRow(),
-                    ],
-                  ),
-                ),
-              ),
-
-              /// RESULT COUNT
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 20),
-                  child: AnimatedSwitcher(
-                    duration:
-                    const Duration(milliseconds: 300),
-                    child: Text(
-                      "${galleries.length} sortie(s)",
-                      key: ValueKey(galleries.length),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                      ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: loadGalleries,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: PulseTheme.pagePadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const PulseGradientHeading(
+                          prefix: 'Nos',
+                          accent: 'souvenirs',
+                        ),
+                        const SizedBox(height: 12),
+                        buildSearchField(),
+                        const SizedBox(height: 10),
+                        buildFiltersRow(),
+                      ],
                     ),
                   ),
                 ),
-              ),
-
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 12),
-              ),
-
-              /// GRID
-              isLoading
-                  ? SliverFillRemaining(child: buildShimmer())
-                  : SliverPadding(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 16),
-                sliver: SliverMasonryGrid.count(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 16,
-                  crossAxisSpacing: 16,
-                  childCount: galleries.length,
-                  itemBuilder: (context, index) {
-                    final gallery = galleries[index];
-
-                    return TweenAnimationBuilder(
-                      duration: Duration(
-                          milliseconds:
-                          350 + index * 80),
-                      tween: Tween(
-                          begin: 0.8, end: 1.0),
-                      builder:
-                          (context, value, child) {
-                        return Transform.scale(
-                          scale: value,
-                          child: Opacity(
-                            opacity: value,
-                            child: child,
+                if (isLoading)
+                  const SliverToBoxAdapter(
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (errorMessage case final error?)
+                  SliverToBoxAdapter(
+                    child: ListTile(
+                      title: Text(error),
+                      trailing: TextButton(
+                        onPressed: loadGalleries,
+                        child: const Text('Réessayer'),
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Les albums',
+                              style: _pulse.textTheme.titleLarge?.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                        );
-                      },
-                      child:
-                      buildGalleryCard(gallery),
-                    );
-                  },
-                ),
-              ),
-            ],
+                          Text(
+                            '${galleries.length} album${galleries.length == 1 ? '' : 's'}',
+                            style: TextStyle(color: _colors.primary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (galleries.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: PulseTheme.pagePadding,
+                        child: Text(
+                          this.galleries.isEmpty
+                              ? 'Aucun album publié.'
+                              : 'Aucun album ne correspond aux filtres.',
+                        ),
+                      ),
+                    )
+                  else ...[
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      sliver: SliverToBoxAdapter(
+                        child: buildGalleryCard(galleries.first, 2),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: SliverGrid.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: 1.35,
+                            ),
+                        itemCount: galleries.length - 1,
+                        itemBuilder: (context, index) => buildGalleryCard(
+                          galleries[index + 1],
+                          1.35,
+                          useThumbnail: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -229,31 +258,31 @@ class _GalleryPageState extends State<GalleryPage> {
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(30),
+        color: _colors.surface,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: searchQuery.isNotEmpty
-              ? Colors.white.withOpacity(0.4)
-              : Colors.white.withOpacity(0.15),
+              ? _colors.primary
+              : _colors.outlineVariant,
         ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.search,
-              color: Colors.white70, size: 18),
+          Icon(Icons.search, color: _colors.onSurfaceVariant, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
-              style: const TextStyle(
-                  color: Colors.white, fontSize: 14),
-              decoration: const InputDecoration(
+              controller: _search,
+              style: TextStyle(color: _colors.onSurface, fontSize: 14),
+              decoration: InputDecoration(
                 hintText: 'Rechercher une sortie',
                 hintStyle: TextStyle(
-                    color: Colors.white54, fontSize: 14),
+                  color: _colors.onSurfaceVariant,
+                  fontSize: 14,
+                ),
                 border: InputBorder.none,
               ),
-              onChanged: (value) =>
-                  setState(() => searchQuery = value),
+              onChanged: (value) => setState(() => searchQuery = value),
             ),
           ),
         ],
@@ -268,10 +297,10 @@ class _GalleryPageState extends State<GalleryPage> {
         const SizedBox(width: 10),
         Expanded(flex: 3, child: buildDateButton()),
         const SizedBox(width: 8),
-        GestureDetector(
-          onTap: resetFilters,
-          child: const Icon(Icons.refresh,
-              color: Colors.white70, size: 18),
+        IconButton(
+          onPressed: resetFilters,
+          tooltip: 'Réinitialiser les filtres',
+          icon: const Icon(Icons.refresh),
         ),
       ],
     );
@@ -282,26 +311,32 @@ class _GalleryPageState extends State<GalleryPage> {
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08),
+        color: _colors.surface,
         borderRadius: BorderRadius.circular(25),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: selectedType,
-          dropdownColor: const Color(0xFF003B6F),
-          icon: const Icon(Icons.keyboard_arrow_down,
-              color: Colors.white70, size: 18),
+          dropdownColor: _colors.surface,
+          icon: Icon(
+            Icons.keyboard_arrow_down,
+            color: _colors.onSurfaceVariant,
+            size: 18,
+          ),
           isExpanded: true,
-          style:
-          const TextStyle(color: Colors.white, fontSize: 13),
+          style: _pulse.textTheme.labelLarge?.copyWith(
+            color: _colors.onSurface,
+            fontSize: 13,
+          ),
           items: types
-              .map((type) => DropdownMenuItem<String>(
-            value: type,
-            child: Text(type),
-          ))
+              .map(
+                (type) => DropdownMenuItem<String>(
+                  value: type,
+                  child: Text(type, overflow: TextOverflow.ellipsis),
+                ),
+              )
               .toList(),
-          onChanged: (value) =>
-              setState(() => selectedType = value!),
+          onChanged: (value) => setState(() => selectedType = value!),
         ),
       ),
     );
@@ -313,25 +348,26 @@ class _GalleryPageState extends State<GalleryPage> {
       onTap: pickDateRange,
       child: Container(
         height: 42,
-        padding:
-        const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.08),
+          color: _colors.surface,
           borderRadius: BorderRadius.circular(25),
         ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today,
-                size: 15, color: Colors.white70),
+            Icon(
+              Icons.calendar_today,
+              size: 15,
+              color: _colors.onSurfaceVariant,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 selectedRange == null
                     ? 'Période'
                     : "${DateFormat('dd/MM').format(selectedRange!.start)} - "
-                    "${DateFormat('dd/MM/yyyy').format(selectedRange!.end)}",
-                style: const TextStyle(
-                    color: Colors.white, fontSize: 13),
+                          "${DateFormat('dd/MM/yyyy').format(selectedRange!.end)}",
+                style: TextStyle(color: _colors.onSurface, fontSize: 13),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -341,109 +377,23 @@ class _GalleryPageState extends State<GalleryPage> {
     );
   }
 
-  Widget buildGalleryCard(GalleryModel gallery) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                GalleryDetailPage(gallery: gallery),
-          ),
-        );
-      },
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            Image.asset(
-              gallery.coverImage,
-              fit: BoxFit.cover,
-              height: 220,
-              width: double.infinity,
-            ),
-            Container(
-              height: 220,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: [
-                    Colors.black87,
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              top: 14,
-              left: 14,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius:
-                  BorderRadius.circular(12),
-                ),
-                child: Text(
-                  DateFormat('dd MMM yyyy')
-                      .format(gallery.date),
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11),
-                ),
-              ),
-            ),
-
-            if (isNew(gallery))
-              Positioned(
-                top: 14,
-                right: 14,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.green,
-                    borderRadius:
-                    BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    "Nouveau",
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 11),
-                  ),
-                ),
-              ),
-            Positioned(
-              bottom: 16,
-              left: 16,
-              child: Text(
-                gallery.title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+  Widget buildGalleryCard(
+    GalleryModel gallery,
+    double aspectRatio, {
+    bool useThumbnail = false,
+  }) => AlbumCover(
+    album: gallery,
+    aspectRatio: aspectRatio,
+    showPhotoCount: true,
+    useThumbnail: useThumbnail,
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GalleryDetailPage(
+          gallery: gallery,
+          association: widget.association,
+          alerts: widget.alerts,
         ),
       ),
-    );
-  }
-
-  Widget buildShimmer() {
-    return Center(
-      child: Shimmer.fromColors(
-        baseColor: Colors.white12,
-        highlightColor: Colors.white24,
-        child: Container(
-          height: 200,
-          width: 200,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

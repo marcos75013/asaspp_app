@@ -1,20 +1,22 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/config/api_config.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/theme/pulse_theme.dart';
+import '../../../context/cubit/context_cubit.dart';
+import '../../../events/presentation/pages/training_detail_page.dart';
 import '../../data/models/next_event_model.dart';
 import '../cubit/home_cubit.dart';
-import '../cubit/home_state.dart';
-import '../widgets/triangle_clipper.dart';
 
 class NextDiveCard extends StatefulWidget {
-  final DiveType type;
+  final NextEventModel event;
   final bool highlighted;
 
   const NextDiveCard({
     super.key,
-    required this.type,
+    required this.event,
     this.highlighted = false,
   });
 
@@ -36,10 +38,7 @@ class _NextDiveCardState extends State<NextDiveCard>
       duration: const Duration(milliseconds: 450),
     );
 
-    _fade = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    );
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
 
     _slide = Tween<Offset>(
       begin: const Offset(0, 0.05),
@@ -55,212 +54,257 @@ class _NextDiveCardState extends State<NextDiveCard>
     super.dispose();
   }
 
+  void _openEvent() {
+    final association = context
+        .read<ContextCubit?>()
+        ?.state
+        .context
+        ?.currentAssociation;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TrainingDetailPage(
+          training: widget.event,
+          isEvent: true,
+          association: association,
+          apiClient: ApiClient(AuthStorage()),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<HomeCubit, HomeState>(
-      builder: (context, state) {
-        final event = state.nextEvents[widget.type];
-        if (event == null) return const SizedBox();
+    final event = widget.event;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
-        return FadeTransition(
-          opacity: _fade,
-          child: SlideTransition(
-            position: _slide,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(
+        position: _slide,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Material(
+                child: InkWell(
+                  onTap: _openEvent,
+                  child: Ink(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
 
-                      /// 🎨 Glass effect optimisé (SANS blur)
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withOpacity(0.95),
-                          Colors.white.withOpacity(0.85),
-                        ],
-                      ),
-
+                      color: colors.surface,
                       border: Border.all(
-                        color: const Color(0xFFD4AF37)
-                            .withOpacity(widget.highlighted ? 0.9 : 0.5),
-                        width: widget.highlighted ? 2 : 1.5,
+                        color: widget.highlighted
+                            ? colors.primary
+                            : colors.outlineVariant,
                       ),
-
-                      boxShadow: widget.highlighted
-                          ? [
-                        BoxShadow(
-                          color: const Color(0xFFD4AF37)
-                              .withOpacity(0.25),
-                          blurRadius: 16,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                          : [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
                     ),
-                    child: Stack(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        /// ───── CONTENU ─────
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              event.site,
-                              style: AppTextStyles.headline.copyWith(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
+                        _banner(event),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                event.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            _InfoLine(
-                              icon: Icons.calendar_today,
-                              text: event.date,
-                            ),
-                            const SizedBox(height: 6),
-                            _InfoLine(
-                              icon: Icons.access_time,
-                              text: event.time,
-                            ),
-                            const SizedBox(height: 16),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _MiniActionButton(
-                                    label: 'Je viens',
-                                    icon: Icons.check,
-                                    color: Colors.green,
-                                    selected: event.participation ==
-                                        ParticipationStatus.going,
-                                    onTap: () => context
-                                        .read<HomeCubit>()
-                                        .setParticipation(
-                                      widget.type,
-                                      ParticipationStatus.going,
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 4,
+                                children: [
+                                  if (event.site.trim().isNotEmpty)
+                                    _InfoLine(
+                                      icon: Icons.location_on_outlined,
+                                      text: event.site,
+                                    ),
+                                  _InfoLine(
+                                    icon: Icons.access_time,
+                                    text: event.time,
+                                  ),
+                                ],
+                              ),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  foregroundColor: _eventAccent(theme),
+                                ),
+                                onPressed: _openEvent,
+                                icon: const Icon(
+                                  Icons.group_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  '${event.goingCount} participant(s)',
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _MiniActionButton(
+                                      label: 'Je viens',
+                                      icon: Icons.check,
+                                      selectedColor:
+                                          PulseTheme.attendancePresent,
+                                      selected:
+                                          event.participation ==
+                                          ParticipationStatus.going,
+                                      onTap: () => context
+                                          .read<HomeCubit>()
+                                          .setParticipation(
+                                            event.id,
+                                            ParticipationStatus.going,
+                                          ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _MiniActionButton(
-                                    label: 'Peut-être',
-                                    icon: Icons.help_outline,
-                                    color: Colors.orange,
-                                    selected: event.participation ==
-                                        ParticipationStatus.maybe,
-                                    onTap: () => context
-                                        .read<HomeCubit>()
-                                        .setParticipation(
-                                      widget.type,
-                                      ParticipationStatus.maybe,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _MiniActionButton(
+                                      label: 'Peut-être',
+                                      icon: Icons.help_outline,
+                                      selectedColor: PulseTheme.attendanceMaybe,
+                                      selected:
+                                          event.participation ==
+                                          ParticipationStatus.maybe,
+                                      onTap: () => context
+                                          .read<HomeCubit>()
+                                          .setParticipation(
+                                            event.id,
+                                            ParticipationStatus.maybe,
+                                          ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _MiniActionButton(
-                                    label: 'Non',
-                                    icon: Icons.close,
-                                    color: Colors.red,
-                                    selected: event.participation ==
-                                        ParticipationStatus.notGoing,
-                                    onTap: () => context
-                                        .read<HomeCubit>()
-                                        .setParticipation(
-                                      widget.type,
-                                      ParticipationStatus.notGoing,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _MiniActionButton(
+                                      label: 'Non',
+                                      icon: Icons.close,
+                                      selectedColor:
+                                          PulseTheme.attendanceAbsent,
+                                      selected:
+                                          event.participation ==
+                                          ParticipationStatus.notGoing,
+                                      onTap: () => context
+                                          .read<HomeCubit>()
+                                          .setParticipation(
+                                            event.id,
+                                            ParticipationStatus.notGoing,
+                                          ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-
-                        /// ───── IMAGE TRIANGLE ─────
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: ClipPath(
-                            clipper: TopRightTriangleClipper(),
-                            child: Stack(
-                              children: [
-                                Image.asset(
-                                  _imageForDiveType(event.diveType),
-                                  width: 96,
-                                  height: 96,
-                                  fit: BoxFit.cover,
-                                  filterQuality: FilterQuality.low, // ⚡ important
-                                ),
-                                Container(
-                                  width: 96,
-                                  height: 96,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topRight,
-                                      end: Alignment.bottomLeft,
-                                      colors: [
-                                        Colors.black.withOpacity(0.5),
-                                        Colors.transparent,
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 8,
-                                  right: 8,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                    CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        _labelForDiveType(event.diveType)
-                                            .toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.6,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Icon(
-                                        _iconForDiveType(event.diveType),
-                                        color: Colors.white,
-                                        size: 18,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _banner(NextEventModel event) {
+    final url = event.categoryImageUrl?.trim();
+    return SizedBox(
+      height: 106,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url != null && url.isNotEmpty)
+            Image.network(
+              const ApiConfig().resolveUrl(url),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _fallbackImage(event.diveType),
+            )
+          else
+            _fallbackImage(event.diveType),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black87],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      _iconForDiveType(event.diveType),
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        (event.category.isEmpty ? 'Événement' : event.category)
+                            .toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: Colors.white),
+                  ],
+                ),
+                Text(
+                  event.date,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
               ],
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
+  }
+
+  Widget _fallbackImage(DiveType type) {
+    if (type == DiveType.autre) {
+      return const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1267FF), Color(0xFF413088)],
+          ),
+        ),
+      );
+    }
+    return Image.asset(_imageForDiveType(type), fit: BoxFit.cover);
   }
 
   String _imageForDiveType(DiveType type) {
     switch (type) {
+      case DiveType.autre:
       case DiveType.mer:
         return 'assets/pngs/mer.png';
       case DiveType.piscine:
@@ -283,6 +327,8 @@ class _NextDiveCardState extends State<NextDiveCard>
 
 IconData _iconForDiveType(DiveType type) {
   switch (type) {
+    case DiveType.autre:
+      return Icons.event;
     case DiveType.mer:
       return Icons.waves;
     case DiveType.fosse:
@@ -299,46 +345,32 @@ IconData _iconForDiveType(DiveType type) {
   }
 }
 
-String _labelForDiveType(DiveType type) {
-  switch (type) {
-    case DiveType.mer:
-      return 'Mer';
-    case DiveType.fosse:
-      return 'Fosse';
-    case DiveType.piscine:
-      return 'Piscine';
-    case DiveType.carriere:
-      return 'Carrière';
-    case DiveType.apero:
-      return 'Apéro';
-    case DiveType.formation:
-      return 'Formation';
-    case DiveType.stage:
-      return 'Stage';
-  }
-}
-
 /// ───── INFOLINE ─────
 class _InfoLine extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _InfoLine({
-    required this.icon,
-    required this.text,
-  });
+  const _InfoLine({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16),
+        Icon(
+          icon,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 8),
         Flexible(
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -350,44 +382,44 @@ class _InfoLine extends StatelessWidget {
 class _MiniActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
-  final Color color;
+  final Color selectedColor;
   final bool selected;
   final VoidCallback onTap;
 
   const _MiniActionButton({
     required this.label,
     required this.icon,
-    required this.color,
+    required this.selectedColor,
     required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? color.withOpacity(0.2) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color),
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: selected
+              ? PulseTheme.onAttendanceSelection
+              : colors.onSurface,
+          backgroundColor: selected ? selectedColor : colors.surface,
+          side: BorderSide(color: selected ? selectedColor : colors.outline),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Icon(icon, size: 16),
+              const SizedBox(width: 4),
+              Text(label),
             ],
           ),
         ),
@@ -395,3 +427,7 @@ class _MiniActionButton extends StatelessWidget {
     );
   }
 }
+
+Color _eventAccent(ThemeData theme) => theme.brightness == Brightness.dark
+    ? const Color(0xFF80E4D4)
+    : const Color(0xFF006A60);

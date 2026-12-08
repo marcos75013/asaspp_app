@@ -1,589 +1,305 @@
+import '../../../../core/theme/pulse_theme.dart';
 import 'package:flutter/material.dart';
 
-class AboutUsPage extends StatelessWidget {
-  const AboutUsPage({super.key});
+import '../../../../core/widgets/member_avatar.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/auth_storage.dart';
+import '../../../../core/widgets/pulse_gradient_heading.dart';
+import '../../../../core/widgets/pulse_page_header.dart';
+import '../../../context/data/models/mobile_association_model.dart';
+import '../../data/models/association_about.dart';
+import '../../data/services/association_about_repository.dart';
+import '../../../user/data/profile_updates.dart';
+
+class AboutUsPage extends StatefulWidget {
+  final AssociationAboutRepository? repository;
+  final MobileAssociationModel? association;
+  const AboutUsPage({super.key, this.repository, this.association});
+
+  @override
+  State<AboutUsPage> createState() => _AboutUsPageState();
+}
+
+class _AboutUsPageState extends State<AboutUsPage> {
+  late final AssociationAboutRepository _repository =
+      widget.repository ?? AssociationAboutApiService(ApiClient(AuthStorage()));
+  AssociationAbout? _about;
+  _DirectoryTab _tab = _DirectoryTab.bureau;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    profileUpdates.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    profileUpdates.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _about = null;
+    });
+    try {
+      final about = await _repository.load();
+      if (mounted) setState(() => _about = about);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Impossible de charger la présentation.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  static IconData? _icon(String value) => switch (value) {
+    'HEART' => Icons.favorite,
+    'GROUP' => Icons.groups,
+    'SHIELD' => Icons.shield,
+    'STAR' => Icons.star,
+    'LEAF' => Icons.eco,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      body: Stack(
-        children: [
-          /// 🌊 BACKGROUND IMAGE
-          Positioned.fill(
-            child: Image.asset(
-              'assets/pngs/bg_mer.png',
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.low,
-            ),
-          ),
-
-          /// 🌫️ OVERLAY GRADIENT
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.blue.shade900.withOpacity(0.4),
-                    Colors.black.withOpacity(0.65),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          /// 📜 CONTENT
-          SafeArea(
-            child: SingleChildScrollView(
+    final theme = PulseTheme.build(Theme.of(context).brightness);
+    final colors = theme.colorScheme;
+    final about = _about;
+    final presentation = about?.presentation;
+    final title = presentation?.title.trim() ?? '';
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        appBar: PulsePageHeader(
+          title: 'À propos',
+          associationName:
+              widget.association?.associationName ?? about?.associationName,
+          logoUrl: widget.association?.logoUrl ?? about?.logoUrl,
+        ),
+        body: SafeArea(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  /// 🧭 HEADER
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      ),
-                      Expanded(
-                        child: Text(
-                          'Qui sommes-nous',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Image.asset(
-                        'assets/pngs/logo_asaspp.png',
-                        height: 70,
-                        filterQuality: FilterQuality.low,
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  _GlassCard(
-                    child: Text(
-                      'Une association de passionnés de plongée, '
-                          'unis par l’envie de partager des moments uniques '
-                          'sous l’eau et hors de l’eau.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  _GlassCard(
+              children: [
+                if (title.isEmpty || title == 'Qui sommes-nous')
+                  const PulseGradientHeading(
+                    prefix: 'Qui',
+                    accent: 'sommes-nous',
+                  )
+                else
+                  PulseGradientHeading(accent: title),
+                const SizedBox(height: 16),
+                if (_loading) const Center(child: CircularProgressIndicator()),
+                if (_error != null)
+                  _AboutCard(
                     child: Column(
-                      children: const [
-                        _GlassValue(
-                          icon: Icons.favorite,
-                          title: 'Passion',
-                          text: 'La plongée est au cœur de notre ADN.',
-                        ),
-                        _GlassValue(
-                          icon: Icons.groups,
-                          title: 'Esprit de groupe',
-                          text: 'Convivialité, entraide et bonne humeur.',
-                        ),
-                        _GlassValue(
-                          icon: Icons.shield,
-                          title: 'Sécurité',
-                          text: 'Encadrement sérieux et respect des règles.',
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  _GlassCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Ce que nous faisons',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.lightBlueAccent,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          _error!,
+                          style: TextStyle(color: colors.onSurface),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '• Sorties en mer\n'
-                              '• Entraînements piscine\n'
-                              '• Formations & niveaux\n'
-                              '• Événements et apéros club',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.white70,
-                            height: 1.6,
-                          ),
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Réessayer'),
                         ),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 32),
-
-                  _GlassCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Organigramme',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.lightBlueAccent,
-                            fontWeight: FontWeight.bold,
+                if (!_loading && _error == null && about != null) ...[
+                  if (presentation!.configured &&
+                      presentation.introduction.isNotEmpty) ...[
+                    _AboutCard(
+                      child: Text(
+                        presentation.introduction,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (!presentation.configured) ...[
+                    _AboutCard(
+                      child: Text(
+                        'La présentation de cette association n’est pas encore disponible.',
+                        style: TextStyle(color: colors.onSurface),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (presentation.configured &&
+                      presentation.values.isNotEmpty) ...[
+                    _AboutCard(
+                      child: Column(
+                        children: [
+                          for (final value in presentation.values)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (_icon(value.icon) case final icon?) ...[
+                                    Icon(icon, color: colors.onSurface),
+                                    const SizedBox(width: 12),
+                                  ],
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          value.title,
+                                          style: TextStyle(
+                                            color: colors.onSurface,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          value.text,
+                                          style: TextStyle(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (presentation.configured &&
+                      presentation.activities.isNotEmpty) ...[
+                    _AboutCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Ce que nous faisons',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: colors.primary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _OrgButton(
-                                label: 'Direction',
-                                onTap: () => _openOrgModal(
-                                  context,
-                                  title: 'Direction',
-                                  members: _directionMembers,
-                                ),
+                          const SizedBox(height: 12),
+                          for (final activity in presentation.activities)
+                            Text(
+                              '• $activity',
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                height: 1.6,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _OrgButton(
-                                label: 'Moniteurs',
-                                onTap: () => _openOrgModal(
-                                  context,
-                                  title: 'Moniteurs',
-                                  members: _moniteurMembers,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  Text('Organigramme', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  DefaultTabController(
+                    length: _DirectoryTab.values.length,
+                    initialIndex: _tab.index,
+                    child: TabBar(
+                      labelPadding: EdgeInsets.zero,
+                      onTap: (index) =>
+                          setState(() => _tab = _DirectoryTab.values[index]),
+                      tabs: [
+                        for (final tab in _DirectoryTab.values)
+                          Tab(text: tab.label),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 12),
+                  ..._people(about),
                 ],
-              ),
+                const SizedBox(height: 40),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-}
-void _openOrgModal(
-    BuildContext context, {
-      required String title,
-      required List<_OrgMember> members,
-    }) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) {
-      return DraggableScrollableSheet(
-        initialChildSize: 0.65,
-        minChildSize: 0.45,
-        maxChildSize: 0.9,
-        builder: (context, controller) {
-          return ClipRRect(
-            borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(28)),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(28)),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.97),
-                    Colors.white.withOpacity(0.9),
-                  ],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.25),
-                    blurRadius: 30,
-                    offset: const Offset(0, -10),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 12),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade400,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: ListView.separated(
-                      controller: controller,
-                      padding: const EdgeInsets.all(16),
-                      itemCount: members.length,
-                      separatorBuilder: (_, __) =>
-                      const SizedBox(height: 12),
-                      itemBuilder: (_, index) =>
-                          _MemberTile(member: members[index]),
-                    ),
-                  ),
-                ],
-              ),
+
+  Iterable<Widget> _people(AssociationAbout about) sync* {
+    final roles = <int, Set<String>>{};
+    if (_tab != _DirectoryTab.members) {
+      final sectionId = _tab == _DirectoryTab.bureau ? 'BUREAU' : 'ENCADREMENT';
+      for (final section in about.displaySections.where(
+        (s) => s.id == sectionId,
+      )) {
+        for (final position in section.orderedPositions) {
+          final id = position.membershipId;
+          if (id != null && about.members.containsKey(id)) {
+            roles.putIfAbsent(id, () => <String>{}).add(position.title);
+          }
+        }
+      }
+    }
+    final ids = _tab == _DirectoryTab.members ? about.members.keys : roles.keys;
+    if (ids.isEmpty) {
+      yield Text(_tab.emptyMessage);
+    }
+    for (final id in ids) {
+      final member = about.members[id]!;
+      final level = member.level;
+      final position = member.position;
+      yield Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: MemberAvatar(name: member.name, url: member.avatarUrl),
+            title: Text(member.name),
+            subtitle: Text(
+              [
+                if (_tab == _DirectoryTab.bureau)
+                  ...roles[id]!.where((role) => role.isNotEmpty),
+                if (position != null && position.isNotEmpty)
+                  'Poste · $position'
+                else if (level == null || level.isEmpty)
+                  'Niveau non renseigné'
+                else
+                  'Niveau · $level',
+              ].join('\n'),
             ),
-          );
-        },
+          ),
+        ),
       );
-    },
-  );
-}
-
-/// ================= DATA =================
-
-class _OrgMember {
-  final String name;
-  final String role;
-  final String imagePath;
-  final int? divesCount;
-
-  const _OrgMember({
-    required this.name,
-    required this.role,
-    required this.imagePath,
-    this.divesCount,
-  });
-}
-
-/// Direction → pas de badge
-const _directionMembers = [
-  _OrgMember(
-    name: 'Jean Dupont',
-    role: 'Président',
-    imagePath: 'assets/jpgs/macron.jpg',
-  ),
-  _OrgMember(
-    name: 'Marie Martin',
-    role: 'Secrétaire',
-    imagePath: 'assets/jpgs/macron.jpg',
-  ),
-];
-
-/// Moniteurs → badges poissons
-const _moniteurMembers = [
-  _OrgMember(
-    name: 'Sophie Bernard',
-    role: 'Monitrice E3',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 15,
-  ),
-  _OrgMember(
-    name: 'Lucas Petit',
-    role: 'Moniteur E4',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 25,
-  ),
-  _OrgMember(
-    name: 'Emma Lefèvre',
-    role: 'Monitrice E5',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 420,
-  ),
-  _OrgMember(
-    name: 'Thomas Moreau',
-    role: 'Moniteur E6',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 120,
-  ),
-  _OrgMember(
-    name: 'Chloé Dubois',
-    role: 'Monitrice E7',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 350,
-  ),
-  _OrgMember(
-    name: 'Hugo Garnier',
-    role: 'Moniteur E8',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 500,
-  ),
-  _OrgMember(
-    name: 'Léa Richard',
-    role: 'Monitrice E9',
-    imagePath: 'assets/jpgs/macron.jpg',
-    divesCount: 600,
-  ),
-];
-
-/// ================= BADGES =================
-
-class _FishBadge {
-  final String label;
-  final String imagePath;
-
-  const _FishBadge(this.label, this.imagePath);
-
-  static _FishBadge? fromDives(int? dives) {
-    if (dives == null) return null;
-
-    if (dives <= 20) {
-      return const _FishBadge('Petit poisson', 'assets/pngs/clown.png');
-    } else if (dives <= 50) {
-      return const _FishBadge('Curieux', 'assets/pngs/ange.png');
-    } else if (dives <= 100) {
-      return const _FishBadge('À l’aise', 'assets/pngs/ballon.png');
-    } else if (dives <= 200) {
-      return const _FishBadge('Solide', 'assets/pngs/requin.png');
-    } else if (dives <= 300) {
-      return const _FishBadge('Très expérimenté', 'assets/pngs/orque.png');
-    } else if (dives <= 400) {
-      return const _FishBadge('Expert', 'assets/pngs/dauphin.png');
-    } else {
-      return const _FishBadge('Légende', 'assets/pngs/murene.png');
     }
   }
 }
 
-/// ================= UI =================
+enum _DirectoryTab {
+  bureau('Bureau', 'Aucun membre du bureau renseigné.'),
+  coaches('Moniteurs', 'Aucun moniteur renseigné.'),
+  members('Membres', 'Aucun membre renseigné.');
 
-class _MemberTile extends StatelessWidget {
-  final _OrgMember member;
-
-  const _MemberTile({required this.member});
-
-  @override
-  Widget build(BuildContext context) {
-    final badge = _FishBadge.fromDives(member.divesCount);
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Row(
-        children: [
-          /// 👤 AVATAR
-          CircleAvatar(
-            radius: 28,
-            backgroundImage: AssetImage(member.imagePath),
-          ),
-          const SizedBox(width: 16),
-
-          /// 👤 TEXTE
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member.name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-                Text(
-                  member.role,
-                  style: TextStyle(color: Colors.grey.shade700),
-                ),
-              ],
-            ),
-          ),
-
-          /// 🐟 BADGE ANIMÉ
-          if (badge != null)
-            _AnimatedFishBadge(
-              badge: badge,
-              divesCount: member.divesCount!,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-
-class _OrgButton extends StatelessWidget {
   final String label;
-  final VoidCallback onTap;
-
-  const _OrgButton({
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onTap,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white.withOpacity(0.9),
-        foregroundColor: Colors.black,
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      child: Text(label),
-    );
-  }
+  final String emptyMessage;
+  const _DirectoryTab(this.label, this.emptyMessage);
 }
 
-/// ================= GLASS =================
-
-class _GlassCard extends StatelessWidget {
+class _AboutCard extends StatelessWidget {
   final Widget child;
-
-  const _GlassCard({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.2),
-            Colors.white.withOpacity(0.15),
-          ],
-        ),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
-      ),
-      child: child,
-    );
-  }
-}
-class _GlassValue extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String text;
-
-  const _GlassValue({
-    required this.icon,
-    required this.title,
-    required this.text,
-  });
+  const _AboutCard({required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            color: Colors.white,
-            size: 22,
-          ),
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  text,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    child: Padding(padding: PulseTheme.pagePadding, child: child),
+  );
 }
-class _AnimatedFishBadge extends StatelessWidget {
-  final _FishBadge badge;
-  final int divesCount;
-
-  const _AnimatedFishBadge({
-    required this.badge,
-    required this.divesCount,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.85, end: 1),
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutBack,
-      builder: (context, scale, child) {
-        return AnimatedOpacity(
-          opacity: scale < 0.9 ? 0 : 1,
-          duration: const Duration(milliseconds: 300),
-          child: Transform.scale(
-            scale: scale,
-            child: child,
-          ),
-        );
-      },
-      child: Column(
-        children: [
-          Image.asset(
-            badge.imagePath,
-            height: 36,
-            width: 36,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            badge.label,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Text(
-            '$divesCount plongées',
-            style: TextStyle(
-              fontSize: 10,
-              color: Colors.grey.shade600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-

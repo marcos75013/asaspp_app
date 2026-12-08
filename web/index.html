@@ -18,21 +18,41 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="La plateforme qui simplifie la vie des associations.">
+
+  <style>
+    html, body { background-color: #f5f7fc; }
+    @media (prefers-color-scheme: dark) {
+      html, body { background-color: #0b1020; }
+    }
+  </style>
 
   <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="asaspp_app">
+  <meta name="apple-mobile-web-app-title" content="MultiAsso">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" href="favicon.png?v=multiasso"/>
 
-  <title>asaspp_app</title>
-  <link rel="manifest" href="manifest.json">
+  <title>MultiAsso</title>
+  <script>
+    const firefoxAndroid = /Android/i.test(navigator.userAgent) &&
+      /Firefox\//i.test(navigator.userAgent);
+    // Firefox Android can leave its standalone window blank on system Back.
+    // A manifest with display: browser gives it a shortcut to a regular tab.
+    // https://bugzilla.mozilla.org/show_bug.cgi?id=2079243
+    const manifest = document.createElement('link');
+    manifest.rel = 'manifest';
+    manifest.href = firefoxAndroid ? 'manifest-firefox-android.json' : 'manifest.json';
+    document.head.appendChild(manifest);
+  </script>
 </head>
 <body>
+  <script src="talk_push.js"></script>
+  <script src="android_back.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

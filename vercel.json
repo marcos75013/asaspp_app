@@ -1,0 +1,32 @@
+{
+  "framework": null,
+  "buildCommand": "bash scripts/build-web-vercel.sh",
+  "outputDirectory": "build/web",
+  "git": {
+    "deploymentEnabled": {
+      "codex/academy-m00-local": false,
+      "codex/academy-m01-home": false,
+      "codex/academy-m02-engine": false,
+      "codex/academy-m03-signs": false,
+      "codex/academy-m04-briefing": false,
+      "codex/academy-m05-equipment": false,
+      "codex/academy-m06-risks": false,
+      "codex/academy-m07-gas": false,
+      "codex/academy-m08-instruments": false,
+      "codex/academy-m09-profile": false,
+      "codex/academy-m10-buoyancy": false,
+      "codex/academy-m11-lung-ballast": false,
+      "codex/academy-m12-orientation": false,
+      "codex/academy-m19-ecodiving": false,
+      "codex/academy-m18-marine-biology": false,
+      "codex/academy-m17-nitrox": false,
+      "codex/academy-m16-prerogatives": false,
+      "codex/academy-m14-incidents": false,
+      "codex/academy-m13-physics": false,
+      "codex/academy-m22-preparation": false,
+      "codex/academy-m23-immersion": false,
+      "codex/academy-m24-season": false,
+      "codex/academy-m25-progression": false
+    }
+  }
+}

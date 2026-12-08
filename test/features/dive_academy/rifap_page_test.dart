@@ -1,0 +1,140 @@
+import 'dart:async';
+import 'package:asaspp_app/core/storage/auth_storage.dart';
+import 'package:asaspp_app/features/dive_academy/data/academy_game_api.dart';
+import 'package:asaspp_app/features/dive_academy/presentation/rifap_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Api extends Fake implements AcademyGameApi {
+  bool failLoad = false;
+  bool failCheck = true;
+  Completer<Json>? pending;
+  final submissions = <Json>[];
+  @override
+  Future<Json> exerciseBoard(String id) async {
+    expect(id, 'mission-rifap');
+    if (failLoad) {
+      failLoad = false;
+      throw StateError('offline');
+    }
+    return {
+      'contentVersion': 1,
+      'questions': [
+        for (final id in ['alerte', 'liaison', 'relais'])
+          {
+            'id': id,
+            'prompt': 'Observe $id',
+            'speaker': 'Aster',
+            'dialogue': 'Situation simulée',
+            'options': [
+              {'id': 'correct', 'label': 'Bonne observation'},
+              {'id': 'site', 'label': 'Lieu connu'},
+              {'id': 'incorrect', 'label': 'Autre proposition'},
+            ],
+          },
+      ],
+    };
+  }
+
+  @override
+  Future<Json> checkExercise(String game, int version, Json answers) async {
+    expect(game, 'mission-rifap');
+    expect(version, 1);
+    submissions.add(Map.of(answers));
+    if (pending != null) return pending!.future;
+    if (failCheck) {
+      failCheck = false;
+      throw StateError('offline');
+    }
+    return {
+      'correct':
+          (answers['choices'] as List).contains('correct') &&
+          (answers['choices'] as List).contains('site'),
+      'explanation': 'Transmets les faits connus.',
+    };
+  }
+}
+
+Future<void> _open(WidgetTester tester, Brightness brightness, _Api api) async {
+  tester.view.physicalSize = const Size(320, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(brightness: brightness),
+      home: MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: RifapPage(clubId: 1, api: api),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, String label) async {
+  final target = find.text(label);
+  if (target.hitTestable().evaluate().isEmpty) {
+    await tester.scrollUntilVisible(target, 120);
+  }
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'load retry, answer retry, correction, score and replay in ${brightness.name}',
+      (tester) async {
+        final api = _Api()..failLoad = true;
+        await _open(tester, brightness, api);
+        await _tap(tester, 'Jeu indisponible · Réessayer');
+        for (var i = 0; i < 3; i++) {
+          await _tap(
+            tester,
+            i == 1 ? 'Autre proposition' : 'Bonne observation',
+          );
+          await _tap(tester, 'Lieu connu');
+          await _tap(tester, 'Vérifier');
+          if (i == 0) {
+            expect(
+              find.textContaining('Ta sélection est conservée'),
+              findsOneWidget,
+            );
+            await _tap(tester, 'Vérifier');
+            expect(api.submissions[0], api.submissions[1]);
+          }
+          expect(
+            find.text(i == 1 ? 'À revoir' : 'Bonne réponse'),
+            findsOneWidget,
+          );
+          await _tap(tester, i == 2 ? 'Voir mon bilan' : 'Continuer');
+        }
+        expect(find.text('2 / 3 réponses justes'), findsOneWidget);
+        await _tap(tester, 'Rejouer');
+        await tester.scrollUntilVisible(find.text('Question 1 sur 3'), 120);
+        expect(find.text('Question 1 sur 3'), findsOneWidget);
+        expect(find.text('Bonne réponse'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('club changes invalidate an in-flight answer', (tester) async {
+    final api = _Api()..pending = Completer<Json>();
+    await _open(tester, Brightness.light, api);
+    await _tap(tester, 'Bonne observation');
+    await tester.ensureVisible(find.text('Vérifier'));
+    await tester.tap(find.text('Vérifier'));
+    await tester.pump();
+    SharedPreferences.setMockInitialValues({'active_association_id': 1});
+    await AuthStorage().saveActiveAssociationId(2);
+    api.pending!.complete({'correct': true, 'explanation': 'Late result'});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Le club actif a changé'), findsOneWidget);
+    expect(find.text('Bonne réponse'), findsNothing);
+  });
+}

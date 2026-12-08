@@ -38,7 +38,17 @@
   <link rel="icon" type="image/png" href="favicon.png?v=multiasso"/>
 
   <title>MultiAsso</title>
-  <link rel="manifest" href="manifest.json">
+  <script>
+    const firefoxAndroid = /Android/i.test(navigator.userAgent) &&
+      /Firefox\//i.test(navigator.userAgent);
+    // Firefox Android can leave its standalone window blank on system Back.
+    // A manifest with display: browser gives it a shortcut to a regular tab.
+    // https://bugzilla.mozilla.org/show_bug.cgi?id=2079243
+    const manifest = document.createElement('link');
+    manifest.rel = 'manifest';
+    manifest.href = firefoxAndroid ? 'manifest-firefox-android.json' : 'manifest.json';
+    document.head.appendChild(manifest);
+  </script>
 </head>
 <body>
   <script src="talk_push.js"></script>

@@ -38,10 +38,12 @@ class AuthCubit extends Cubit<AuthState> {
       final mobileContext = await _contextApiService.getContext();
 
       if (mobileContext.associations.isEmpty) {
+        await _authStorage.clear();
+        sessionExpired.value = true;
         emit(
-          state.copyWith(
+          const AuthState(
             status: AuthStatus.error,
-            errorMessage: 'Aucune association associée à ce compte',
+            errorMessage: 'Aucune association active pour ce compte.',
           ),
         );
         return;

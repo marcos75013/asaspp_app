@@ -89,37 +89,52 @@ class _AssociationSelectionPageState extends State<AssociationSelectionPage> {
                   const SizedBox(height: 16),
                   if (associations.isEmpty)
                     const Text('Aucune association disponible.'),
-                  for (final association in associations)
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        selected:
-                            _selectedAssociation?.associationId ==
-                            association.associationId,
-                        selectedTileColor: colors.primaryContainer,
-                        title: PulseAssociationHeader(
-                          name: association.associationName,
-                          logoUrl: association.logoUrl,
-                          caption: association.role == AssociationRole.admin
-                              ? 'Administrateur'
-                              : 'Membre',
-                        ),
-                        trailing: Icon(
-                          _selectedAssociation?.associationId ==
-                                  association.associationId
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                        ),
-                        onTap: _loading
-                            ? null
-                            : () => setState(
-                                () => _selectedAssociation = association,
+                  RadioGroup<int>(
+                    groupValue: _selectedAssociation?.associationId,
+                    onChanged: (id) {
+                      if (id == null || _loading) return;
+                      setState(() {
+                        _selectedAssociation = associations.firstWhere(
+                          (association) => association.associationId == id,
+                        );
+                      });
+                    },
+                    child: Column(
+                      children: [
+                        for (final association in associations)
+                          Card(
+                            clipBehavior: Clip.antiAlias,
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: RadioListTile<int>(
+                              value: association.associationId,
+                              enabled: !_loading,
+                              controlAffinity: ListTileControlAffinity.trailing,
+                              selected:
+                                  _selectedAssociation?.associationId ==
+                                  association.associationId,
+                              selectedTileColor: colors.primaryContainer,
+                              title: PulseAssociationHeader(
+                                name: association.associationName,
+                                logoUrl: association.logoUrl,
+                                wrapText: true,
+                                caption:
+                                    association.role == AssociationRole.admin
+                                    ? 'Administrateur'
+                                    : 'Membre',
                               ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (_error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: colors.error),
                       ),
                     ),
-                  if (_error != null)
-                    Text(_error!, style: TextStyle(color: colors.error)),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _loading || _selectedAssociation == null

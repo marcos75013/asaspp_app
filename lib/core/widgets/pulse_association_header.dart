@@ -7,6 +7,7 @@ class PulseAssociationHeader extends StatelessWidget {
   final String? logoUrl;
   final String caption;
   final bool centered;
+  final bool wrapText;
   final VoidCallback? onSwitch;
 
   const PulseAssociationHeader({
@@ -15,6 +16,7 @@ class PulseAssociationHeader extends StatelessWidget {
     this.logoUrl,
     this.caption = 'MON ASSOCIATION',
     this.centered = false,
+    this.wrapText = false,
     this.onSwitch,
   });
 
@@ -48,8 +50,8 @@ class PulseAssociationHeader extends StatelessWidget {
             children: [
               Text(
                 caption,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: wrapText ? null : 1,
+                overflow: wrapText ? null : TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: colors.onSurfaceVariant,
                   letterSpacing: 1,
@@ -57,8 +59,8 @@ class PulseAssociationHeader extends StatelessWidget {
               ),
               Text(
                 name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: wrapText ? null : 1,
+                overflow: wrapText ? null : TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),

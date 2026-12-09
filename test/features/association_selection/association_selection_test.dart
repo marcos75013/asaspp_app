@@ -1,3 +1,5 @@
+import 'dart:ui' show CheckedState;
+
 import 'package:asaspp_app/features/association_selection/presentation/pages/association_welcome_page.dart';
 import 'package:asaspp_app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:asaspp_app/features/auth/presentation/data/models/mobile_auth_api_service.dart';
@@ -5,6 +7,7 @@ import 'package:asaspp_app/features/auth/presentation/data/models/mobile_login_r
 import 'package:asaspp_app/features/auth/presentation/data/models/mobile_login_response.dart';
 import 'package:asaspp_app/features/auth/presentation/widgets/login_form.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_association_model.dart';
+import 'package:asaspp_app/features/splash/presentation/pages/splash_screen.dart';
 import 'package:asaspp_app/main_scaffold.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,6 +20,7 @@ import 'package:asaspp_app/features/context/data/models/association_role.dart';
 import 'package:asaspp_app/features/context/data/models/mobile_context_model.dart';
 import 'package:asaspp_app/features/context/data/services/mobile_context_api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,12 +40,128 @@ class _AuthApi extends MobileAuthApiService {
   Future<MobileLoginResponse> login(MobileLoginRequest request) async =>
       const MobileLoginResponse(
         token: 'test-session',
+        refreshToken: 'test-refresh',
         platformRole: 'NONE',
         associations: [],
       );
 }
 
 void main() {
+  testWidgets('a login without an active club cannot restore a session', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'active_association_id': 8,
+      'auth_token': 'legacy-token',
+    });
+    FlutterSecureStorage.setMockInitialValues({});
+    final storage = AuthStorage();
+    final auth = AuthCubit(
+      authApiService: _AuthApi(),
+      contextApiService: _ContextApi(
+        MobileContextModel.fromJson({
+          'user': {'id': 42},
+          'associations': [],
+        }),
+      ),
+      authStorage: storage,
+    );
+    addTearDown(auth.close);
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+        GoRoute(
+          path: '/login',
+          builder: (_, _) => BlocProvider.value(
+            value: auth,
+            child: const Scaffold(
+              body: SingleChildScrollView(child: LoginForm()),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('Accueil du club')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await auth.login(email: 'member@example.test', password: 'test');
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune association active pour ce compte.'), findsOne);
+    expect(await storage.getSession(), (token: null, refreshToken: null));
+    expect(await storage.getActiveAssociationId(), isNull);
+
+    router.go('/splash');
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginForm), findsOneWidget);
+    expect(find.text('Accueil du club'), findsNothing);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('club choice works with large text in ${brightness.name}', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final fixture = MobileContextModel.fromJson({
+        'user': {'id': 42},
+        'associations': [
+          {'id': 1, 'name': 'Club de plongée de démonstration'},
+          {'id': 2, 'name': 'Club de tennis de démonstration'},
+        ],
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: AssociationSelectionPage(mobileContext: fixture),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final group = find.byType(RadioGroup<int>);
+      expect(tester.widget<RadioGroup<int>>(group).groupValue, 1);
+      final tennis = find.widgetWithText(
+        RadioListTile<int>,
+        'Club de tennis de démonstration',
+      );
+      final tennisTitle = find.text('Club de tennis de démonstration');
+      expect(tester.widget<Text>(tennisTitle).maxLines, isNull);
+      expect(
+        tester
+            .getSemantics(tennis)
+            .getSemanticsData()
+            .flagsCollection
+            .isChecked,
+        CheckedState.isFalse,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(tester.widget<RadioGroup<int>>(group).groupValue, 2);
+      expect(
+        tester
+            .getSemantics(tennis)
+            .getSemanticsData()
+            .flagsCollection
+            .isChecked,
+        CheckedState.isTrue,
+      );
+      final continueButton = find.widgetWithText(FilledButton, 'Continuer');
+      await tester.scrollUntilVisible(continueButton, 100);
+      expect(tester.widget<FilledButton>(continueButton).onPressed, isNotNull);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('single club login opens the animated club screen before home', (
     tester,
   ) async {
@@ -210,8 +330,8 @@ void main() {
 
     await openAssociations();
     expect(
-      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Club A')).selected,
-      isTrue,
+      tester.widget<RadioGroup<int>>(find.byType(RadioGroup<int>)).groupValue,
+      1,
     );
     await tester.tap(find.text('Club B'));
     await tester.pumpAndSettle();
@@ -245,8 +365,8 @@ void main() {
 
     await openAssociations();
     expect(
-      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Club B')).selected,
-      isTrue,
+      tester.widget<RadioGroup<int>>(find.byType(RadioGroup<int>)).groupValue,
+      2,
     );
     await tester.tap(find.text('Club A'));
     await tester.pumpAndSettle();

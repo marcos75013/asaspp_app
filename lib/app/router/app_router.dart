@@ -2,6 +2,7 @@ import '../../features/association_selection/presentation/pages/association_welc
 import '../../features/context/data/models/mobile_association_model.dart';
 import '../../features/notifications/data/club_push_target.dart';
 import '../../features/notifications/presentation/cubit/club_alerts_cubit.dart';
+import '../../features/football/presentation/football_page.dart';
 import '../../features/dive_academy/presentation/dive_academy_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +76,33 @@ final GoRouter appRouter = GoRouter(
         create: (_) => _loadContext(),
         child: MainScaffold(pushTarget: parseClubPushTarget(state.uri)),
       ),
+    ),
+    GoRoute(
+      path: FootballPage.path,
+      builder: (_, _) => const FootballPage(),
+      routes: [
+        GoRoute(
+          path: 'convocations/:matchId',
+          redirect: (_, state) =>
+              int.tryParse(state.pathParameters['matchId']!) == null
+              ? FootballPage.path
+              : null,
+          builder: (_, state) => FootballPage(
+            matchId: int.parse(state.pathParameters['matchId']!),
+          ),
+        ),
+        GoRoute(
+          path: 'matches/:matchId',
+          redirect: (_, state) =>
+              int.tryParse(state.pathParameters['matchId']!) == null
+              ? FootballPage.path
+              : null,
+          builder: (_, state) => FootballPage(
+            matchId: int.parse(state.pathParameters['matchId']!),
+            coach: true,
+          ),
+        ),
+      ],
     ),
     GoRoute(
       path: DiveAcademyPage.path,

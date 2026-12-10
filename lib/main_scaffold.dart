@@ -611,6 +611,8 @@ class _ServicesTab extends StatelessWidget {
               PulseServiceTile(service: service),
         ],
         const PulseSectionTitle('Vie pratique'),
+        if (PulseService.football.isAvailable(modules))
+          const PulseServiceTile(service: PulseService.football),
         const PulseServiceTile(service: PulseService.payments),
         if (association != null)
           RecipeFeedbackCard(

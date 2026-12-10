@@ -1,3 +1,6 @@
+import 'package:go_router/go_router.dart';
+
+import '../../features/football/presentation/football_page.dart';
 import '../../features/ducumentslib/presentation/documents_library_page.dart';
 import '../../features/paiement/presentation/pages/payment_list_page.dart';
 import '../../features/quiz/presentation/pages/quiz_page.dart';
@@ -17,6 +20,14 @@ enum PulseService {
     'Documents, liens et ressources',
     Icons.folder_outlined,
     'DOCUMENT_LIBRARY',
+    Color(0xFF00786B),
+    Color(0xFF63DBC7),
+  ),
+  football(
+    'Football',
+    'Convocations et suivi des matchs',
+    Icons.sports_soccer,
+    'FOOTBALL',
     Color(0xFF00786B),
     Color(0xFF63DBC7),
   ),
@@ -66,6 +77,8 @@ class PulseServiceTile extends StatelessWidget {
     void open() {
       if (service == PulseService.quiz) {
         QuizPage.open(context);
+      } else if (service == PulseService.football) {
+        context.push(FootballPage.path);
       } else if (service == PulseService.payments) {
         PaymentListPage.open(context);
       } else {
